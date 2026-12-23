@@ -84,6 +84,7 @@ import { pageHref } from "@/lib/page-path";
 import { pageCount } from "@/lib/wiki/sections";
 import { getPageDates, getPageImages } from "@/server/queries/wiki-sections";
 import { hasPageIcon } from "@/lib/theme/page-icon";
+import { sheetPath } from "@/lib/sheet-path";
 import { CanonicalPagePath } from "@/components/pages/canonical-page-path";
 
 const emptyAudiences = { campaigns: [], playthroughs: [], characters: [], participations: [] };
@@ -586,7 +587,7 @@ async function PageContent({
                 {/* Los valores de la ficha llegan al instante (SHEET-08) */}
                 {sheetId && (
                   <Link
-                    href={`/w/${world.slug}/fichas/${sheetId}`}
+                    href={sheetPath(world.slug, sheetId)}
                     className="text-wiki-link flex items-center gap-1 text-sm hover:underline"
                   >
                     <IdentificationCardIcon size={14} aria-hidden /> {es.sheets.open}
@@ -711,7 +712,7 @@ async function PageContent({
           currentPlaythrough={world.currentPlaythrough}
           imageTabs={isPage ? infobox.images : null}
           images={images}
-          sheetHref={sheetId ? `/w/${world.slug}/fichas/${sheetId}` : null}
+          sheetHref={sheetId ? sheetPath(world.slug, sheetId) : null}
         >
           <DrawerRow icon={PencilSimpleIcon} title={es.pages.rename} value={page.title}>
             <RenamePageForm key={page.title} pageId={page.id} title={page.title} />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { es } from "@/i18n/es";
 import type { MiniCard } from "@/lib/sheets/minis";
+import { sheetPath } from "@/lib/sheet-path";
 
 /** Las mini-fichas con estrella, como tarjetas chicas arriba de la ficha: a un toque de abrirlas. Las despedidas no entran. */
 export function PinnedMinis({ worldSlug, cards }: { worldSlug: string; cards: MiniCard[] }) {
@@ -12,7 +13,7 @@ export function PinnedMinis({ worldSlug, cards }: { worldSlug: string; cards: Mi
         {pinned.map((card) => (
           <li key={card.id}>
             <Link
-              href={`/w/${worldSlug}/fichas/${card.id}`}
+              href={sheetPath(worldSlug, card.id)}
               className="border-wiki-border bg-wiki-canvas hover:bg-wiki-hover rounded-wiki flex items-center gap-2 border px-2 py-1 text-sm"
             >
               <span className="font-semibold">{card.name}</span>

@@ -1,6 +1,6 @@
 # Enlaces lindos (T11): plan
 
-**Estado:** pedido y aprobado por el dueño el 2026-12-23, con las tres recomendaciones del final. No hay código escrito y falta acordar quién lo programa (seguramente Tamara).
+**Estado:** pedido y aprobado por el dueño el 2026-12-23, con las tres recomendaciones del final. Tamara pidió adelantarlo a diciembre. **Fichas (PR 1): programado, a la espera de la revisión del dueño**, con la migración `20261231150000`, que ya trae también las funciones de las páginas. Páginas (PR 2): en curso.
 
 **Qué se logra:** que la dirección de una ficha o de una página se pueda leer, sin códigos largos, y que en una partida no haya dos personajes de jugador con el mismo nombre.
 

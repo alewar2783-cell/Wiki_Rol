@@ -42,6 +42,8 @@ export type PanelRoute = {
   href: string;
   /** El tramo variable de la dirección (la página, la ficha, el mapa…). */
   id: string | null;
+  /** Una dirección linda («/fichas/los-lobos/lyra»): sus tramos. La base dice a qué lleva; no sirve para comparar paneles. */
+  named?: [string, string];
   query: Record<string, string>;
 };
 
@@ -103,7 +105,13 @@ export function parsePanelHref(worldSlug: string, href: string): PanelRoute | nu
 
   const [section = "", id = "", ...rest] = path.split("/");
   const kind = Object.hasOwn(WITH_ID, section) ? WITH_ID[section] : undefined;
-  if (!kind || !id || rest.length > 0) return null;
+  if (!kind || !id) return null;
+  if (rest.length > 0) {
+    const [name] = rest;
+    // /fichas/<id>/importar es otra pantalla, no un personaje
+    if (kind !== "sheet" || rest.length > 1 || !name || name === "importar") return null;
+    return { ...base, kind, key: path, id: null, named: [id, name] };
+  }
   if (kind !== "page") return { ...base, kind, key: `${section}/${id}`, id };
   let parsed: ReturnType<typeof parsePageSegment>;
   try {

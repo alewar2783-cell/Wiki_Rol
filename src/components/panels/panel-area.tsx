@@ -31,6 +31,7 @@ import { es } from "@/i18n/es";
 import { cardFromDrag, dragsCard } from "@/lib/panels/drag";
 import { parsePanelHref } from "@/lib/panels/routes";
 import { resizePair } from "@/lib/panels/workspace";
+import { sheetImportPath } from "@/lib/sheet-path";
 import { loadPanel } from "@/server/actions/panels";
 import { KIND_ICONS } from "./card-icon";
 import { EmptyCenter, type EmptyCreate } from "./empty-center";
@@ -258,6 +259,7 @@ function Header({
 export function PanelMenu({ index, href, up }: { index: number; href: string; up?: boolean }) {
   const { open, close, pin, addShortcut, home, worldSlug, cards } = useWorkspace();
   const route = parsePanelHref(worldSlug, href);
+  const sheetId = route?.kind === "sheet" ? route.id : null;
   const pageId =
     route?.kind === "page"
       ? (cards.find((card) => parsePanelHref(worldSlug, card.href)?.key === route.key)?.id ?? null)
@@ -275,10 +277,10 @@ export function PanelMenu({ index, href, up }: { index: number; href: string; up
           {es.panels.seeInGraph}
         </MenuOption>
       )}
-      {route?.kind === "sheet" && route.id && (
+      {sheetId && (
         <MenuOption
           icon={ImageIcon}
-          onClick={() => open(`${home}/fichas/${route.id}/importar?imagenes=1`, "beside")}
+          onClick={() => open(sheetImportPath(worldSlug, sheetId, true), "beside")}
         >
           {es.panels.bringImages}
         </MenuOption>

@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { es } from "@/i18n/es";
+import { sheetImportPath } from "@/lib/sheet-path";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { FormState } from "@/server/actions/worlds";
 
@@ -43,7 +44,7 @@ export async function createUnassignedCharacter(
     refresh();
     return { error: null };
   }
-  redirect(`/w/${worldSlug}/fichas/${sheetId}/importar`);
+  redirect(sheetImportPath(worldSlug, sheetId));
 }
 
 /** «Invitar jugador»: un enlace para este personaje (el anterior, si había, se anula). */
@@ -56,16 +57,25 @@ export async function createCharacterInvite(formData: FormData): Promise<void> {
 }
 
 /** Asignar o cambiar el jugador de un personaje (vacío = dejarlo sin jugador). */
-export async function assignCharacterPlayer(formData: FormData): Promise<void> {
+export async function assignCharacterPlayer(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const characterId = text(formData, "characterId");
   const userId = text(formData, "userId");
-  if (!z.uuid().safeParse(characterId).success) return;
-  if (userId !== "" && !z.uuid().safeParse(userId).success) return;
+  if (!z.uuid().safeParse(characterId).success) return { error: texts.notAssigned };
+  if (userId !== "" && !z.uuid().safeParse(userId).success) return { error: texts.notAssigned };
   const supabase = await createSupabaseServerClient();
-  await supabase.rpc("assign_character_player", {
+  const { error } = await supabase.rpc("assign_character_player", {
     p_character_id: characterId,
     // La base acepta null (dejar sin jugador); el tipo generado no lo marca
     p_user_id: (userId === "" ? null : userId) as string,
   });
+  if (error) {
+    return {
+      error: error.code === "23505" ? es.worlds.errors.characterNameTaken : texts.notAssigned,
+    };
+  }
   refresh();
+  return { error: null };
 }

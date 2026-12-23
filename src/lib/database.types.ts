@@ -3145,6 +3145,9 @@ isOneToOne: false
 "add_temp_effect":
 { Args: { "p_duration_kind": string,"p_lines"?: Json,"p_name": string,"p_rounds": number,"p_sheet_id": string }; Returns: string
                            },
+"address_slug":
+{ Args: { "p_text": string }; Returns: string
+                           },
 "advance_sheet_round":
 { Args: { "p_sheet_id": string }; Returns: Json
                            },
@@ -3510,6 +3513,9 @@ isOneToOne: false
 "get_owned_minis":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
                            },
+"get_page_address":
+{ Args: { "p_page_id": string }; Returns: string
+                           },
 "get_page_anchors":
 { Args: { "p_as_participation"?: string,"p_page_id": string,"p_world_id": string }; Returns: Json
                            },
@@ -3580,6 +3586,9 @@ isOneToOne: false
                            },
 "get_sheet_abilities":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
+                           },
+"get_sheet_address":
+{ Args: { "p_sheet_id": string }; Returns: string
                            },
 "get_sheet_effects":
 { Args: { "p_as_participation"?: string,"p_sheet_id": string }; Returns: Json
@@ -3939,6 +3948,9 @@ isOneToOne: false
 "my_world_ids":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"name_key":
+{ Args: { "p_text": string }; Returns: string
+                           },
 "normalize_text":
 { Args: { "p_text": string }; Returns: string
                            },
@@ -3971,6 +3983,9 @@ isOneToOne: false
                            },
 "page_template_content":
 { Args: { "p_page_id": string }; Returns: Json
+                           },
+"page_title_taken":
+{ Args: { "p_title": string,"p_world_id": string }; Returns: boolean
                            },
 "participation_knows":
 { Args: { "p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_participation_id": string }; Returns: boolean
@@ -4121,11 +4136,21 @@ isOneToOne: false
 "resolve_mentions":
 { Args: { "p_node": Json,"p_world_id": string }; Returns: Json
                            },
+"resolve_page_address":
+{ Args: { "p_scope": string,"p_title": string,"p_world_slug": string }; Returns: {
+            "folder_title": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"scope_name": string,"title": string
+          }[]
+                           },
 "resolve_page_short_id":
 { Args: { "p_short_id": string,"p_world_slug": string }; Returns: string
                            },
 "resolve_relation":
 { Args: { "p_value": Json,"p_world_id": string }; Returns: Json
+                           },
+"resolve_sheet_address":
+{ Args: { "p_name": string,"p_playthrough": string,"p_world_slug": string }; Returns: {
+            "campaign_name": string,"character_name": string,"id": string,"playthrough_name": string
+          }[]
                            },
 "rest_sheet":
 { Args: { "p_sheet_id": string }; Returns: Json

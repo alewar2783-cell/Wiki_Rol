@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ImportScreen } from "@/components/character-sheet/import/import-screen";
 import { es } from "@/i18n/es";
 import { importTargets } from "@/lib/sheets/import/build-file";
+import { sheetPath } from "@/lib/sheet-path";
 import { listNotionImports } from "@/server/actions/notion-import";
 import { listSheetImports } from "@/server/actions/sheet-import";
 import { getSheetAbilities } from "@/server/queries/abilities";
@@ -66,7 +67,7 @@ async function ImportContent({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-3 sm:p-4">
       <Link
-        href={`/w/${world.slug}/fichas/${sheetId}`}
+        href={sheetPath(world.slug, sheetId)}
         className="text-wiki-link text-sm hover:underline"
       >
         {es.sheetImport.back}

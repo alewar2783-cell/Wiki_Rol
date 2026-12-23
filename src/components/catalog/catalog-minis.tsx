@@ -6,6 +6,7 @@ import { type FormEvent, useState, useTransition } from "react";
 import { InvokeButton } from "@/components/character-sheet/minis/invoke-mini";
 import { es } from "@/i18n/es";
 import { MINI_NAME_MAX, type WorldMini } from "@/lib/sheets/minis";
+import { sheetPath } from "@/lib/sheet-path";
 import { createWorldMini, deleteWorldMini, setWorldMiniPublic } from "@/server/actions/minis";
 
 // La pestaña «Mini-fichas» del catálogo. El GM ve todos los modelos, decide cuáles ven los jugadores y los abre con la
@@ -115,7 +116,7 @@ export function CatalogMinis({
             >
               {isGm ? (
                 <Link
-                  href={`/w/${worldSlug}/fichas/${model.id}`}
+                  href={sheetPath(worldSlug, model.id)}
                   className="text-wiki-link font-semibold hover:underline"
                 >
                   {model.name}

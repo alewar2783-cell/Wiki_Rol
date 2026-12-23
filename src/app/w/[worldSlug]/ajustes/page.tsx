@@ -35,6 +35,7 @@ import { TemplatesScreen } from "@/components/sheet-templates/templates-screen";
 import { Campaigns } from "@/components/worlds/campaigns-section";
 import { type SettingsGroup, SettingsPopup } from "@/components/panels/settings-popup";
 import { es } from "@/i18n/es";
+import { sheetPath } from "@/lib/sheet-path";
 import { getWorldEffectRecipe } from "@/server/queries/effects";
 import {
   getMiniTemplateUse,
@@ -276,7 +277,7 @@ async function SettingsContent({
                       <CharacterForm
                         key={`${character.name}-${character.status}`}
                         character={character}
-                        sheetHref={sheetId ? `/w/${world.slug}/fichas/${sheetId}` : undefined}
+                        sheetHref={sheetId ? sheetPath(world.slug, sheetId) : undefined}
                       />
                     </li>
                   );

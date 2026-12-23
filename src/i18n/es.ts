@@ -124,6 +124,8 @@ export const es = {
     errors: {
       missingName: "Escribe un nombre.",
       invalidName: "El nombre debe tener entre 1 y 120 caracteres.",
+      characterNameTaken:
+        "En esa partida ya hay un personaje con ese nombre. Cámbiale el nombre a uno de los dos.",
       invalidSlug: "La dirección necesita al menos una letra o número.",
       notAllowed:
         "Tu cuenta no está habilitada para crear mundos. Pídeselo a quien administra la wiki.",
@@ -178,6 +180,7 @@ export const es = {
       badName: "El nombre del personaje debe tener entre 1 y 120 caracteres.",
       notGm: "Solo el GM puede crear personajes.",
       generic: "No se pudo crear el personaje. Inténtalo de nuevo.",
+      notAssigned: "No se pudo asignar el personaje. Inténtalo de nuevo.",
     },
   },
   invites: {
@@ -218,6 +221,8 @@ export const es = {
     errors: {
       missingCharacterName: "Escribe el nombre de tu personaje.",
       badCharacterName: "El nombre del personaje debe tener entre 1 y 120 caracteres.",
+      nameTaken:
+        "En esta partida ya hay un personaje con ese nombre. Elige otro, o habla con tu GM si no puedes cambiarlo.",
       invalid: "Esta invitación ya no es válida.",
       youAreGm: "Eres el GM de este mundo: no necesitas invitación.",
     },
@@ -299,6 +304,11 @@ export const es = {
       remove: "No se pudo borrar la sección. Vuelve a intentarlo.",
       collection: "Es una colección: se borra desde su página.",
     },
+  },
+  // Una dirección linda que coincide con varias cosas que esa persona ve
+  addresses: {
+    title: "¿Cuál buscas?",
+    hint: "Hay más de una con este nombre.",
   },
   pages: {
     moreOptions: (title: string) => `Más opciones de ${title}`,

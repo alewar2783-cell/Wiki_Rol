@@ -8,6 +8,7 @@ import CalendarPage from "@/app/w/[worldSlug]/calendario/page";
 import CatalogPage from "@/app/w/[worldSlug]/catalogo/page";
 import WikiHomePage from "@/app/w/[worldSlug]/wiki/page";
 import JournalPage from "@/app/w/[worldSlug]/diario/page";
+import SheetAddressPage from "@/app/w/[worldSlug]/fichas/[sheetId]/[characterName]/page";
 import SheetPage from "@/app/w/[worldSlug]/fichas/[sheetId]/page";
 import SheetsPage from "@/app/w/[worldSlug]/fichas/page";
 import GraphPage from "@/app/w/[worldSlug]/grafo/page";
@@ -44,6 +45,10 @@ export function panelElement(worldSlug: string, route: PanelRoute): ReactNode {
     case "page":
       return <WikiPage {...withParams({ pageId: id })} />;
     case "sheet":
+      if (route.named) {
+        const [sheetId, characterName] = route.named;
+        return <SheetAddressPage {...withParams({ sheetId, characterName })} />;
+      }
       return <SheetPage {...withParams({ sheetId: id })} />;
     case "sheets":
       return <SheetsPage {...world} />;
