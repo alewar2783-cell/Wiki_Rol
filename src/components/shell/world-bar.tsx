@@ -23,6 +23,7 @@ import { UsersThreeIcon } from "@/components/icons/users-three";
 import { UsersThreeFillIcon } from "@/components/icons/users-three-fill";
 import { XIcon } from "@/components/icons/x";
 import { useSignOut } from "@/components/auth/use-sign-out";
+import { OfflineToggle } from "@/components/offline/offline-toggle";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
 import { AppearanceControls } from "@/components/profile/appearance";
@@ -282,7 +283,7 @@ export function ProfileOptions({
   profile: WorldBarProps["profile"];
 }) {
   const { pending, run } = useSignOut();
-  const { sections, isGm, open } = useWorkspace();
+  const { sections, isGm, userId, open } = useWorkspace();
   const characters = isGm
     ? []
     : (sections
@@ -327,6 +328,7 @@ export function ProfileOptions({
       <MenuLabel>{es.profile.preferences}</MenuLabel>
       <ThemePrefs useWorldThemes={profile.useWorldThemes} personalTheme={profile.personalTheme} />
       <AppearanceControls />
+      {!isGm && <OfflineToggle account={userId} />}
       <MenuSeparator />
       <MenuOption icon={SquaresFourIcon} href="/panel">
         {es.panels.allWorlds}

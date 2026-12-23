@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { AudioPlayerHost } from "@/components/audio/audio-player-host";
+import { OfflineSync } from "@/components/offline/offline-sync";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { es } from "@/i18n/es";
 import { fontClassNames } from "./fonts";
@@ -24,6 +25,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AudioPlayerHost />
         {/* Registra el service worker (audio, mapas y pantalla de sin conexión) en todas las pantallas */}
         <ServiceWorkerRegister />
+        {/* Comprueba las páginas guardadas para leer sin internet (T4), si esta persona prendió la opción */}
+        <OfflineSync />
       </body>
     </html>
   );

@@ -3,6 +3,7 @@ import type { Calendar } from "@/engines/calendar";
 import type { PropertyConfig, PropertyType, SelectOption } from "@/lib/infobox/schema";
 import { calendarFields, getCalendarFinder } from "@/server/queries/calendars";
 import type { Visibility } from "@/server/queries/pages";
+import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 export type InfoboxImage = {
@@ -52,12 +53,18 @@ const ids = (value: unknown) =>
 
 /** La Infobox de una página, con solo lo que el usuario puede ver (get_page_infobox). */
 /** `viewAs`: id de una participación para que el GM vea como ese personaje (ROLE-08). */
-export async function getPageInfobox(pageId: string, viewAs?: string | null): Promise<Infobox> {
+/** `strict`: si la base falla, lanza en vez de devolver una ficha vacía (la copia sin internet, T4). */
+export async function getPageInfobox(
+  pageId: string,
+  viewAs?: string | null,
+  { strict = false }: { strict?: boolean } = {},
+): Promise<Infobox> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("get_page_infobox", {
+  const read = supabase.rpc("get_page_infobox", {
     p_page_id: pageId,
     ...(viewAs ? { p_as_participation: viewAs } : {}),
   });
+  const data = strict ? await readOrThrow(read, "getPageInfobox") : (await read).data;
   const box = (data ?? {}) as { images?: Raw[]; properties?: Raw[] };
   const findCalendar = await getCalendarFinder(
     (box.properties ?? []).some((row) => row.type === "date") ? await getPageWorld(pageId) : null,

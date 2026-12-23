@@ -32,6 +32,8 @@ type WorkspaceApi = {
   worldSlug: string;
   worldName: string;
   isGm: boolean;
+  /** Quien usa la app. */
+  userId: string;
   home: string;
   /** La dirección del panel principal. */
   main: string;
@@ -340,6 +342,7 @@ export function WorkspaceProvider({
       worldSlug,
       worldName,
       isGm,
+      userId,
       home,
       main,
       isHome,
@@ -364,6 +367,7 @@ export function WorkspaceProvider({
       worldSlug,
       worldName,
       isGm,
+      userId,
       home,
       main,
       isHome,
