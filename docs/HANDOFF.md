@@ -22,7 +22,7 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 1. **A10 con migración, sin empezar:** Pendientes en el Diario, historial de vida y maná, y notas secretas del GM. Migración `20261231180000`, en un PR propio. Un jugador no puede enterarse de que existen las notas secretas: probarlo con pgTAP.
 2. **A10 sin migración:** el bloque «Etapas» de las invocaciones, las notas ancladas y «Acomodar imágenes».
-3. **El error del panel lateral** (está en «Para tener en cuenta»).
+3. **El error del panel lateral:** arreglado, en su PR (está en «Para tener en cuenta»).
 4. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
 
 **Después:** T6, T8, T9 y T10, en el orden del ROADMAP, y A6 a A9. La T6 (escribir sin internet) guarda textos del mundo en el celular: primero el diseño y el OK del dueño, como en la T4.
@@ -79,7 +79,7 @@ Lo hizo Alejo, con las migraciones `20261231125500`, `20261231125600` y `2026123
 
 ## Para tener en cuenta
 
-- **Error anterior a la T11, sin arreglar:** en la app compilada, el panel lateral no abre una página o una ficha al lado de una pantalla de otro tipo, por ejemplo Misiones. El arreglo directo sube el JavaScript de cada pantalla de 1,4 a 3 MB, así que hay que buscar otro. Va aparte.
+- **Paneles laterales en la app compilada:** una pantalla no abría al lado de otra de otro tipo. Next dibuja lo que devuelve una acción solo con los componentes de la ruta que la recibe, así que `src/proxy.ts` pasa el pedido del panel a la dirección del panel (`src/lib/panels/request.ts`). No agrega JavaScript a ninguna pantalla. En `pnpm dev` el error no se ve: lo cubre `e2e/paneles.spec.ts` contra la app compilada.
 - **T4, volver atrás:** revertir el merge no borra las copias ya guardadas en los celulares.
 
 - **Aplicar una plantilla a fichas que ya existen no se puede deshacer.** No pisa valores, pero sí nombre, configuración y fórmula de los campos. En páginas sí hay «Deshacer», y lo agregado nace oculto.

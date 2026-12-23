@@ -29,6 +29,7 @@ import {
 } from "@/components/shell/ui";
 import { es } from "@/i18n/es";
 import { cardFromDrag, dragsCard } from "@/lib/panels/drag";
+import { PANEL_REQUEST } from "@/lib/panels/request";
 import { parsePanelHref } from "@/lib/panels/routes";
 import { resizePair } from "@/lib/panels/workspace";
 import { sheetImportPath } from "@/lib/sheet-path";
@@ -312,7 +313,7 @@ function SidePanel({ href, index }: { href: string; index: number }) {
 
   useEffect(() => {
     let stale = false;
-    loadPanel(worldSlug, href).then(
+    loadPanel(PANEL_REQUEST, worldSlug, href).then(
       (next) => {
         if (stale) return;
         startTransition(() => {
