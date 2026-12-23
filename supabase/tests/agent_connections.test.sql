@@ -35,6 +35,8 @@ exception when others then
   return sqlstate || ' ' || sqlerrm;
 end;
 $$;
+-- (la lista no la puede leer nadie desde afuera)
+create function pg_temp.allowed() returns text[] language sql security definer as $$ select public.ai_allowed_functions() $$;
 create function pg_temp.no() returns text language sql as $$ select '42501 AI_NOT_ALLOWED' $$;
 create function pg_temp.connect(p_client text, p_days int default 30, p_propose boolean default false,
   p_world uuid default 'a0000000-0000-4000-8000-000000000001') returns text language sql as $$
@@ -46,8 +48,9 @@ select ok(
   (select 'pgrst.db_pre_request=public.check_ai_request' = any (setconfig) from pg_db_role_setting
    where setrole = 'authenticator'::regrole and setdatabase = 0),
   'PostgREST corre check_ai_request antes de cada pedido');
-select is(public.ai_allowed_functions(), array['ai_connection_status'],
-  'la lista permitida: agregar una función es darle acceso a todas las IA. Revisar que mire ai_connection() y cambiar este test');
+select is(public.ai_allowed_functions(), array['ai_connection_status', 'ai_search', 'ai_list_pages', 'ai_read_page', 'ai_collections',
+  'ai_timelines', 'ai_quests', 'ai_rolls', 'ai_my_sheet', 'ai_my_journal'],
+  'la lista permitida: agregar una función es darle acceso a todas las IA. Revisar que lea solo de ai_world_id() y cambiar este test');
 
 -- ── Conectar: solo la persona, en un mundo suyo, por 90 días como mucho ──
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
@@ -80,7 +83,8 @@ select cmp_ok((select count(*)::int from pg_proc where pronamespace = 'public'::
 select is(
   (select array_agg(distinct p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('public', 'graphql_public') and pg_temp.guard('/rpc/' || p.proname) = 'pasa'),
-  array['ai_connection_status'], 'de todas las funciones que existen, solo pasa la de la lista');
+  (select array_agg(f order by f) from unnest(pg_temp.allowed()) f),
+  'de todas las funciones que existen, solo pasan las de la lista');
 select is(
   (select array_agg(c.relname::text) from pg_class c
    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f')

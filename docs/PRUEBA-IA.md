@@ -42,6 +42,8 @@ Dos respuestas que engañan: mandar a un canal privado por HTTP contesta 202, pe
 
 El nombre y el email no se pueden tapar desde la app. La pantalla del permiso lo avisa.
 
+**Repetida con la T10b** (2026-12-23), que suma nueve funciones para leer: 97 tablas, 388 escrituras y 482 funciones fuera de la lista, todas rechazadas. Lo único que pasa sigue siendo leer el nombre y el email.
+
 ## Repetirla
 
 En un Supabase local **aparte**, nunca en la base de desarrollo ni en la real: crea y borra datos.

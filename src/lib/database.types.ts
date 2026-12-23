@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "agent_connections": {
                   Row: {
-                    "client_id": string,"created_at": string,"expires_at": string,"id": string,"last_used_at": string | null,"name": string,"revoked_at": string | null,"scopes": (string)[],"user_id": string,"world_id": string
+                    "client_id": string,"conversation_requests": number,"created_at": string,"expires_at": string,"id": string,"last_used_at": string | null,"minute_requests": number,"minute_started_at": string | null,"name": string,"revoked_at": string | null,"scopes": (string)[],"user_id": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_id": string,"created_at"?: string,"expires_at": string,"id"?: string,"last_used_at"?: string | null,"name": string,"revoked_at"?: string | null,"scopes": (string)[],"user_id": string,"world_id": string
+                    "client_id": string,"conversation_requests"?: number,"created_at"?: string,"expires_at": string,"id"?: string,"last_used_at"?: string | null,"minute_requests"?: number,"minute_started_at"?: string | null,"name": string,"revoked_at"?: string | null,"scopes": (string)[],"user_id": string,"world_id": string
                   }
                   Update: {
-                    "client_id"?: string,"created_at"?: string,"expires_at"?: string,"id"?: string,"last_used_at"?: string | null,"name"?: string,"revoked_at"?: string | null,"scopes"?: (string)[],"user_id"?: string,"world_id"?: string
+                    "client_id"?: string,"conversation_requests"?: number,"created_at"?: string,"expires_at"?: string,"id"?: string,"last_used_at"?: string | null,"minute_requests"?: number,"minute_started_at"?: string | null,"name"?: string,"revoked_at"?: string | null,"scopes"?: (string)[],"user_id"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -3238,13 +3238,19 @@ isOneToOne: false
 "ai_allowed_functions":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
+"ai_collections":
+{ Args: { "p_collection_id"?: string,"p_from"?: number }; Returns: Json
+                           },
 "ai_connection":
 { Args: Record<PropertyKey, never>; Returns: {
               "client_id": string,
+"conversation_requests": number,
 "created_at": string,
 "expires_at": string,
 "id": string,
 "last_used_at": string | null,
+"minute_requests": number,
+"minute_started_at": string | null,
 "name": string,
 "revoked_at": string | null,
 "scopes": (string)[],
@@ -3259,6 +3265,53 @@ isOneToOne: false
       } },
 "ai_connection_status":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ai_gm_reads_secrets":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"ai_list_pages":
+{ Args: { "p_folder_id"?: string,"p_from"?: number }; Returns: Json
+                           },
+"ai_my_journal":
+{ Args: { "p_from"?: number }; Returns: Json
+                           },
+"ai_my_sheet":
+{ Args: { "p_from"?: number,"p_sheet_id"?: string }; Returns: Json
+                           },
+"ai_page_ref":
+{ Args: { "p_page": Json,"p_titles": Json }; Returns: Json
+                           },
+"ai_page_titles":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ai_pages":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "collection_id": string,"created_at": string,"id": string,"journal_participation_id": string,"kind": Database["public"]['Enums']["page_kind"],"page_position": string,"parent_id": string,"title": string
+            }[]
+                           },
+"ai_property_value":
+{ Args: { "p_config": Json,"p_type": string,"p_value": Json }; Returns: Json
+                           },
+"ai_quests":
+{ Args: { "p_from"?: number }; Returns: Json
+                           },
+"ai_read_page":
+{ Args: { "p_from"?: number,"p_page_id": string }; Returns: Json
+                           },
+"ai_rolls":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ai_search":
+{ Args: { "p_query": string }; Returns: Json
+                           },
+"ai_slice":
+{ Args: { "p_from": number,"p_items": Json }; Returns: Json
+                           },
+"ai_timelines":
+{ Args: { "p_from"?: number,"p_timeline_id"?: string }; Returns: Json
+                           },
+"ai_world_id":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "apply_block_ops":
 { Args: { "p_ops": Json,"p_page_id": string }; Returns: undefined

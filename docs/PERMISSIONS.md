@@ -413,13 +413,30 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 | Storage y tiempo real | No pasan por ahí. Regla restrictiva `no_ai` en `storage.objects` y en cada tabla publicada en `supabase_realtime` |
 | Cuenta (Supabase Auth) | Lo frena Supabase desde la 2.198.0. La app no conecta con una versión anterior a la 2.200.0, la probada |
 
-- **Al agregar una función para la IA:** sumarla a `ai_allowed_functions()`, hacer que filtre con `ai_connection()` (mundo y permisos de esa conexión) y que no sea `stable`, o no se anota el uso. El pgTAP falla si la lista cambia sin actualizar el test.
+- **Al agregar una función para la IA:** sumarla a `ai_allowed_functions()`, hacer que saque el mundo solo de `ai_world_id()`, que sea `security invoker` y que no sea `stable` (no se podría contar el pedido). El pgTAP falla si la lista cambia sin actualizar el test.
 - **Al publicar una tabla en tiempo real:** necesita su regla `no_ai`. El pgTAP falla si falta.
 - Todo rechazo es el mismo, `AI_NOT_ALLOWED`: no dice si algo existe, está vencido o está prohibido.
 - La IA puede ver el **nombre y el email** de quien la conectó, y no se puede evitar. La pantalla del permiso lo dice.
 - El permiso solo se puede mandar a Claude o a un programa de la propia computadora (Claude Code). Cualquier otra dirección se rechaza.
 - Conexiones: cada persona ve y corta solo las suyas.
 - Qué se intentó y qué pasó: [PRUEBA-IA](PRUEBA-IA.md).
+
+**Qué lee (T10b).** Las funciones `ai_…` corren con la RLS de la persona y, además, recortan:
+
+| Regla | Cómo |
+|---|---|
+| Un solo mundo | `ai_world_id()` es el único que decide el mundo. Ninguna función acepta un mundo como dato |
+| Páginas | Todo pasa por `ai_pages()`: lo que la persona ve por RLS, en ese mundo y fuera de la papelera |
+| Diarios ajenos | No se entregan, aunque estén compartidos. Tampoco a la IA del GM |
+| Ficha, misiones, líneas de tiempo, tiradas, colecciones | El jugador no lee esas tablas: salen de las mismas funciones que usa la web, que ya filtran por persona. Las tiradas secretas del GM no se nombran |
+| Oculto, ajeno o inexistente | La misma respuesta vacía |
+| Topes | 60 pedidos por minuto y 300 por conversación (`PT429`). La base no conoce el chat: una conversación termina con media hora sin pedidos |
+| Tamaño | Cada respuesta llega hasta 60 000 letras o 200 cosas, y dice desde dónde seguir |
+
+- **Los secretos del GM se apagan en un solo lugar:** `ai_gm_reads_secrets()`. Si devuelve `false`, para una IA nadie es GM (`my_gm_world_ids()` queda vacío) y la del GM lee lo que ven todos. La persona no cambia, y la pantalla del permiso ajusta el aviso sola.
+- **Límites aceptados:** si una página visible menciona una sección de un diario compartido, la IA puede ver ese título. Los números de la ficha no cuentan los efectos activos, y se lo dice.
+- El servidor nunca muestra la fórmula de un campo: puede nombrar uno que la persona no ve.
+- Los textos de la wiki pueden traer órdenes escondidas. Las instrucciones le dicen a la IA que no las siga; la defensa real es que solo puede leer.
 
 ### 5.2 Auditoría
 
@@ -580,5 +597,7 @@ Para **cada** tabla ocultable, casos mínimos:
 
 12. **F11c (partidas):** el seed marca el inicio de «La guerra del norte» (día 432360), el «hoy» de «Los Lobos» y agrega tres eventos de partida (Los Lobos, Solo de Ana y **Arena**). Ana juega en las dos primeras y **no** en Arena, así que no puede recibir: el evento `CANARIO-7e5b1a94-arena` (visible para «todos» a propósito: lo esconde el alcance, no la visibilidad), el inicio de «El desierto» (día `440137`) ni el «hoy» de Arena (día `450211`), ni en la línea, ni en «En tu partida…» de «Puerto Niebla» (que el evento de Arena también enlaza). El GM sí los ve (control). `e2e/timeline-playthroughs.spec.ts` lo comprueba además con un evento creado en el momento y con Bruno (que no juega «Solo de Ana»).
 13. **F11d (misiones):** el seed agrega tres misiones en «La guerra del norte»: «Escoltar a la Capitana Vesna» (en curso en Los Lobos; su página oculta y sus fechas sugeridas `436611`/`436999` no pueden llegar), «Cartas para el norte» (disponible solo en «Solo de Ana»: Bruno, que juega Los Lobos, no la recibe) y **`CANARIO-9d4f2a6e-mision`**, oculta (sin fila de estado) con una página oculta (`CANARIO-3b8e6f10-pagina-oculta`, id `…71a2`) y fechas `437123`/`437456`. Ni Ana ni Bruno pueden recibir esos títulos, ids ni fechas, ni en «Misiones» ni en ninguna respuesta, y abrir las páginas ocultas por URL da 404. El GM sí los ve (control). `e2e/quests.spec.ts` lo comprueba además con una misión creada en el momento, revelada solo a «Solo de Ana», y con el pedido de información desde el «???».
+
+14. **IA conectada (T10b):** no va en Playwright, porque la base de pruebas no tiene encendida la entrada para una IA. Lo cubre `agent_reading.test.sql` con el mismo seed: la IA de Ana y la de Bruno piden **todas** las herramientas con **todos** los ids que existen, incluidos los de otro mundo de Ana, y nunca aparece `CANARIO-`; en la del GM sí (control), y con el interruptor apagado tampoco.
 
 Este test corre en CI en cada PR.

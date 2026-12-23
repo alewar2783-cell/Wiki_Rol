@@ -15,10 +15,13 @@ const field = "border-wiki-border bg-wiki-bg rounded-wiki border px-3 py-2";
 export function ConsentForm({
   authorizationId,
   worlds,
+  gmReadsSecrets,
   defaultName,
 }: {
   authorizationId: string;
   worlds: AgentWorld[];
+  /** El interruptor de la base: ¿la IA del GM lee los secretos? */
+  gmReadsSecrets: boolean;
   defaultName: string;
 }) {
   const [state, formAction, pending] = useActionState(approveAgent, initialState);
@@ -88,9 +91,14 @@ export function ConsentForm({
       </label>
 
       <ul className="text-wiki-muted flex list-disc flex-col gap-1 pl-5 text-sm">
-        {isGm && <li className="text-wiki-text font-bold">{t.gmWarning}</li>}
+        {isGm && (
+          <li className="text-wiki-text font-bold">
+            {gmReadsSecrets ? t.gmWarning : t.gmNoSecrets}
+          </li>
+        )}
         <li>{t.company}</li>
         <li>{t.account}</li>
+        <li>{t.journals}</li>
         <li>{t.never}</li>
       </ul>
 

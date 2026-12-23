@@ -56,6 +56,12 @@ export async function listMyAgentConnections(): Promise<AgentConnection[]> {
   }));
 }
 
+/** ¿La IA de un GM lee los secretos? Lo dice el interruptor de la base, `ai_gm_reads_secrets()`. */
+export async function agentReadsGmSecrets(): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  return (await readOrThrow(supabase.rpc("ai_gm_reads_secrets"), "agentReadsGmSecrets")) ?? true;
+}
+
 export type AgentWorld = { id: string; name: string; isGm: boolean };
 
 /** Los mundos de la persona, para elegir a cuál entra la IA. */

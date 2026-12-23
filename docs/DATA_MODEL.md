@@ -683,12 +683,12 @@ Lo escribe un trigger genérico `audit_row()` en **todas** las tablas de conteni
 ### 3.12 Agentes de IA y propuestas
 
 **`agent_connections`**
-`id`, `world_id`, `user_id`, `client_id` (el programa registrado en Supabase Auth; es la marca que trae su llave), `name` ("Claude de Ana"), `scopes text[]` (`read` siempre; `propose_sheet`, `propose_journal`, `propose_wiki`), `created_at`, `expires_at` (hasta 90 días), `last_used_at` (como mucho una vez por minuto), `revoked_at`.
+`id`, `world_id`, `user_id`, `client_id` (el programa registrado en Supabase Auth; es la marca que trae su llave), `name` ("Claude de Ana"), `scopes text[]` (`read` siempre; `propose_sheet`, `propose_journal`, `propose_wiki`), `created_at`, `expires_at` (hasta 90 días), `last_used_at`, `revoked_at`, y la cuenta de pedidos: `minute_started_at`, `minute_requests` y `conversation_requests` (T10b).
 - **No guarda la llave ni su hash:** la emite y la guarda Supabase Auth. Sin una fila activa acá, la llave no sirve para nada.
 - Una sola conexión activa por persona y programa: conectar de nuevo corta la anterior. Hasta 10 activas por persona. Salir del mundo la corta, y volver a entrar no la revive.
-- Nadie lee ni escribe la tabla directo. Funciones: `connect_agent`, `my_agent_connections`, `disconnect_agent` (la persona) y `ai_connection_status` (la IA).
+- Nadie lee ni escribe la tabla directo. Funciones: `connect_agent`, `my_agent_connections`, `disconnect_agent` (la persona) y las de la IA: `ai_connection_status`, `ai_search`, `ai_list_pages`, `ai_read_page`, `ai_collections`, `ai_timelines`, `ai_quests`, `ai_rolls`, `ai_my_sheet` y `ai_my_journal`.
 - No se exporta ni se restaura: es un permiso, no contenido.
-- Migración `20261231230000_agent_connections.sql`; pruebas `agent_connections.test.sql`. Reglas en [PERMISSIONS §5.1](PERMISSIONS.md).
+- Migraciones `20261231230000_agent_connections.sql` y `20261231231000_agent_reading.sql`; pruebas `agent_connections.test.sql` y `agent_reading.test.sql`. Reglas en [PERMISSIONS §5.1](PERMISSIONS.md).
 
 **`proposals`** — cambios propuestos por una IA que esperan revisión (AI-03)
 `id`, `world_id`, `author_user_id`, `agent_connection_id`, `target_page_id`, `summary`, `ops jsonb` (mismas operaciones que `applyBlockOps`, sin aplicar), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `reviewed_by`, `reviewed_at`, `applied_batch_id → change_batches`, `gm_verified_by`, `gm_verified_at` (verificación del GM tras la aprobación del jugador, P-01), `created_at`.

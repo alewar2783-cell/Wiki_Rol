@@ -7,7 +7,7 @@ import { AppShell } from "@/components/shell/app-shell";
 import { esAgents } from "@/i18n/agents";
 import { es } from "@/i18n/es";
 import { dropStaleGrants, readAgentRequest } from "@/server/agent-authorization";
-import { canConnectAgents, listAgentWorlds } from "@/server/queries/agents";
+import { agentReadsGmSecrets, canConnectAgents, listAgentWorlds } from "@/server/queries/agents";
 import { getCurrentProfile } from "@/server/queries/profile";
 import { createSupabaseServerClient } from "@/server/supabase";
 
@@ -73,7 +73,10 @@ async function Consent({
   if (request.kind === "unknown") return <Message title={t.unknownTitle} body={t.unknownBody} />;
   if (request.kind === "done") redirect(request.redirectUrl);
 
-  const worlds = await listAgentWorlds(profile.id);
+  const [worlds, readsSecrets] = await Promise.all([
+    listAgentWorlds(profile.id),
+    agentReadsGmSecrets(),
+  ]);
   if (worlds.length === 0) return <Message title={t.title} body={t.noWorlds} />;
 
   return (
@@ -88,6 +91,7 @@ async function Consent({
       <ConsentForm
         authorizationId={id}
         worlds={worlds}
+        gmReadsSecrets={readsSecrets}
         defaultName={t.defaultName(profile.displayName).slice(0, 60)}
       />
     </>

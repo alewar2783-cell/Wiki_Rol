@@ -4,7 +4,7 @@ export const esAgents = {
   back: "Volver a mis mundos",
   loading: "Cargando…",
   intro: "Conectá tu Claude a un mundo. Usa tu propia cuenta de Claude, también la gratis.",
-  soon: "Por ahora solo se conecta y se desconecta. Que lea la wiki y proponga cambios llega en las próximas entregas.",
+  soon: "Lee lo mismo que vos en un mundo: la wiki, tu ficha y tu diario. Que proponga cambios llega en una próxima entrega.",
   unavailable: "Conectar una IA todavía no está disponible.",
   address: "Dirección para Claude",
   copy: "Copiar",
@@ -17,6 +17,11 @@ export const esAgents = {
     "Después también funciona en la app de Claude del celular.",
   ],
   freeNote: "Con la cuenta gratis de Claude podés tener un solo conector propio.",
+  guide: {
+    title: "Instrucciones para la IA",
+    body: "Opcional. Le explican cómo usar la wiki y que no invente historia. Agregá el archivo a un proyecto de Claude o adjuntalo en el chat.",
+    download: "Descargar las instrucciones",
+  },
   list: {
     title: "Tus conexiones",
     empty: "No tenés ninguna IA conectada.",
@@ -55,10 +60,12 @@ export const esAgents = {
     name: "Nombre de la conexión",
     defaultName: (name: string) => `Claude de ${name}`,
     account: "También ve tu nombre y tu email.",
+    journals: "Los diarios de los demás no los lee, aunque los compartan con vos.",
     never:
       "Nunca puede aprobar, mostrar algo oculto, cambiar quién ve algo, borrar para siempre ni conectar otra IA.",
     company: "Lo que lee pasa por la empresa de la IA (Anthropic).",
     gmWarning: "En un mundo donde sos GM también va a leer los secretos.",
+    gmNoSecrets: "En este mundo sos GM: solo va a leer lo que ven todos los jugadores.",
     allow: "Permitir",
     allowing: "Conectando…",
     deny: "No permitir",

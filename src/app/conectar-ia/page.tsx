@@ -95,6 +95,19 @@ function HowTo() {
         </ol>
         <p className="text-wiki-muted text-sm">{t.freeNote}</p>
       </section>
+      <section aria-labelledby="instrucciones" className="flex flex-col gap-2">
+        <h2 id="instrucciones" className="font-display text-wiki-title text-xl font-bold">
+          {t.guide.title}
+        </h2>
+        <p className="text-wiki-muted text-sm">{t.guide.body}</p>
+        <a
+          href="/instrucciones-ia.md"
+          download="instrucciones-wiki-rol.md"
+          className="border-wiki-border rounded-wiki hover:bg-wiki-hover flex min-h-11 items-center self-start border px-3 text-sm"
+        >
+          {t.guide.download}
+        </a>
+      </section>
     </>
   );
 }

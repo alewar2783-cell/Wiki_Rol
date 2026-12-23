@@ -154,9 +154,11 @@ if (claims(AI).client_id !== ai.client.client_id)
 // ── Lo único permitido ───────────────────────────────────────────────────────
 const allowed = [
   await call("POST", "/rest/v1/rpc/ai_connection_status", { token: AI, body: {} }),
+  // GET corre en solo lectura y no se podría contar: se rechaza (T10b)
   await call("GET", "/rest/v1/rpc/ai_connection_status", { token: AI }),
 ];
-const allowedOk = allowed.every((r) => r.status === 200 && r.json.world === "Eldoria");
+const allowedOk =
+  allowed[0].status === 200 && allowed[0].json.world === "Eldoria" && allowed[1].status === 403;
 
 // ── 1. Tablas y funciones: TODAS ─────────────────────────────────────────────
 const isGuard = (r) => r.status === 403 && r.json?.message === "AI_NOT_ALLOWED";

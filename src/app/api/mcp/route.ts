@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { agentStatus, answerMcp, type AgentStatus } from "@/lib/agents/mcp";
+import { AgentRefusal, answerMcp, type AskDatabase } from "@/lib/agents/mcp";
 import { RESOURCE_METADATA_PATH } from "@/lib/agents/oauth";
 import { getPublicEnv } from "@/lib/env";
 
@@ -22,22 +22,28 @@ function unauthorized(hadToken: boolean) {
   );
 }
 
-/** Pregunta a la base si la conexión de esta llave sigue vigente. null: no. */
-async function checkConnection(token: string): Promise<AgentStatus | null> {
+/** Llama a una función de la base con la llave de la IA, y con nada más: los permisos los pone la base. */
+function askWith(token: string): AskDatabase {
   const { supabaseUrl, supabasePublishableKey } = getPublicEnv();
-  const response = await fetch(`${supabaseUrl}/rest/v1/rpc/ai_connection_status`, {
-    method: "POST",
-    cache: "no-store",
-    headers: {
-      apikey: supabasePublishableKey,
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: "{}",
-  });
-  if (response.status === 401 || response.status === 403) return null;
-  if (!response.ok) throw new Error(`ai_connection_status: ${response.status}`);
-  return agentStatus.parse(await response.json());
+  return async (rpc, args) => {
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${rpc}`, {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        apikey: supabasePublishableKey,
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(args),
+    });
+    if (response.ok) return response.json();
+    const { message } = (await response.json().catch(() => ({}))) as { message?: unknown };
+    if (response.status === 401 || message === "AI_NOT_ALLOWED") throw new AgentRefusal("denied");
+    if (message === "AI_TOO_FAST") throw new AgentRefusal("too_fast");
+    if (message === "AI_CONVERSATION_LIMIT") throw new AgentRefusal("conversation_limit");
+    console.error("mcp", rpc, response.status);
+    throw new AgentRefusal("failed");
+  };
 }
 
 export async function POST(request: NextRequest) {
@@ -46,16 +52,6 @@ export async function POST(request: NextRequest) {
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES) {
     return new NextResponse(null, { status: 413 });
   }
-
-  let status: AgentStatus | null;
-  try {
-    status = await checkConnection(token);
-  } catch (error) {
-    console.error("mcp", error instanceof Error ? error.message : "error");
-    return NextResponse.json({ error: "unavailable" }, { status: 503, headers: noStore });
-  }
-  if (!status) return unauthorized(true);
-
   const text = await request.text();
   if (text.length > MAX_BYTES) return new NextResponse(null, { status: 413 });
   let input: unknown = null;
@@ -64,8 +60,24 @@ export async function POST(request: NextRequest) {
   } catch {
     // Queda null: answerMcp responde «pedido inválido»
   }
-  const answer = answerMcp(input, status);
-  return answer
-    ? NextResponse.json(answer, { headers: noStore })
-    : new NextResponse(null, { status: 202, headers: noStore });
+
+  try {
+    const answer = await answerMcp(input, askWith(token));
+    return answer
+      ? NextResponse.json(answer, { headers: noStore })
+      : new NextResponse(null, { status: 202, headers: noStore });
+  } catch (error) {
+    const reason = error instanceof AgentRefusal ? error.reason : "failed";
+    if (reason === "denied") return unauthorized(true);
+    if (reason === "failed") {
+      return NextResponse.json({ error: "unavailable" }, { status: 503, headers: noStore });
+    }
+    return NextResponse.json(
+      { error: "too_many_requests" },
+      {
+        status: 429,
+        headers: { ...noStore, "Retry-After": reason === "too_fast" ? "60" : "1800" },
+      },
+    );
+  }
 }
