@@ -95,6 +95,8 @@ export function crearResolvedor(archivos) {
     }
     // Si hay varios con el mismo nombre, gana una nota .md antes que una base o un lienzo
     const md = candidatos.filter((c) => c.ext === "md");
-    return { archivo: (md.length > 0 ? md : candidatos)[0], ambiguo: candidatos.length > 1 };
+    // («Ace.jpg», la foto de «Ace.md», no hace dudar: solo dos notas iguales)
+    const posibles = md.length > 0 ? md : candidatos;
+    return { archivo: posibles[0], ambiguo: posibles.length > 1 };
   };
 }

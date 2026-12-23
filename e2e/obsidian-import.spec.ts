@@ -61,7 +61,7 @@ test("Ana trae una carpeta de Obsidian desde la misma pantalla y la deshace", as
   // [[Torre|la torre vieja]]: se lee el alias y lleva a la página
   const alias = ana.getByRole("main").getByRole("link", { name: "la torre vieja" });
   await expect(alias).toHaveAttribute("title", "Torre");
-  await expect(alias).toHaveAttribute("href", /\/p\/torre-/);
+  await expect(alias).toHaveAttribute("href", /\/p\/[0-9a-f]{8}$/);
   await ana.goto(`${href}/importar`);
 
   // Se quita el objeto y se deshace la mudanza de las páginas
