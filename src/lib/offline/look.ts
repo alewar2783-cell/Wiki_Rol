@@ -1,4 +1,4 @@
-import { themeStyleVars } from "@/lib/theme/css";
+import { colorSchemeOf, themeStyleVars } from "@/lib/theme/css";
 import { FACTORY_THEME } from "@/lib/theme/defaults";
 import { isFontId } from "@/lib/theme/fonts";
 import { type Theme, UUID } from "@/lib/theme/schema";
@@ -16,10 +16,13 @@ export function copyLook(theme: Theme): CopyLook {
     isFontId(body) ? body : FACTORY_THEME.fonts.body,
   ];
   const scene = theme.background.assetId;
+  const all = themeStyleVars(theme, "");
   return {
-    vars: Object.fromEntries(
-      Object.entries(themeStyleVars(theme, "")).filter(([name]) => !LEFT_OUT.includes(name)),
-    ),
+    vars: {
+      ...Object.fromEntries(Object.entries(all).filter(([name]) => !LEFT_OUT.includes(name))),
+      // (las listas y las barras del navegador, claras u oscuras, como en buildThemeCss)
+      "color-scheme": colorSchemeOf({ ...FACTORY_THEME.colors, bg: all["--wiki-bg"]! }),
+    },
     // Alegreya lleva delante las cifras de la otra letra (fontVar)
     fonts: [...new Set([...fonts, ...(fonts.includes("alegreya") ? ["wiki-numeros"] : [])])],
     scene: scene && UUID.test(scene) ? scene : null,
