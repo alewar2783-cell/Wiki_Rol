@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
+import { esUsage } from "@/i18n/usage";
 import {
   getNotifications,
   markNotificationsRead,
@@ -29,6 +30,8 @@ function describe(notification: Notification): string {
       return es.notifications.revealed(title);
     case "note_shared":
       return es.notifications.noteShared(notification.who ?? "", title);
+    case "dm_absent":
+      return esUsage.absentNotice(notification.who ?? "");
     case "ai_proposal":
       // Sin página: la IA del GM propuso una nueva
       if (notification.pageTitle === null) return es.notifications.ai.newPage;
@@ -47,6 +50,8 @@ function hrefOf(worldSlug: string, notification: Notification): string {
     notification.pageId
   )
     return pageHref(worldSlug, notification.pageId);
+  // La lista de quién puede crear mundos está en el panel
+  if (notification.kind === "dm_absent") return "/panel";
   if (notification.kind.startsWith("ai_")) return `/w/${worldSlug}/propuestas`;
   return `/w/${worldSlug}/solicitudes`;
 }

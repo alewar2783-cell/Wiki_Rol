@@ -5,21 +5,23 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { OfflineAccount } from "@/components/offline/offline-account";
-import { ConfirmButton } from "@/components/pages/confirm-button";
 import { AppearanceApplier } from "@/components/profile/appearance";
 import { AccountMenu } from "@/components/shell/account-menu";
 import { HubView } from "@/components/worlds/hub-view";
 import { JoinByLink } from "@/components/worlds/join-by-link";
+import { LeftoverFiles } from "@/components/worlds/leftover-files";
+import { MyUsagePanel } from "@/components/worlds/my-usage";
+import { PurgeWorld } from "@/components/worlds/purge-world";
 import { WorldCreators } from "@/components/worlds/world-creators";
 import { es } from "@/i18n/es";
 import { esRestore } from "@/i18n/restore";
-import { purgeWorld, restoreWorld } from "@/server/actions/trash";
+import { restoreWorld } from "@/server/actions/trash";
 import { getCurrentProfile } from "@/server/queries/profile";
 import { getTrashedWorlds } from "@/server/queries/trash";
 import { listHubWorlds } from "@/server/queries/hub";
 import { getPendingRestore } from "@/server/queries/restore";
 import { getThemePrefs } from "@/server/queries/theme";
-import { canCreateWorlds, listWorldCreators } from "@/server/queries/world-creators";
+import { getAppUsage, getLeftovers, getMyUsage } from "@/server/queries/usage";
 import { buildThemeCss } from "@/lib/theme/css";
 import { presetToTheme, THEME_PRESETS } from "@/lib/theme/presets";
 
@@ -41,12 +43,14 @@ async function Hub() {
     // Sin sesión: de vuelta a la portada
     redirect("/");
   }
-  const [worlds, themePrefs, canCreate, creators] = await Promise.all([
+  const [worlds, themePrefs, usage, everyone, leftovers] = await Promise.all([
     listHubWorlds(),
     getThemePrefs(),
-    canCreateWorlds(),
-    listWorldCreators(),
+    getMyUsage(),
+    getAppUsage(),
+    getLeftovers(),
   ]);
+  const canCreate = usage?.canCreate ?? false;
   // El hub no es de ningún mundo: solo se ve con «Tu tema» si la persona apagó los temas de cada mundo
   const personal = themePrefs.useWorldThemes
     ? null
@@ -78,7 +82,9 @@ async function Hub() {
         footer={
           <>
             {canCreate && <UnfinishedRestore />}
-            {creators && <WorldCreators creators={creators} />}
+            {usage && <MyUsagePanel usage={usage} />}
+            {leftovers && <LeftoverFiles leftovers={leftovers} />}
+            {everyone && <WorldCreators usage={everyone} />}
             <TrashedWorlds />
           </>
         }
@@ -132,15 +138,7 @@ async function TrashedWorlds() {
                 <ArrowCounterClockwiseIcon size={12} /> {es.pages.restore}
               </button>
             </form>
-            <form action={purgeWorld}>
-              <input type="hidden" name="id" value={world.id} />
-              <ConfirmButton
-                message={es.trash.confirmPurgeAll}
-                className="text-wiki-danger text-xs hover:underline"
-              >
-                {es.pages.purge}
-              </ConfirmButton>
-            </form>
+            <PurgeWorld world={world} />
           </li>
         ))}
       </ul>

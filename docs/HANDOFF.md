@@ -34,7 +34,7 @@ Falta probar a mano: el mapa con dos personas conectadas (que un lugar aparezca 
 
 **Mapas, M1 (ver e importar un atlas), en la web desde el 2026-12-24 (PR 199).** Los 9 mapas de la campaña ya están cargados en la base real, todos ocultos.
 
-**Próxima migración:** va después de `20261231243000`; desde `20261231244000` las usa la M3 de los mapas. La última aplicada en la base real es `20261231242000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
+**Próxima migración:** va después de `20261231243000`; desde `20261231244000` las usa la M3 de los mapas, y `20261231250000` y `20261231251000` son de la A8. La última aplicada en la base real es `20261231242000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
 
 **Cambió la pantalla (A10, 2026-12-23), para tener en cuenta al programar:**
 
@@ -50,7 +50,7 @@ Falta probar a mano: el mapa con dos personas conectadas (que un lugar aparezca 
 2. **e2e de «Importar atlas»:** escrita, `e2e/atlas.spec.ts`. Usa el mundo de ejemplo de la herramienta.
 3. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
 4. **M3 de los [mapas](PLAN-MAPAS.md), el editor:** en marcha desde el 2026-12-24, adelantada por Tamara.
-5. **[A8](PLAN-DM-INVITADOS.md), DM invitados:** sin empezar. Alejo ya contestó todo (2026-12-24).
+5. **[A8](PLAN-DM-INVITADOS.md), DM invitados:** la A8a (tope de mundos y archivos, uso a la vista y aviso de DM ausente) y la A8b (los archivos al borrar un mundo y qué queda al borrar una cuenta) están programadas y conviene publicarlas juntas. Migraciones `20261231250000` y `20261231251000`, en ese orden y después de la `20261231244000` de los mapas. Primero las migraciones y después la web: el robot nocturno y el panel llaman a funciones nuevas. Después, Alejo limpia los «Archivos sobrantes» de su panel, si le salen, y prueba una vez la [guía para borrar una cuenta](guias/borrar-cuenta.md).
 
 ## Para retomar del lado de Alejo
 

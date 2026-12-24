@@ -352,6 +352,26 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 - `world_creators` la lee y la cambia solo el administrador. El resto recibe cero filas, también quien está en la lista.
 - Desde la app no se nombran ni se quitan administradores. Unirse a una partida con un enlace no pasa por acá.
 
+**Topes y uso (A8a, migración `20261231250000`, test `dm_quota.test.sql`):**
+
+- **Tope por persona**, en su fila de `world_creators`: 2 mundos y 200 MB de archivos, salvo que el administrador lo cambie. Él no tiene tope. Quien ya no está en la lista conserva sus mundos, con 200 MB.
+- **Mundos:** los cuenta la base al insertar en `worlds` y en `start_world_restore`, de a un pedido por persona (`check_world_cap`). Cuentan los de la papelera y los que están a medio restaurar. Error `WC001`.
+- **Archivos:** se miden en el almacenamiento, sumando todos los mundos de la persona y lo que dejaron los que borró del todo (`world_leftovers`). Dos políticas restrictivas: `world_assets_room` no da permiso para subir si ya no queda lugar, y `assets_room` no registra un archivo que, ya subido, pasa el tope. Una restauración que no entra no termina (`WC002`), y ese mundo no aparece.
+- **El dueño y el número de un mundo no se cambian** desde la app (`worlds_keep_owner`): si no, el tope se saltearía pasándole el mundo a otro.
+- **Cada DM ve solo su uso** (`my_world_usage`). **El administrador** ve cuántos mundos tiene y cuánto ocupa cada persona (`app_usage`), nunca un nombre ni un id de mundo.
+- **Un jugador no recibe ningún número.** Si el mundo está lleno, su foto no se sube, con el mismo error que cualquier subida sin permiso. `world_has_room` solo le contesta un tamaño al dueño: a otro miembro le dice nada más si está lleno, y a quien no es del mundo, siempre que sí.
+- **DM ausente:** el robot nocturno (`notice_absent_creators`) avisa a la campana del administrador si un invitado pasa 3 meses sin entrar, una vez por ausencia. No borra ni bloquea nada.
+- **Sin cubrir:** quien ya pidió muchos permisos de subida (duran 2 horas) puede usarlos todos y pasarse una vez. Lo subido cuenta igual y no puede subir más.
+
+**Limpieza al borrar (A8b, migración `20261231251000`, test `dm_cleanup.test.sql`):**
+
+- **Sobra** solo lo que está en la carpeta de un mundo que ya no existe en `worlds`. Uno en la papelera o a medio restaurar existe. Una carpeta que no tiene forma de número de mundo no se toca.
+- **Lo borra** quien era su dueño o el administrador, con su sesión y por la API del almacenamiento. La política `world_assets_delete_leftover` lo comprueba en cada archivo al borrar (`can_clean_file`): la app no puede equivocarse de mundo.
+- **El administrador no abre** los sobrantes de otro: `world_assets_select_leftover` se los deja ver solo mientras borra (`storage.operation`). En la cuenta ve cuántos son y su ruta, que no lleva nombres.
+- `leftover_usage` y `leftover_files` devuelven solo lo que uno puede limpiar. A un jugador, nada.
+- **El número de un mundo borrado no se vuelve a usar** (`worlds_check_cap`): si no, quien lo conoce crearía un mundo con ese número y se quedaría con los archivos.
+- **Al borrar una cuenta** quedan sus tiradas con `user_id` null y sin nombre. Las privadas las sigue viendo solo el GM. Quien tiene mundos no se puede borrar.
+
 ## 4. Jerarquía de páginas (S-01)
 
 - Cada página tiene **visibilidad propia**, independiente de su carpeta/página padre. Como todo nace oculto (R-06), en la práctica todo está oculto hasta que el GM revela una página concreta.
@@ -524,6 +544,7 @@ El ZIP es un archivo que cualquiera pudo editar: la base no cree nada de lo que 
 - Bucket **privado** `world-assets`, sin acceso público.
 - **Un archivo solo se abre desde contenido de su propio mundo:** bloque, infobox, propiedad, fondo de un tema, ícono, audio, mapa e isla del atlas (`can_read_asset`, migración `20261231191000`, test `images_same_world.test.sql`). Los retratos lo garantizan al guardarse.
 - El servidor Next.js consulta el objeto que referencia el asset **con el cliente Supabase del usuario** (RLS aplica); solo si lo devuelve, genera una **URL firmada** (TTL corto, p. ej. 1 h).
+- El GM lee todos los objetos de la carpeta de su mundo, también uno sin registrar (`world_assets_select_gm`): sin eso, la app no puede borrar el que no entró en su tope.
 - Subidas: el servidor verifica que el usuario puede escribir en el objeto destino y entrega una URL firmada de subida con tamaño y tipo limitados.
 - Rutas `/{world_id}/{asset_id}.{ext}`: nunca el título ni el nombre original del archivo (podría contener spoilers, p. ej. `traidor_final.png`).
 - Un asset referenciado tanto por un objeto visible como por uno oculto es visible.

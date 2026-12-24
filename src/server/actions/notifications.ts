@@ -19,7 +19,8 @@ export type Notification = {
     | "note_shared"
     | "ai_proposal"
     | "ai_sheet_change"
-    | "ai_change_undone";
+    | "ai_change_undone"
+    | "dm_absent";
   createdAt: string;
   read: boolean;
   requestId: string | null;

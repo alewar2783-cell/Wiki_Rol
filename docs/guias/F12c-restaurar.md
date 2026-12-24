@@ -81,6 +81,8 @@ select (select count(*) from public.worlds)        as mundos,
 2. Volvé a configurar el login con Google (guía FP, pasos 3 y 4).
 3. **Los archivos**: la tabla `assets` apunta a archivos del Storage que **no vienen en el respaldo**. Volvelos a subir
    desde tu copia (BAK-02 o el ZIP de F12a, carpeta `archivos/`) con los mismos nombres de ruta.
+   Si en tu panel aparece «Archivos sobrantes», no toques **Limpiar** hasta comprobar que volvieron todos los mundos:
+   los archivos de uno que falte cuentan como sobrantes.
 
 ## Qué se probó (2026-12-17)
 

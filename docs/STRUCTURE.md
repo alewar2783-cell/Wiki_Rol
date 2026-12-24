@@ -315,7 +315,7 @@ El plan gratuito de Supabase tiene poco espacio de archivos (~1 GB) y un límite
 | **Caché en el navegador** (`Cache-Control` largo; los assets nunca cambian, uno nuevo = id nuevo) + service worker para audio y mapas | Una canción o un mapa se descarga una vez por dispositivo, no en cada sesión |
 | **Miniaturas** generadas al subir para galerías (comprobado solo en el editor de imágenes: 480 px) | Las vistas de galería no descargan imágenes completas |
 | Límites por archivo: imagen 10 MB, audio 20 MB, mapa 30 MB | Evita sustos |
-| **Panel de uso** en Ajustes con aviso al 80 % — **pendiente** (no existe; entra con los DM invitados) | Saber cuándo limpiar o pasar a un plan de pago |
+| **Panel de uso** con aviso al 80 %, en el panel de entrada (A8a): cada DM ve lo suyo (`components/worlds/my-usage.tsx`) y el administrador el total (`world-creators.tsx`). La descarga del mes se mira en Supabase | Saber cuándo limpiar o pasar a un plan de pago |
 
 ## 7. Reproductor de audio persistente
 

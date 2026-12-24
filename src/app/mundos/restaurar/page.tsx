@@ -6,9 +6,11 @@ import { RestoreWorld } from "@/components/restore/restore-world";
 import { AppShell } from "@/components/shell/app-shell";
 import { es } from "@/i18n/es";
 import { esRestore } from "@/i18n/restore";
+import { esUsage } from "@/i18n/usage";
+import { worldCapReached } from "@/lib/usage";
 import { getCurrentProfile } from "@/server/queries/profile";
 import { getPendingRestore, getRestoreLimits } from "@/server/queries/restore";
-import { canCreateWorlds } from "@/server/queries/world-creators";
+import { getMyUsage } from "@/server/queries/usage";
 
 export const metadata: Metadata = { title: `${esRestore.title} — ${es.app.name}` };
 
@@ -32,7 +34,17 @@ export default function RestoreWorldPage() {
 async function Restore() {
   if (!(await getCurrentProfile())) redirect("/");
   // La base también lo impide en cada paso
-  const limits = (await canCreateWorlds()) ? await getRestoreLimits() : null;
-  if (!limits) return <p className="wiki-glass p-4">{es.worlds.errors.notAllowed}</p>;
-  return <RestoreWorld limits={limits} pending={await getPendingRestore()} />;
+  const usage = await getMyUsage();
+  const limits = usage?.canCreate ? await getRestoreLimits() : null;
+  if (!usage || !limits) return <p className="wiki-glass p-4">{es.worlds.errors.notAllowed}</p>;
+  const pending = await getPendingRestore();
+  // Una a medias ya cuenta como mundo: se puede seguir
+  if (!pending && worldCapReached(usage)) {
+    return (
+      <p className="wiki-glass p-4 text-sm">
+        {esUsage.worldCap(usage.worlds.length, usage.maxWorlds ?? 0)}
+      </p>
+    );
+  }
+  return <RestoreWorld limits={limits} pending={pending} />;
 }

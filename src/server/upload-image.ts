@@ -1,6 +1,7 @@
 import "server-only";
 import { es } from "@/i18n/es";
 import { getImageUrls, type ImageInfo, WORLD_ASSETS_BUCKET } from "@/server/queries/assets";
+import { roomProblem } from "@/server/storage/room";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 export type UploadImageResult =
@@ -45,6 +46,10 @@ export async function storeWebpImage(
   const thumbPath = `${folder}/${assetId}_thumb.webp`;
   const bucket = supabase.storage.from(WORLD_ASSETS_BUCKET);
 
+  const failed = es.blocks.imageErrors.failed;
+  const full = await roomProblem(supabase, worldId, image.size + thumb.size, failed);
+  if (full) return { error: full };
+
   const uploads = await Promise.all([
     bucket.upload(path, image, { contentType: "image/webp" }),
     bucket.upload(thumbPath, thumb, { contentType: "image/webp" }),
@@ -63,11 +68,13 @@ export async function storeWebpImage(
         height,
       });
   if (insertError) {
+    // Antes de borrar: si otro pedido ocupó a la vez el lugar que quedaba, se dice
+    const overflow = await roomProblem(supabase, worldId, 1, failed);
     await bucket.remove([path, thumbPath]); // no dejar archivos huérfanos
-    return { error: es.blocks.imageErrors.failed };
+    return { error: overflow ?? failed };
   }
 
   const info = (await getImageUrls([assetId]))[assetId];
-  if (!info) return { error: es.blocks.imageErrors.failed };
+  if (!info) return { error: failed };
   return { error: null, image: { ...info, assetId } };
 }

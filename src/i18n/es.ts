@@ -2553,7 +2553,8 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     playthroughWarning:
       "Se van también su lore y los diarios y fichas de esta partida. Lo puedes recuperar desde la papelera durante 30 días.",
     dangerZone: "Zona de peligro",
-    dangerHint: "Mandar el mundo entero a la papelera (30 días). Pide escribir el nombre.",
+    dangerHint:
+      "Mandar el mundo entero a la papelera (30 días). Pide escribir el nombre. Si quieres una copia, baja antes el ZIP en «Respaldo»: el respaldo nocturno no guarda las imágenes ni los audios.",
     worldToTrash: "Mandar el mundo a la papelera",
     purgeOn: (date: string) => `se borra del todo el ${date}`,
     openAll: (count: number) => `Ver todo (${count})`,

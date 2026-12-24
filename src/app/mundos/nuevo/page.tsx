@@ -5,8 +5,10 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/shell/app-shell";
 import { CreateWorldForm } from "@/components/worlds/create-world-form";
 import { es } from "@/i18n/es";
+import { esUsage } from "@/i18n/usage";
+import { worldCapReached } from "@/lib/usage";
 import { getCurrentProfile } from "@/server/queries/profile";
-import { canCreateWorlds } from "@/server/queries/world-creators";
+import { getMyUsage } from "@/server/queries/usage";
 
 export const metadata: Metadata = { title: `${es.worlds.createTitle} — ${es.app.name}` };
 
@@ -34,8 +36,16 @@ async function RequireAllowed({ children }: { children: React.ReactNode }) {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/");
   // La base también lo impide: esto solo evita llenar un formulario en vano
-  if (!(await canCreateWorlds())) {
+  const usage = await getMyUsage();
+  if (!usage?.canCreate) {
     return <p className="wiki-glass p-4 text-sm">{es.worlds.errors.notAllowed}</p>;
+  }
+  if (worldCapReached(usage)) {
+    return (
+      <p className="wiki-glass p-4 text-sm">
+        {esUsage.worldCap(usage.worlds.length, usage.maxWorlds ?? 0)}
+      </p>
+    );
   }
   return children;
 }

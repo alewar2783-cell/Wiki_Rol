@@ -11,7 +11,8 @@ export type RollRow = {
   session_id: string | null;
   session_number: number | null;
   session_title: string | null;
-  player_name: string;
+  /** null si la persona borró su cuenta: la tirada queda, sin nombre (A8b). */
+  player_name: string | null;
   character_name: string | null;
   by_gm: boolean;
   mine: boolean;
@@ -39,7 +40,7 @@ export type RollEntry = {
   /** La sesión de juego en la que se tiró (null: fuera de sesión). */
   session: SessionRef | null;
   /** "Lyra (Ana)", o "GM". */
-  who: { player: string; character: string | null; gm: boolean };
+  who: { player: string | null; character: string | null; gm: boolean };
   mine: boolean;
   visibility: RollVisibility;
   /** Tirada secreta del GM vista por un jugador: solo se sabe que existió (D-03). */
@@ -95,6 +96,12 @@ export function toRollEntry(row: RollRow): RollEntry {
     undoneAt: row.undone_at ?? null,
     offline: row.offline ?? false,
   };
+}
+
+/** Quién tiró: "GM", "Lyra (Ana)", o "Lyra" si la persona ya no está. */
+export function rollAuthor({ player, character, gm }: RollEntry["who"], gmName: string): string {
+  if (gm) return gmName;
+  return character && player ? `${character} (${player})` : (character ?? player ?? "—");
 }
 
 /** "Sesión 3: La cripta" o "Sesión 3". */
