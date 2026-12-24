@@ -83,3 +83,7 @@ jobs:
 
       - name: Vaciar la papelera vieja (más de 30 días)
         run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "select public.purge_expired_trash();"
+
+      # Una sola vez por ausencia, a la campana del administrador. No borra ni bloquea nada (A8a).
+      - name: Avisar si un DM invitado no entra hace 3 meses
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "select public.notice_absent_creators();"

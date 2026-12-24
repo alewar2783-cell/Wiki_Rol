@@ -12,6 +12,7 @@ import {
   propertyTypes,
   type PropertyType,
 } from "@/lib/infobox/schema";
+import { chunks } from "@/lib/chunks";
 import { viewConfigSchema, viewKinds } from "@/lib/collections/views";
 import { type ImageInfo, getImageUrls } from "@/server/queries/assets";
 import {
@@ -61,13 +62,19 @@ export async function makeCollection(worldId: string, pageId: string): Promise<F
     .from("collections")
     .insert({ id: collectionId, world_id: worldId, root_page_id: pageId });
   if (error) return fail(error.code);
-  const { error: entriesError } = await supabase
-    .from("pages")
-    .update({ collection_id: collectionId })
-    .eq("parent_id", pageId)
-    .eq("kind", "page")
-    .is("collection_id", null);
-  return entriesError ? fail(entriesError.code) : done();
+  const { data: children, error: childrenError } = await supabase.rpc("gm_child_pages", {
+    p_page_id: pageId,
+  });
+  if (childrenError) return fail(childrenError.code);
+  const entries = children.filter((one) => one.kind === "page" && !one.collection_id);
+  for (const ids of chunks(entries.map((one) => one.id))) {
+    const { error: entriesError } = await supabase
+      .from("pages")
+      .update({ collection_id: collectionId })
+      .in("id", ids);
+    if (entriesError) return fail(entriesError.code);
+  }
+  return done();
 }
 
 /** Deja de ser colección: las entradas siguen siendo páginas, pero se borran sus columnas. */

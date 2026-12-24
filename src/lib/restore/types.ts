@@ -14,7 +14,15 @@ export type PendingRestore = {
 };
 
 /** Lo que hay que saber de la base antes de abrir un ZIP. */
-export type RestoreLimits = { schema: RestoreSchema; schemaVersion: string; usedBytes: number };
+export type RestoreLimits = {
+  schema: RestoreSchema;
+  schemaVersion: string;
+  /** Sin contar lo que ya subió la restauración a medias. */
+  usedBytes: number;
+  totalBytes: number;
+  /** El lugar es solo de esta persona (un DM invitado). Si no, es el de todos los mundos. */
+  own: boolean;
+};
 
 /** Lo que la base tuvo que arreglar (`advance_world_restore`). */
 export type RestoreReport = {
@@ -27,7 +35,8 @@ export type RestoreReport = {
   missingFiles: number;
 };
 
-export type RestoreError = "notAllowed" | "pending" | "tooBig" | "invalid" | "generic";
+export type RestoreError =
+  "notAllowed" | "pending" | "tooBig" | "invalid" | "worldCap" | "noRoom" | "generic";
 export type RestoreResult<T> = ({ ok: true } & T) | { ok: false; error: RestoreError };
 export type AdvanceResult = RestoreResult<{
   step: number;

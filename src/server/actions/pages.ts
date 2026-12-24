@@ -1,6 +1,5 @@
 "use server";
 
-import { generateKeyBetween } from "fractional-indexing";
 import { refresh, revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -9,6 +8,7 @@ import { es } from "@/i18n/es";
 import { assetIcon, galleryIcon, parsePageIcon } from "@/lib/theme/page-icon";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
+import { endPosition } from "@/server/page-position";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { FormState } from "@/server/actions/worlds";
 import { NEW_PAGE_COOKIE } from "@/lib/page-mode";
@@ -21,21 +21,6 @@ function text(formData: FormData, field: string): string {
 
 const VISIBILITIES = ["gm", "all", "custom"] as const;
 type EditableVisibility = (typeof VISIBILITIES)[number];
-
-type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
-
-/** Posición para quedar al final de los hermanos (orden por "índice fraccionario"). */
-async function endPosition(supabase: Supabase, worldId: string, parentId: string | null) {
-  let query = supabase
-    .from("pages")
-    .select("position")
-    .eq("world_id", worldId)
-    .order("position", { ascending: false })
-    .limit(1);
-  query = parentId ? query.eq("parent_id", parentId) : query.is("parent_id", null);
-  const { data } = await query;
-  return generateKeyBetween(data?.[0]?.position ?? null, null);
-}
 
 function pageError(code: string | undefined): string {
   switch (code) {

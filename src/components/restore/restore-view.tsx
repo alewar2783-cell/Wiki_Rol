@@ -4,7 +4,6 @@ import { UploadSimpleIcon } from "@/components/icons/upload-simple";
 import { es } from "@/i18n/es";
 import { esRestore as t } from "@/i18n/restore";
 import { formatBytes } from "@/lib/export/format";
-import { FREE_SPACE_BYTES } from "@/lib/restore/limits";
 import type { Backup } from "@/lib/restore/read-backup";
 import type { RestoreProgress } from "@/lib/restore/run-restore";
 import type { PendingRestore, RestoreReport } from "@/lib/restore/types";
@@ -22,6 +21,9 @@ export type RestoreViewProps = {
   stage: RestoreStage;
   pending: PendingRestore | null;
   usedBytes: number;
+  totalBytes: number;
+  /** El lugar es solo suyo (un DM invitado): si no entra, no se puede empezar. */
+  own: boolean;
   message: string | null;
   discarding: boolean;
   onFile: (file: File) => void;
@@ -101,10 +103,13 @@ function Summary({
   backup,
   pending,
   usedBytes,
+  totalBytes,
+  own,
   onStart,
   onReset,
 }: RestoreViewProps & { backup: Backup }) {
-  const left = Math.max(0, FREE_SPACE_BYTES - usedBytes);
+  const left = Math.max(0, totalBytes - usedBytes);
+  const fits = backup.fileBytes <= left;
   const contents = [
     t.summary.pages(count(backup, "pages")),
     t.summary.sheets(count(backup, "character_sheets")),
@@ -122,7 +127,10 @@ function Summary({
         <Fact label={t.summary.date}>{day.format(new Date(backup.exportedAt))}</Fact>
         <Fact label={t.summary.contents}>{contents.join(", ")}</Fact>
         <Fact label={t.summary.space}>
-          {t.summary.spaceLeft(formatBytes(left), formatBytes(FREE_SPACE_BYTES))}
+          {(own ? t.summary.ownSpaceLeft : t.summary.spaceLeft)(
+            formatBytes(left),
+            formatBytes(totalBytes),
+          )}
         </Fact>
         {!pending && <Fact label={t.summary.result}>{t.newName(backup.name)}</Fact>}
       </dl>
@@ -133,13 +141,13 @@ function Summary({
           ))}
         </ul>
       )}
-      {backup.fileBytes > left && (
+      {!fits && (
         <p role="alert" className="text-wiki-danger text-xs">
-          {t.summary.noSpace}
+          {own ? t.summary.noOwnSpace : t.summary.noSpace}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={onStart} className="btn btn-primary">
+        <button type="button" onClick={onStart} disabled={own && !fits} className="btn btn-primary">
           {pending ? t.resume : t.start}
         </button>
         <button type="button" onClick={onReset} className="btn">

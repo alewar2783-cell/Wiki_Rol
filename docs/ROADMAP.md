@@ -16,7 +16,7 @@
 | **Alejo y su Claude** | Revisan cada PR, aplican las migraciones a la base real, mergean y comprueban la web. Cargan fichas y datos en la base real. Solo programan arreglos mínimos (A1, A2, A3 y A5) |
 
 - **Publica siempre Alejo.** Cada migración pide su OK, un respaldo del momento y `--dry-run`, y va antes del merge.
-- **Dos migraciones a la vez, nunca.** La última en `main` y en la base real es `20261231240000` (mapas, M1). La próxima lleva un número mayor. Las programa Tamara; Alejo las aplica.
+- **Dos migraciones a la vez, nunca.** La última en la base real es `20261231242000`; el PR 215 lleva hasta la `20261231251000`. La próxima lleva un número mayor. Las programa Tamara; Alejo las aplica.
 - **Para no pisarse:** Tamara toca el código de la app. Alejo, los datos, el importador de fichas y los documentos. `src/i18n/es.ts` y `e2e/helpers.ts` los tocan los dos: unir `main` antes de abrir cada PR.
 - Un PR por tarea, con `pnpm verificar` y los e2e de lo tocado antes de subir.
 
@@ -82,7 +82,7 @@ Lo primero es lo que moleste en la primera sesión real. Las cuatro tareas que l
 | T11 | **Enlaces lindos:** direcciones sin códigos para fichas y páginas, y un solo personaje con cada nombre por partida. [Plan aprobado](PLAN-ENLACES.md) el 2026-12-23. Migración `20261231150000`. Publicada el 2026-12-23 (PR 159 y 160) | Tamara |
 | A6 | **Reacomodar campos de la ficha:** mover uno propio entre módulos, cambiarle el tipo o pasarlo a Notas. **Programado**, con deshacer. Migración `20261231236000`. **Publicada el 2026-12-23 (PR 194)** | Tamara |
 | A7 | **Accesibilidad:** revisión automática (axe), teclado y contraste en ficha, dados, diario y lectura. **Programada**, sin migración, en su PR (va después del de la T6d); la cuida `e2e/accesibilidad.spec.ts`. **Publicada el 2026-12-23 (PR 194)** | Tamara |
-| A8 | **DM invitados:** tope de mundos por DM, uso a la vista, y qué pasa con los archivos al borrar un mundo y con los mundos al borrar una cuenta. [Plan](PLAN-DM-INVITADOS.md) para 2 o 3 DM invitados (Alejo, 2026-12-24). En enero | Tamara |
+| A8 | **DM invitados:** tope de mundos por DM, uso a la vista, y qué pasa con los archivos al borrar un mundo y con los mundos al borrar una cuenta. [Plan](PLAN-DM-INVITADOS.md) para 2 o 3 DM invitados (Alejo, 2026-12-24). A8a (tope y uso) programada, migración `20261231250000`, y A8b (borrado) programada, migración `20261231251000`: las dos sin publicar | Tamara |
 | A9 | **Cerrar una lectura:** la plantilla habitual de una colección (`collections.default_template_id`) la lee solo el GM. **Hecho:** migración `20261231235000`. **Publicada el 2026-12-23 (PR 194)** | Tamara |
 
 **Sin dueño todavía, según lo que pida la mesa:**

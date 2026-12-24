@@ -149,7 +149,7 @@ PK `(playthrough_id, expansion_id)`. Check (trigger): la expansión debe estar h
 | `campaign_id → campaigns` | página de **lore de campaña** (común a las partidas de esa campaña, HIER-10) |
 | `playthrough_id → playthroughs` | página **de partida** (notas, resúmenes, diario, ficha de partida) |
 | `expansion_id → expansions` | si pertenece a una expansión (DLC) |
-| `parent_id → pages` | null = raíz |
+| `parent_id → pages` | null = raíz. Se escribe, pero no se lee por la API (F-22) |
 | `kind` | `page` \| `folder` |
 | `role` | `lore` \| `character_identity` \| `character_sheet` \| `journal` \| `journal_entry` \| `session_summary` \| `playthrough_notes` |
 | `participation_id` | para `character_sheet`, `journal`, `journal_entry` |
@@ -411,7 +411,7 @@ blanco. Se borra con la partida o con la plantilla. Solo GM.
 | Columna | Notas |
 |---|---|
 | `id`, `world_id`, `playthrough_id`, `created_at` | las tiradas son **de una partida** |
-| `user_id`, `participation_id` | quién (null en `participation_id` si tira el GM) |
+| `user_id`, `participation_id` | quién (null en `participation_id` si tira el GM; null en `user_id` si la persona borró su cuenta o si la tirada vino de un ZIP, A8b) |
 | `session_id → game_sessions` | sesión activa al tirar |
 | `source_label` | "Ataque con Espada" |
 | `source_page_id`, `source_block_id` | desde dónde (nullable si bandeja libre) |
@@ -707,6 +707,12 @@ Lo escribe un trigger genérico `audit_row()` en **todas** las tablas de conteni
 **`backup_runs`** — `id`, `trigger` (`daily` | `session_end` | `manual`), `started_at`, `finished_at`, `status` (`ok` | `failed`), `size_bytes`, `location`, `error`. Lo escribe el robot de respaldo (BAK-04).
 
 **`world_restores`** (T9a) — un mundo a medio restaurar: `world_id` (PK), `user_id` (único: una a la vez por persona), `source` (huella del ZIP), `expected` y `loaded` (`{tabla: filas}`), `step` (0 = recibiendo filas; 1 a 4 = pasos de la comprobación ya hechos), `report`. Sin políticas ni permisos: solo la tocan sus funciones. Mientras existe la fila, el mundo tiene `deleted_at`. Al terminar se borra.
+
+**`world_creators`** — quién puede crear mundos: `id`, `user_id` (solo un administrador), `email` (solo un invitado), `is_admin`, `created_at`, y desde A8a su tope (`max_worlds`, 2; `max_bytes`, 200 MB), `last_seen_at` (la última vez que entró; la anota el robot nocturno) y `absence_noticed_at` (cuándo se avisó que no entra). La lee y la cambia solo el administrador.
+
+**`world_leftovers`** (A8a) — un mundo borrado del todo: `folder` (su número, que es el nombre de su carpeta de archivos), `owner_id` y `deleted_at`. No guarda el nombre. La escribe un disparador al borrar el mundo, y sirve para saber de quién son los archivos que quedaron y para limpiarlos (A8b). La fila no se borra: un archivo que ya tenía permiso puede llegar después, y ese número no se vuelve a usar. Sin políticas ni permisos.
+
+`notifications.creator_id` apunta a la fila de `world_creators` en los avisos `dm_absent`. Reglas en [PERMISSIONS §3.17](PERMISSIONS.md).
 
 ### 3.12 Agentes de IA y propuestas
 

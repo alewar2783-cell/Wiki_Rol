@@ -1,6 +1,6 @@
 # DM invitados: tope, uso y borrado (A8, A-14, ROLE-02b): plan
 
-**Estado:** propuesta del 2026-12-23, sin código. Tamara ya confirmó lo suyo (2026-12-23); Alejo contestó la primera el 2026-12-24; faltan sus otras dos, al final. Lleva migración. Va después de la T9.
+**Estado:** aprobado por Tamara (2026-12-23) y Alejo (2026-12-24). **A8a programada el 2026-12-24**, migración `20261231250000`; falta aplicarla y publicar. **A8b programada el mismo día**, migración `20261231251000`. Falta probar la [guía para borrar una cuenta](guias/borrar-cuenta.md) una vez en Supabase.
 
 **Qué se logra:** Alejo puede sumar otros DM sin que uno llene el espacio gratis de todos, cada DM ve cuánto usa, y borrar un mundo o una cuenta no deja restos ni se lleva nada por sorpresa.
 
@@ -33,6 +33,7 @@
 
 - **El DM**, en su panel: mundos usados, espacio usado y cuánto ocupa cada mundo suyo. Aviso al 80 %.
 - **El administrador**, en «Quién puede crear mundos»: el total de archivos y de la base, y cuánto usa cada persona. **Sin nombres de mundos ni contenido:** hoy no los ve, y así sigue.
+- **DM ausente:** si un DM invitado pasa 3 meses sin entrar, el administrador recibe una notificación. No se borra ni se bloquea nada.
 - **Los jugadores no ven nada de esto.** Un número que sube diría que hay material nuevo oculto.
 - La descarga mensual no se puede medir desde la app: se mira en el panel de Supabase.
 
@@ -58,7 +59,13 @@
 1. **A8a, tope y uso.** Migración con los topes y las funciones de uso, pgTAP y las dos pantallas.
 2. **A8b, borrado.** Lista de archivos sobrantes, limpieza, las tiradas que quedan sin nombre y la guía para borrar una cuenta. Antes de la guía hay que probar en Supabase una cuenta que haya subido archivos: su documentación dice que [no deja borrarla](https://supabase.com/docs/guides/auth/managing-user-data) hasta reasignarlos.
 
-Las dos van en enero: desde el 30 de diciembre se publican solo arreglos.
+Las dos se adelantaron para tenerlas el 28 de diciembre: desde el 30 se publican solo arreglos. Conviene publicarlas juntas: con la A8a sola, los archivos de un mundo borrado siguen contando y no hay cómo limpiarlos.
+
+**Cómo quedó la A8b:**
+
+- Los archivos se borran en el momento, al borrar el mundo a mano. Los que quedan (los borra el robot nocturno, se cortó la conexión, o son de antes) salen en el panel como «Archivos sobrantes», con un botón. No se borran solos al abrir el panel, para que siempre se vea antes cuántos son.
+- El ZIP de un mundo en la papelera se baja recuperándolo: ahí no lo puede leer nadie, tampoco su dueño, y abrir esa puerta era más riesgoso. La pantalla avisa que mientras tanto los jugadores lo ven.
+- El administrador puede borrar los sobrantes de otro DM, pero no abrirlos.
 
 ## Terminado cuando
 
@@ -71,8 +78,8 @@ Las dos van en enero: desde el 30 de diciembre se publican solo arreglos.
 
 **Alejo**
 1. **¿Cuántos DM se van a sumar?** *Contestado el 2026-12-24:* 2 o 3, aparte de él. Si alguna vez son más, les comparte el repositorio y cada uno lo aloja por su cuenta. Los 2 mundos y 200 MB por DM alcanzan: ese día la base ocupaba 79 MB de 500 y los archivos 18 MB de 1 GB.
-2. **¿Qué se hace con un DM que no aparece más?** Propuesta: avisarle por email, esperar 30 días, guardar su ZIP y recién ahí borrar.
-3. **Los datos de otros DM en el respaldo.** Va cifrado, pero se guarda en un repositorio público y solo Alejo puede abrirlo. Propuesta: contárselo a cada DM al invitarlo.
+2. **¿Qué se hace con un DM que no aparece más?** *Contestado el 2026-12-24:* a los **3 meses** sin aparecer le llega una notificación a Alejo, y él decide en el momento. Nada se borra solo.
+3. **Los datos de otros DM en el respaldo.** Va cifrado, pero se guarda en un repositorio público y solo Alejo puede abrirlo. *Contestado el 2026-12-24:* el respaldo sigue igual y se le cuenta a cada DM al invitarlo.
 
 **Tamara, confirmado el 2026-12-23**
 1. Al llegar al tope de espacio no se deja subir más. No se borra nada y todo lo demás sigue andando.

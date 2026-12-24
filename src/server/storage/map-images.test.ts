@@ -6,6 +6,7 @@ import { createMapImageUpload, finalizeMapImage, getMapImageUrls } from "./map-i
 vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({
+  rpc: vi.fn(),
   createSignedUploadUrl: vi.fn(),
   info: vi.fn(),
   remove: vi.fn(),
@@ -37,6 +38,7 @@ vi.mock("@/server/supabase", () => ({
       return { eq: mocks.updateEq };
     };
     return {
+      rpc: mocks.rpc,
       from: () => query,
       storage: {
         from: () => ({
@@ -58,6 +60,7 @@ const thumbPath = `${WORLD}/${ASSET}_thumb.webp`;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.rpc.mockResolvedValue({ data: true, error: null });
   mocks.createSignedUploadUrl.mockImplementation(async (p: string) => ({
     data: { signedUrl: "https://storage/upload", token: `tok:${p}`, path: p },
     error: null,

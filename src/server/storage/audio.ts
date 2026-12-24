@@ -8,6 +8,7 @@ import {
   MAX_AUDIO_BYTES,
 } from "@/lib/audio/files";
 import { UUID } from "@/lib/theme/schema";
+import { dropOverflow, roomProblem } from "@/server/storage/room";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Archivos de audio en Supabase Storage (F8a). El navegador sube el archivo DIRECTO a Storage con una
@@ -42,6 +43,8 @@ export async function createAudioUpload(input: {
   const assetId = crypto.randomUUID();
   const path = `${input.worldId}/${assetId}.${audioExtension(check.mime)}`;
   const supabase = await createSupabaseServerClient();
+  const full = await roomProblem(supabase, input.worldId, input.size, failed.error);
+  if (full) return { error: full };
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUploadUrl(path);
   if (error || !data) return failed;
   return { error: null, assetId, path, token: data.token, mime: check.mime };
@@ -85,8 +88,18 @@ export async function finalizeAudioUpload(input: {
   });
   // Ojo: si la fila no se pudo crear NO se toca el objeto. Puede ser que ese audio ya esté registrado (una segunda
   // confirmación con los mismos datos) y borrarlo dejaría rotos los bloques que lo usan. Quien no es GM nunca llega
-  // acá con un archivo: Storage no le da permiso de subida.
-  if (insertError) return failed;
+  // acá con un archivo: Storage no le da permiso de subida. La excepción es el que pasó el tope de espacio (A8a).
+  if (insertError) {
+    const { worldId, assetId } = input;
+    const full = await dropOverflow(supabase, {
+      worldId,
+      assetId,
+      paths: [path],
+      bucket: BUCKET,
+      generic: failed.error,
+    });
+    return full ? { error: full } : failed;
+  }
 
   const discard = async (error: string) => {
     await supabase

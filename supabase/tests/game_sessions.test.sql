@@ -144,10 +144,12 @@ values ('a0000000-0000-0000-0000-000000000000', 'd1000000-0000-0000-0000-0000000
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select public.start_game_session('a0000000-0000-0000-0000-000000000000', 'd1000000-0000-0000-0000-000000000000', '', 'zz', 'a1');
 select is(pg_temp.lobos_sessions(), '1:La cripta:false,2::true', 'la siguiente es la Sesión 2 (número automático)');
+select pg_temp.as_admin();
 select is((select count(*)::int from public.pages where parent_id =
             (select sessions_folder_id from public.playthroughs where id = 'd1000000-0000-0000-0000-000000000000')
            and title in ('Sesión 1: La cripta', 'Sesión 2')), 2,
   'su resumen va a la misma carpeta, como «Sesión 2»');
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select public.roll_dice('a0000000-0000-0000-0000-000000000000', '1d6', null, 'Huida');
 select is(pg_temp.log(), 'Antes@-,Emboscada@1,Daño@1,Descanso@-,Huida@2', 'el GM ve cada tirada con su sesión');
 select is(pg_temp.log('f1000000-0000-0000-0000-000000000000'), 'Antes@-,(secreta)@1,Daño@1,Descanso@-,Huida@2',

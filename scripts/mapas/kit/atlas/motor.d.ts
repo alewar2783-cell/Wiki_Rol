@@ -28,12 +28,21 @@ export type EngineZone = {
 };
 export type EngineIsland = { id: string; nombre: string; costa: Point[][]; visto: boolean };
 export type EngineRoad = { de: string; a: string; por: Point[]; visto: boolean };
+export type EnginePiece = { pieza: string; x: number; y: number; ancho: number; v?: number };
+export type EngineStreet = { ancho: number; puntos: Point[] };
+export type EngineWall = {
+  puntos: Point[];
+  alto?: number;
+  torre?: number;
+  cerrado?: boolean;
+  estilo?: string;
+};
 export type EngineRecipe = {
   nombre: string;
   relleno?: number;
-  relieve: { pieza: string; x: number; y: number; ancho: number; v?: number }[];
-  calles: { ancho: number; puntos: Point[] }[];
-  muros: { puntos: Point[]; alto?: number; torre?: number; cerrado?: boolean; estilo?: string }[];
+  relieve: EnginePiece[];
+  calles: EngineStreet[];
+  muros: EngineWall[];
   lugares: EnginePlace[];
   zonas: EngineZone[];
   caminos: EngineRoad[];
@@ -54,11 +63,20 @@ export type EngineData = {
   >;
   piezas: Record<string, { archivos: { f: string; w: number; h: number }[] }>;
 };
-export type EngineHit = {
-  m: string;
-  k: string;
-  o: EnginePlace | EngineZone | EngineIsland | EngineRoad;
-};
+type InMap<K extends string, O> = { m: string; k: K; o: O };
+export type EngineHit =
+  | InMap<"lugares", EnginePlace>
+  | InMap<"zonas", EngineZone>
+  | InMap<"islas", EngineIsland>
+  | InMap<"caminos", EngineRoad>
+  | InMap<"relieve", EnginePiece>
+  | InMap<"calles", EngineStreet>
+  | InMap<"muros", EngineWall>;
+
+/** Pasa una curva suave por esos puntos. */
+export function curva(puntos: Point[], n?: number): Point[];
+/** A cuánto queda un punto de una línea. */
+export function aTrazo(linea: Point[], x: number, y: number): number;
 
 export class Motor {
   constructor(datos: EngineData, ruta?: string);
@@ -69,17 +87,36 @@ export class Motor {
   A: Record<string, { x: number; y: number; s: number }>;
   arbol: Record<string, EngineNode>;
   hijos: Record<string, string[]>;
+  /** Lo que se dibujó la última vez, con su lugar en la pantalla. */
+  vistos: (EngineHit & { sx?: number; sy?: number; sw?: number; sh?: number })[];
+  /** Cuánto se ve cada mapa en este momento, de 0 a 1. */
+  a?: Record<string, number>;
+  /** Cambia cuando cambian las zonas: con eso se rehacen las máscaras y los dueños. */
+  vers: number;
   alCargar: () => void;
   falla?: () => void;
   urlPieza(archivo: string): string;
   urlSuelo(mapa: string): string;
   urlIsla(mapa: string, isla: string): string;
   aMundo(mapa: string, p: Point): Point;
+  aMapa(mapa: string, q: Point): Point;
+  /** Por dónde pasa un camino, en el mundo. */
+  camino(mapa: string, camino: EngineRoad, a: Record<string, number>): Point[] | null;
+  /** El dibujo de una pieza. `lista`: ya se bajó. */
+  sprite(
+    pieza: string,
+    v?: number,
+  ): { i: HTMLImageElement & { lista?: boolean }; a: { w: number; h: number } } | null;
   marco(mapa: string): { x: number; y: number; w: number; h: number };
   dueno(mapa: string, x: number, y: number): string | null;
   lugar(mapa: string, id: string): EnginePlace | undefined;
   mapaEn(q: Point): string;
-  golpe(px: number, py: number, q: Point, opciones?: { solo?: string[] }): EngineHit | null;
+  golpe(
+    px: number,
+    py: number,
+    q: Point,
+    opciones?: { solo?: string[]; margen?: number },
+  ): EngineHit | null;
   tira(mapa: string): void;
   /** Se queda con las imágenes que ya bajó otro motor de los mismos mapas. */
   hereda(otro: Motor): void;
@@ -88,6 +125,6 @@ export class Motor {
     ancho: number,
     alto: number,
     cam: Camera,
-    opciones?: { jugador?: boolean; dpr?: number },
+    opciones?: { jugador?: boolean; dpr?: number; sel?: { o: EngineHit["o"] }[] | null },
   ): boolean;
 }

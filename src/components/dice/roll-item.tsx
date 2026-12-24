@@ -1,7 +1,7 @@
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import type { RolledTerm } from "@/engines/dice/roll";
 import { es } from "@/i18n/es";
-import type { RollEntry } from "@/lib/dice/log";
+import { rollAuthor, type RollEntry } from "@/lib/dice/log";
 import { UseEntry } from "./use-entry";
 
 // Una tirada del registro (mockup v3): retrato o inicial, título, quién y con qué fórmula, y el resultado grande. Al tocarla se
@@ -37,11 +37,7 @@ export function RollItem({
       </li>
     );
   }
-  const who = entry.who.gm
-    ? es.dice.gm
-    : entry.who.character
-      ? `${entry.who.character} (${entry.who.player})`
-      : entry.who.player;
+  const who = rollAuthor(entry.who, es.dice.gm);
   const badge =
     entry.visibility === "gm"
       ? es.dice.secretBadge
@@ -63,9 +59,7 @@ export function RollItem({
             className={face}
             style={portraitUrl ? { backgroundImage: `url("${portraitUrl}")` } : undefined}
           >
-            {portraitUrl
-              ? null
-              : (entry.who.gm ? es.dice.gm : (entry.who.character ?? entry.who.player)).slice(0, 1)}
+            {portraitUrl ? null : who.slice(0, 1)}
           </span>
           <span className="min-w-0 flex-1">
             <span className="line-clamp-2 break-words">{entry.label || es.dice.loose}</span>

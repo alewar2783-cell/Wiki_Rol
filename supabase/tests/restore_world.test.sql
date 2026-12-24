@@ -279,7 +279,9 @@ insert into steps select n, public.advance_world_restore(world_id) from mine, ge
 select is((select r -> 'report' from steps where n = 5),
           '{"removed": {"blocks": 1, "themes": 1}, "emptied": {"dungeons.page_id": 1}, "hidden": 1, "missing_files": 0}'::jsonb,
           'lo que apunta a la nada se borra o se vacía, lo que no valida queda oculto, y se informa');
+select pg_temp.as_root();
 select is((select count(*)::int from public.pages p join mine m on m.world_id = p.world_id where p.parent_id is null), 3, 'el árbol queda sano');
+select pg_temp.as_gm();
 select is((select string_agg(b.eff_visibility::text, ',') from public.export_world_rows((select world_id from mine), 'blocks', array['id'], 0, 10) r,
            jsonb_populate_recordset(null::public.blocks, r) b), 'gm,gm,all', 'y lo que está adentro de algo oculto, también');
 select ok(not (public.export_world_rows((select world_id from mine), 'blocks', array['id'], 0, 10))::text ~ 'TRAIDOR',

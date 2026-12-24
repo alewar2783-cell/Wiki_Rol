@@ -1,5 +1,5 @@
-import { generateKeyBetween } from "fractional-indexing";
 import { getDefaultTemplateId } from "@/server/queries/templates";
+import { endPosition } from "@/server/page-position";
 import type { createSupabaseServerClient } from "@/server/supabase";
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
@@ -13,13 +13,7 @@ export async function insertEntry(
   supabase: Supabase,
   input: { worldId: string; collectionId: string; rootPageId: string; title: string },
 ): Promise<{ id: string } | { code: string | undefined }> {
-  const { data: last } = await supabase
-    .from("pages")
-    .select("position")
-    .eq("parent_id", input.rootPageId)
-    .order("position", { ascending: false })
-    .limit(1);
-  const position = generateKeyBetween(last?.[0]?.position ?? null, null);
+  const position = await endPosition(supabase, input.worldId, input.rootPageId);
   const templateId = await getDefaultTemplateId(input.collectionId);
   if (templateId) {
     const { data, error } = await supabase.rpc("create_page_from_template", {

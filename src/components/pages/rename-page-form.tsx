@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { holdPageCode } from "@/components/pages/canonical-page-path";
 import { es } from "@/i18n/es";
 import { renamePage } from "@/server/actions/pages";
 import type { FormState } from "@/server/actions/worlds";
@@ -20,6 +21,7 @@ export function RenamePageForm({
 }) {
   const [state, formAction, pending] = useActionState(
     async (previous: FormState, formData: FormData) => {
+      holdPageCode(pageId);
       const result = await renamePage(previous, formData);
       if (!result.error) onDone?.();
       return result;

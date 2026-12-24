@@ -27,6 +27,9 @@ function fail(code?: string): { ok: false; error: RestoreError } {
   if (code === "42501") return { ok: false, error: "notAllowed" };
   if (code === "55000") return { ok: false, error: "pending" };
   if (code === "54000") return { ok: false, error: "tooBig" };
+  // Los topes de cada DM (A8a)
+  if (code === "WC001") return { ok: false, error: "worldCap" };
+  if (code === "WC002") return { ok: false, error: "noRoom" };
   // 22xxx: un dato mal escrito; 23xxx: rompe una regla de la tabla. Un ZIP que hizo la app no llega acá
   if (code && /^2[23]/.test(code)) return { ok: false, error: "invalid" };
   return { ok: false, error: "generic" };
@@ -109,7 +112,8 @@ export async function restoreUploadUrls(
   if (!parsed.success || !parsed.data.paths.every((path) => path.startsWith(`${worldId}/`))) {
     return fail("22023");
   }
-  const bucket = (await createSupabaseServerClient()).storage.from(WORLD_ASSETS_BUCKET);
+  const supabase = await createSupabaseServerClient();
+  const bucket = supabase.storage.from(WORLD_ASSETS_BUCKET);
   const signed = await Promise.all(
     parsed.data.paths.map(async (path) => {
       const { data, error } = await bucket.createSignedUploadUrl(path);
@@ -119,7 +123,13 @@ export async function restoreUploadUrls(
       return null;
     }),
   );
-  if (signed.some((one) => one === null)) return fail("42501");
+  if (signed.some((one) => one === null)) {
+    const { data: fits } = await supabase.rpc("world_has_room", {
+      p_world_id: parsed.data.worldId,
+      p_bytes: 1,
+    });
+    return fail(fits === false ? "WC002" : "42501");
+  }
   return { ok: true, urls: Object.fromEntries(signed.filter((one) => one !== null)) };
 }
 

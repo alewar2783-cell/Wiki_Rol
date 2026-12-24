@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LOCKED } from "@/engines/formula/evaluate";
-import { groupBySession, type RollRow, sessionName, toRollEntry } from "./log";
+import { groupBySession, rollAuthor, type RollRow, sessionName, toRollEntry } from "./log";
 import { applyModifiers, describeModifier, resolveVariables } from "./roll-input";
 
 const variables = {
@@ -113,6 +113,12 @@ describe("toRollEntry", () => {
     expect(entry.result?.total).toBe(20);
     expect(entry.modifiers).toEqual(["Ventaja (+1 dado)"]);
     expect(entry.who).toEqual({ player: "Ana", character: "Lyra", gm: false });
+  });
+
+  it("la de quien borró su cuenta queda con su personaje, sin nombre", () => {
+    expect(rollAuthor(toRollEntry(row).who, "GM")).toBe("Lyra (Ana)");
+    expect(rollAuthor(toRollEntry({ ...row, player_name: null }).who, "GM")).toBe("Lyra");
+    expect(rollAuthor(toRollEntry({ ...row, by_gm: true }).who, "GM")).toBe("GM");
   });
 
   it("una tirada secreta del GM no trae nada que calcular", () => {

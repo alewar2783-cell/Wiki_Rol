@@ -14,6 +14,9 @@ const PLACEMENT = {
   /** Encima de un plano o un mapa: el que la usa tiene que ser `relative`. */
   overlay:
     "absolute bottom-2 left-1/2 z-20 w-max -translate-x-1/2 max-md:left-2 max-md:translate-x-0",
+  /** Igual que `overlay`, pero en una pantalla baja ocupa su propia franja debajo del plano, para no taparle el final. */
+  strip:
+    "absolute bottom-2 left-1/2 z-20 w-max -translate-x-1/2 max-md:left-2 max-md:translate-x-0 short:static short:my-1 short:translate-x-0 short:self-center max-md:short:ml-2 max-md:short:self-start",
 } as const;
 
 /**

@@ -54,3 +54,36 @@ export const islandShape = z.object({
 });
 
 export const viaShape = z.array(pointShape).max(200);
+
+const id = z.uuid();
+const label = z.string().trim().min(1).max(120);
+
+/** Lo que recibe `save_atlas_edit` (la base vuelve a comprobar de quién es cada id). */
+export const atlasEditSchema = z.object({
+  marks: z
+    .array(
+      z.object({ id, kind: z.enum(["place", "zone", "island"]), name: label, rename: z.boolean() }),
+    )
+    .max(3000),
+  maps: z
+    .array(
+      z.object({
+        id,
+        /** Las revisiones que quien guarda reconoce: la que abrió, o las suyas que quedaron sin respuesta. */
+        bases: z.array(id).min(1).max(50),
+        next: id,
+        drawing: drawingShape.optional(),
+        spots: z
+          .array(z.object({ mark: id, data: z.union([placeShape.strict(), zoneShape.strict()]) }))
+          .max(1500),
+        gone: z.array(id).max(1500),
+        roads: z
+          .array(z.object({ from: id, to: id, via: viaShape }))
+          .max(1000)
+          .optional(),
+      }),
+    )
+    .min(1)
+    .max(60),
+});
+export type AtlasEdit = z.infer<typeof atlasEditSchema>;

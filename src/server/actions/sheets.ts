@@ -1,6 +1,5 @@
 "use server";
 
-import { generateKeyBetween } from "fractional-indexing";
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
@@ -11,6 +10,7 @@ import { getPageBlocks } from "@/server/queries/blocks";
 import { storeWebpImage, type UploadImageResult } from "@/server/upload-image";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
+import { endPosition } from "@/server/page-position";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Fichas de partida. El GM crea la ficha de cada personaje en su partida; el jugador la USA
@@ -345,20 +345,9 @@ export async function createSheet(raw: z.input<typeof createInput>): Promise<She
     .eq("id", participationId)
     .maybeSingle();
   const folderId = participation?.playthroughs?.sheets_folder_id ?? null;
-  const lastIn = async (parentId: string | null) => {
-    let query = supabase
-      .from("pages")
-      .select("position")
-      .eq("world_id", world.id)
-      .order("position", { ascending: false })
-      .limit(1);
-    query = parentId ? query.eq("parent_id", parentId) : query.is("parent_id", null);
-    const { data } = await query;
-    return generateKeyBetween(data?.[0]?.position ?? null, null);
-  };
   const [folderPosition, pagePosition] = await Promise.all([
-    lastIn(null),
-    folderId ? lastIn(folderId) : Promise.resolve("a0"),
+    endPosition(supabase, world.id, null),
+    folderId ? endPosition(supabase, world.id, folderId) : Promise.resolve("a0"),
   ]);
 
   const { error } = await supabase.rpc("create_participation_sheet", {

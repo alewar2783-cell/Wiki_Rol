@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, startTransition, useState } from "react";
 import { UploadSimpleIcon } from "@/components/icons/upload-simple";
 import { es } from "@/i18n/es";
 import { type AtlasPayload, hashOf, MAX_ATLAS_ZIP_BYTES, readAtlasZip } from "@/lib/atlas/import";
@@ -56,13 +56,22 @@ async function importAtlas(
   worldId: string,
   file: File,
   report: (step: string) => void,
-): Promise<string> {
+  /** Hay mapas editados en la wiki: ¿se conservan, o se reemplazan por los del archivo? Null: no se importa. */
+  ask: (names: string[]) => Promise<"keep" | "replace" | null>,
+): Promise<string | null> {
   report(es.maps.atlas.importReading);
   if (file.size > MAX_ATLAS_ZIP_BYTES) throw new ImportError(es.maps.atlas.importBadFile);
   const atlas = readAtlasZip(new Uint8Array(await file.arrayBuffer()));
   if (!atlas) throw new ImportError(es.maps.atlas.importBadFile);
   const before = await getAtlasImportState(worldId);
   if (!before.ok) throw new ImportError(before.error);
+
+  const edited = new Map(
+    before.state.maps.filter((map) => map.edited).map((map) => [map.key, map.revision]),
+  );
+  const names = atlas.maps.filter((map) => edited.has(map.key)).map((map) => map.name);
+  const choice = names.length > 0 ? await ask(names) : "keep";
+  if (!choice) return null;
 
   const total = atlas.maps.reduce((sum, map) => sum + 1 + map.islands.length, 0);
   let done = 0;
@@ -100,7 +109,9 @@ async function importAtlas(
         spots.push({ mark, asset, data: { ...data, hash: islandHash } });
         done += 1;
       }
-      maps.push({ ...map, id, hash, spots });
+      const base = edited.get(map.key);
+      const answer = !base ? {} : choice === "keep" ? { keep: true } : { base };
+      maps.push({ ...map, id, hash, spots, ...answer });
     }
     report(es.maps.atlas.importSaving);
     const saved = await saveAtlas(worldId, { marks: atlas.marks, maps });
@@ -121,13 +132,29 @@ export function ImportAtlas({ worldId, worldSlug }: { worldId: string; worldSlug
   const [step, setStep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [question, setQuestion] = useState<{
+    names: string[];
+    answer: (choice: "keep" | "replace" | null) => void;
+  } | null>(null);
+  const ask = (names: string[]) => {
+    setStep(es.maps.atlas.importEdited);
+    return new Promise<"keep" | "replace" | null>((answer) => setQuestion({ names, answer }));
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!file || step !== null) return;
     setError(null);
     try {
-      const mapId = await importAtlas(worldId, file, setStep);
-      router.push(`/w/${worldSlug}/mapas/${mapId}`);
+      const mapId = await importAtlas(worldId, file, setStep, ask);
+      if (!mapId) return setStep(null);
+      // Next deja esta pantalla viva, oculta: sin esto, al volver seguiría «Guardando…»
+      startTransition(() => {
+        router.push(`/w/${worldSlug}/mapas/${mapId}`);
+        setOpen(false);
+        setFile(undefined);
+        setStep(null);
+      });
     } catch (caught) {
       setError(caught instanceof ImportError ? caught.message : es.maps.atlas.importFailed);
       setStep(null);
@@ -170,11 +197,39 @@ export function ImportAtlas({ worldId, worldSlug }: { worldId: string; worldSlug
           <p role="alert" className="text-wiki-danger text-xs empty:hidden">
             {error}
           </p>
-          <div>
-            <button type="submit" disabled={!file || step !== null} className="btn btn-primary">
-              {es.maps.atlas.importStart}
-            </button>
-          </div>
+          {question ? (
+            <div className="flex flex-col gap-2 text-sm">
+              <p>{es.maps.atlas.importEditedMaps(question.names)}</p>
+              <p className="text-wiki-muted text-xs">{es.maps.atlas.importEditedHint}</p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["keep", es.maps.atlas.importKeep],
+                    ["replace", es.maps.atlas.importReplace],
+                    [null, es.maps.atlas.importCancel],
+                  ] as const
+                ).map(([choice, label]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => {
+                      setQuestion(null);
+                      question.answer(choice);
+                    }}
+                    className={`btn btn-sm ${choice === "keep" ? "btn-primary" : ""}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <button type="submit" disabled={!file || step !== null} className="btn btn-primary">
+                {es.maps.atlas.importStart}
+              </button>
+            </div>
+          )}
         </form>
       )}
     </>

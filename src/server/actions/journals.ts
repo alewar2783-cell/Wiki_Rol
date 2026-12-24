@@ -9,6 +9,7 @@ import { isDayTitle, planMove } from "@/lib/journal-days";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { getNotebook } from "@/server/queries/journals";
 import { getWorldContext } from "@/server/queries/worlds";
+import { endPosition } from "@/server/page-position";
 import { createSupabaseServerClient } from "@/server/supabase";
 import { pageHref } from "@/lib/page-path";
 
@@ -19,21 +20,6 @@ import { pageHref } from "@/lib/page-path";
 export type JournalOutcome = { ok: true } | { ok: false; error: string };
 
 const failure = (error: string): JournalOutcome => ({ ok: false, error });
-
-type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
-
-/** Posición para quedar al final de los hermanos (orden por "índice fraccionario"). */
-async function endOf(supabase: Supabase, worldId: string, parentId: string | null) {
-  let query = supabase
-    .from("pages")
-    .select("position")
-    .eq("world_id", worldId)
-    .order("position", { ascending: false })
-    .limit(1);
-  query = parentId ? query.eq("parent_id", parentId) : query.is("parent_id", null);
-  const { data } = await query;
-  return generateKeyBetween(data?.[0]?.position ?? null, null);
-}
 
 const journalError = (code: string | undefined) =>
   code === "42501" ? es.journals.errors.notYours : es.journals.errors.generic;
@@ -56,8 +42,8 @@ export async function openJournal(raw: z.input<typeof openInput>): Promise<Journ
     .maybeSingle();
   const rootId = worldRow?.journals_folder_id ?? null;
   const [rootPosition, folderPosition] = await Promise.all([
-    endOf(supabase, world.id, null),
-    rootId ? endOf(supabase, world.id, rootId) : Promise.resolve("a0"),
+    endPosition(supabase, world.id, null),
+    rootId ? endPosition(supabase, world.id, rootId) : Promise.resolve("a0"),
   ]);
   const { data, error } = await supabase.rpc("open_journal", {
     p_participation_id: participationId,
