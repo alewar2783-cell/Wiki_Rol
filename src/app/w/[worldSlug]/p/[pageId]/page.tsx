@@ -393,7 +393,10 @@ async function PageContent({
             : "max-w-[var(--canvas-max-width)]"
       }`}
     >
-      <CanonicalPagePath href={href} />
+      <CanonicalPagePath
+        href={href}
+        page={{ id: page.id, code: pageHref(world.slug, page.id, page.title) }}
+      />
       <KnownCard href={pageHref(world.slug, page.id, page.title)} title={page.title} id={page.id} />
       {/* T4: solo páginas de la wiki y nunca al GM ni con «Ver como…»; el servidor vuelve a comprobarlo */}
       {!isGm && page.kind === "page" && !journal && !sheetId && (

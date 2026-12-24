@@ -1,6 +1,5 @@
 "use server";
 
-import { generateKeyBetween } from "fractional-indexing";
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
@@ -9,6 +8,7 @@ import { type AtlasPayload, atlasPayloadSchema } from "@/lib/atlas/import";
 import { visibilityValueSchema } from "@/lib/visibility";
 import { setMapVisibility } from "@/server/actions/maps";
 import { getAtlasGmInfo } from "@/server/queries/atlas";
+import { endPosition } from "@/server/page-position";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Importar un atlas (solo el GM: lo comprueba la base). Las imágenes ya subieron directo a Storage y los mapas nuevos ya
@@ -170,19 +170,12 @@ export async function createAtlasPage(input: {
     p_title: title,
   });
   if (taken) return { ok: false, error: es.maps.atlas.gm.pageTaken };
-  const { data: last } = await supabase
-    .from("pages")
-    .select("position")
-    .eq("world_id", worldId)
-    .is("parent_id", null)
-    .order("position", { ascending: false })
-    .limit(1);
   const pageId = crypto.randomUUID();
   const { error } = await supabase.from("pages").insert({
     id: pageId,
     world_id: worldId,
     title,
-    position: generateKeyBetween(last?.[0]?.position ?? null, null),
+    position: await endPosition(supabase, worldId, null),
   });
   if (error) return fail(error.code);
   // La página nueva sale en el árbol, que vive en el layout del mundo

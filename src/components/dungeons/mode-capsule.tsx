@@ -17,7 +17,7 @@ export function ModeCapsule({
   onMode: (mode: "view" | "edit" | "direct") => void;
 }) {
   return (
-    <GmCapsule label={t.capsule} placement="overlay">
+    <GmCapsule label={t.capsule} placement="strip">
       <button
         type="button"
         data-view-toggle=""

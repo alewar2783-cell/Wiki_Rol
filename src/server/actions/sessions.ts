@@ -1,11 +1,11 @@
 "use server";
 
-import { generateKeyBetween } from "fractional-indexing";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
+import { endPosition } from "@/server/page-position";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Sesiones de juego (F5.4, SES-01..03): el GM las inicia y termina, y puede limpiar el registro
@@ -44,20 +44,9 @@ export async function startSession(raw: z.input<typeof sessionInput>): Promise<S
     .eq("id", playthroughId)
     .maybeSingle();
   const folderId = playthrough?.sessions_folder_id ?? null;
-  const lastIn = async (parentId: string | null) => {
-    let query = supabase
-      .from("pages")
-      .select("position")
-      .eq("world_id", world.id)
-      .order("position", { ascending: false })
-      .limit(1);
-    query = parentId ? query.eq("parent_id", parentId) : query.is("parent_id", null);
-    const { data } = await query;
-    return generateKeyBetween(data?.[0]?.position ?? null, null);
-  };
   const [folderPosition, pagePosition] = await Promise.all([
-    lastIn(null),
-    folderId ? lastIn(folderId) : Promise.resolve("a0"),
+    endPosition(supabase, world.id, null),
+    folderId ? endPosition(supabase, world.id, folderId) : Promise.resolve("a0"),
   ]);
 
   const { error } = await supabase.rpc("start_game_session", {

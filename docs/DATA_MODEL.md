@@ -149,7 +149,7 @@ PK `(playthrough_id, expansion_id)`. Check (trigger): la expansión debe estar h
 | `campaign_id → campaigns` | página de **lore de campaña** (común a las partidas de esa campaña, HIER-10) |
 | `playthrough_id → playthroughs` | página **de partida** (notas, resúmenes, diario, ficha de partida) |
 | `expansion_id → expansions` | si pertenece a una expansión (DLC) |
-| `parent_id → pages` | null = raíz |
+| `parent_id → pages` | null = raíz. Se escribe, pero no se lee por la API (F-22) |
 | `kind` | `page` \| `folder` |
 | `role` | `lore` \| `character_identity` \| `character_sheet` \| `journal` \| `journal_entry` \| `session_summary` \| `playthrough_notes` |
 | `participation_id` | para `character_sheet`, `journal`, `journal_entry` |

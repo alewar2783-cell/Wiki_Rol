@@ -1,11 +1,11 @@
 "use server";
 
-import { generateNKeysBetween } from "fractional-indexing";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
 import { getViewAs } from "@/server/queries/view-as";
 import { getWorldContext } from "@/server/queries/worlds";
+import { endPosition, endPositions } from "@/server/page-position";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 export type SectionOutcome = { ok: true } | { ok: false; error: string };
@@ -30,7 +30,7 @@ export async function createSection(worldSlug: string, title: string): Promise<S
     world_id: world.id,
     title: name.data,
     kind: "folder",
-    position: (await endKeys(supabase, world.id, 1))[0] as string,
+    position: await endPosition(supabase, world.id, null),
   });
   if (error) return { ok: false, error: es.worlds.errors.generic };
   revalidatePath(`/w/${worldSlug}`, "layout");
@@ -60,15 +60,13 @@ export async function deleteSection(raw: z.input<typeof input>): Promise<Section
   if (section.own_collection_id) return { ok: false, error: es.wikiHome.errors.collection };
 
   // Un objeto o una habilidad no sale en el árbol: con uno adentro no se toca, iría a la papelera sin avisar
-  const { data: unseen, error: unseenError } = await supabase
-    .from("pages")
-    .select("id")
-    .eq("parent_id", pageId)
-    .in("kind", ["item", "ability"])
-    .limit(1);
-  if (unseenError || unseen.length > 0) return fail;
+  const { data: inside, error: insideError } = await supabase.rpc("gm_child_pages", {
+    p_page_id: pageId,
+  });
+  if (insideError || inside.some((one) => one.kind === "item" || one.kind === "ability"))
+    return fail;
   const children = tree.filter((row) => row.visible_parent_id === pageId);
-  const keys = await endKeys(supabase, world.id, children.length);
+  const keys = await endPositions(supabase, world.id, null, children.length);
   for (const [index, child] of children.entries()) {
     const { error } = await supabase
       .from("pages")
@@ -81,18 +79,4 @@ export async function deleteSection(raw: z.input<typeof input>): Promise<Section
   if (error) return fail;
   revalidatePath(`/w/${worldSlug}`, "layout");
   return { ok: true };
-}
-
-type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
-
-/** Posiciones al final de lo de arriba del árbol. */
-async function endKeys(supabase: Supabase, worldId: string, count: number): Promise<string[]> {
-  const { data } = await supabase
-    .from("pages")
-    .select("position")
-    .eq("world_id", worldId)
-    .is("parent_id", null)
-    .order("position", { ascending: false })
-    .limit(1);
-  return generateNKeysBetween(data?.[0]?.position ?? null, null, count);
 }

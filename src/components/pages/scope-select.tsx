@@ -3,6 +3,7 @@
 import { FlagIcon } from "@/components/icons/flag";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
+import { holdPageCode } from "@/components/pages/canonical-page-path";
 import type { AudienceOption } from "@/lib/visibility";
 import { setPageScope } from "@/server/actions/pages";
 
@@ -32,6 +33,7 @@ export function ScopeSelect({
         disabled={pending}
         onChange={(event) => {
           const scope = event.target.value;
+          holdPageCode(pageId);
           startTransition(async () => setError((await setPageScope(pageId, scope)).error));
         }}
         className="border-wiki-border bg-wiki-bg rounded-wiki self-start border px-2 py-1"

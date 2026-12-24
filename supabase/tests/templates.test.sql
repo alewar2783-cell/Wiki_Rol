@@ -97,11 +97,11 @@ select public.create_page_from_template(
   'c0000000-0000-0000-0000-000000000001', 'a5') as id;
 grant select on made to authenticated;
 
+reset role;
 select is(
   (select row(p.title, p.icon, p.parent_id, p.collection_id)::text from public.pages p join made on made.id = p.id),
   row('Lobo nuevo', '🐾', 'b0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000001'::uuid)::text,
   'La página nueva es una entrada de la colección, en su carpeta y con el ícono de la plantilla');
-reset role;
 select is((select eff_visibility::text from public.pages p join made on made.id = p.id), 'gm',
   'La página nueva nace oculta');
 select is(

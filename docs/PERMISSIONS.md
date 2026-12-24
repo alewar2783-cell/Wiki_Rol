@@ -356,7 +356,7 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 
 - Cada página tiene **visibilidad propia**, independiente de su carpeta/página padre. Como todo nace oculto (R-06), en la práctica todo está oculto hasta que el GM revela una página concreta.
 - Revelar una carpeta **no** revela su contenido, y revelar una página **no** revela sus ancestros.
-- **Árbol del jugador:** una página visible cuyo padre está oculto cuelga del **ancestro visible más cercano** (o de la raíz). El servidor devuelve `visible_parent_id` ya calculado; nunca el `parent_id` real.
+- **Árbol del jugador:** una página visible cuyo padre está oculto cuelga del **ancestro visible más cercano** (o de la raíz). El servidor devuelve `visible_parent_id` ya calculado; nunca el `parent_id` real, que tampoco se lee por la API (F-22). La IA conectada recibe el mismo lugar.
 - **Breadcrumbs:** `get_page_view` marca los ancestros ocultos como `{hidden: true}` (varios seguidos, uno solo) y nunca envía su título ni su ID. La pantalla de página los omite sin dejar marca.
 - **«Editada hace…»:** al GM, la fecha más nueva entre la página y sus bloques; al resto, solo entre los bloques que ve (F-13).
 - Dentro de una página, **los bloques sí heredan** de su contenedor (LAY-07).
@@ -566,7 +566,7 @@ El ZIP es un archivo que cualquiera pudo editar: la base no cree nada de lo que 
 | F-19 | Mapas: **pin** hacia página oculta | El pin se muestra como `???` sin enlace ni preview (❓ S-06). |
 | F-20 | Mensajes de **error** que revelan existencia | Siempre "no encontrado" (404) a quien no tiene acceso. |
 | F-21 | Arrays `visible_to` que revelan **qué otros personajes/partidas** conocen un secreto | El jugador solo recibe `known_by_active` (§3.8). |
-| F-22 | Árbol con `parent_id` real que revela **carpetas ocultas** | El servidor envía `visible_parent_id` (§4). |
+| F-22 | Árbol con `parent_id` real que revela **carpetas ocultas** | El servidor envía `visible_parent_id` (§4). La columna `pages.parent_id` no se lee por la API (`20261231243000`): el GM la consulta con `gm_page_parent` y `gm_child_pages`, y la última posición de una carpeta sale de `last_page_position`. Test `page_parent_hidden.test.sql`. |
 | F-23 | Archivo accesible tras ocultar el objeto | URLs firmadas caducan (≤ 1 h); margen aceptado. |
 | F-24 | **Otras partidas** | No son secretas (W-06): se ven nombres, jugadores y sesiones. Las notas/resúmenes de partida nacen ocultos como todo. Roll log y niebla filtrados por `my_playthrough_ids()` (§3.6). |
 | F-25 | **Ficha copiada** que arrastra notas o secretos de la partida original | `create_participation_sheet` (al copiar) re-mapea las audiencias: "participación origen" → "participación destino"; lo revelado a la **partida origen** pasa a `gm` (oculto) para que el GM decida. La lista "Revisar al copiar" queda pendiente. Test `player_sheets.test.sql`. |

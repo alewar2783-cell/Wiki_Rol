@@ -6,14 +6,9 @@ Actualizado el 2026-12-24 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Cambio de plan (Tamara, 2026-12-23):** lo que estaba para enero se adelanta. T3, T4 y T11 se programan ahora, cada una en su PR. **Cuándo se publica lo sigue decidiendo Alejo:** desde el 30 de diciembre, solo arreglos.
 
-**Todo lo programado está en la web** desde el 2026-12-23 a la noche, con el [PR 194](https://github.com/alewar2783-cell/Wiki_Rol/pull/194), que incluye del 173 al 193 salvo los dos planes. Las catorce migraciones, de `20261231190000` a `20261231238000`, se aplicaron con respaldo del momento.
+**Todo hasta el PR 208 está en la web** desde el 2026-12-24, con sus migraciones hasta `20261231242000`.
 
-**Para publicar, en este orden (2026-12-24).** Se unen uno tras otro sin choques:
-
-1. [PR 202](https://github.com/alewar2783-cell/Wiki_Rol/pull/202): inventario y combate en una sola herramienta. Sin migración. Incluye el 201.
-2. [PR 203](https://github.com/alewar2783-cell/Wiki_Rol/pull/203): descubrir y enlazar lugares del mapa. **Antes**, la migración `20261231241000_atlas_discover.sql`.
-3. [PR 205](https://github.com/alewar2783-cell/Wiki_Rol/pull/205): islas, respaldo del atlas y aviso al ocultar un mapa. **Antes**, la migración `20261231242000_atlas_islands_backup.sql`.
-4. [PR 204](https://github.com/alewar2783-cell/Wiki_Rol/pull/204), [PR 206](https://github.com/alewar2783-cell/Wiki_Rol/pull/206) y [PR 207](https://github.com/alewar2783-cell/Wiki_Rol/pull/207): la T6e, sin migración. El 207 espera que Alejo mire las capturas, que están en su descripción.
+**Para publicar (rama `claude/cierre-diciembre`):** cierra `pages.parent_id`, la barra del GM en pantallas bajas, «no encontrada» al recargar y la prueba e2e de «Importar atlas». Lleva la migración `20261231243000_page_parent_hidden.sql`: aplicarla y publicar la web enseguida. En el medio, lo que el GM crea queda al principio de su carpeta en vez del final.
 
 Falta probar a mano: el mapa con dos personas conectadas (que un lugar aparezca sin recargar) y en un celular; el combate en una tablet; elegir los espacios del inventario; y la app sin internet con una ficha real con muchas imágenes. Si se borra un mapa (no si se oculta), quien lo tenga abierto no recibe aviso.
 
@@ -39,7 +34,7 @@ Falta probar a mano: el mapa con dos personas conectadas (que un lugar aparezca 
 
 **Mapas, M1 (ver e importar un atlas), en la web desde el 2026-12-24 (PR 199).** Los 9 mapas de la campaña ya están cargados en la base real, todos ocultos.
 
-**Próxima migración:** va después de `20261231242000` (PR 205). La última aplicada en la base real es `20261231240000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
+**Próxima migración:** va después de `20261231243000`; desde `20261231244000` las usa la M3 de los mapas. La última aplicada en la base real es `20261231242000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
 
 **Cambió la pantalla (A10, 2026-12-23), para tener en cuenta al programar:**
 
@@ -52,24 +47,22 @@ Falta probar a mano: el mapa con dos personas conectadas (que un lugar aparezca 
 **Reparto (Alejo, 2026-12-23):** Tamara toma todo lo pesado. Alejo carga datos en la base real, aplica migraciones y publica. Para Tamara, en este orden:
 
 1. **T6e, que la app sin internet no quede vacía** (pedido de Alejo, 2026-12-24): programada, en los PR 204, 206 y 207. Detalle en el [plan](PLAN-SIN-INTERNET-2.md#t6e-que-no-quede-vacía-ni-triste).
-2. **e2e de «Importar atlas»:** el camino entero, con los archivos de verdad en Storage, y el visor en 375 px.
+2. **e2e de «Importar atlas»:** escrita, `e2e/atlas.spec.ts`. Usa el mundo de ejemplo de la herramienta.
 3. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
-4. **En enero:** la [A8](PLAN-DM-INVITADOS.md) (Alejo ya dijo cuántos DM: 2 o 3) y la M3 de los [mapas](PLAN-MAPAS.md), el editor. La M2 está en los PR 203 y 205.
-5. **`pages.parent_id`** deja saber que una página visible está dentro de una carpeta oculta. Lo usan varias consultas del servidor y la IA; lleva migración.
+4. **M3 de los [mapas](PLAN-MAPAS.md), el editor:** en marcha desde el 2026-12-24, adelantada por Tamara.
+5. **[A8](PLAN-DM-INVITADOS.md), DM invitados:** sin empezar. Alejo ya contestó todo (2026-12-24).
 
 ## Para retomar del lado de Alejo
 
 Al 2026-12-24. En este orden:
 
-1. **Encender la IA (T10):** Alejo dio el OK el 2026-12-24. Lo comprobado: Auth de la web es 2.200.0 y el portero `check_ai_request` está puesto. Falta encender OAuth Server en Supabase, con la ruta `/oauth/consent` y el registro dinámico de clientes. La IA del GM lee los secretos (se apaga en `ai_gm_reads_secrets()`, ver [PERMISSIONS §5.1](PERMISSIONS.md)). Con una versión anterior de Auth la IA podría cambiar la contraseña, y la app no deja conectar. Después, probar con un Claude real ([PRUEBA-IA](PRUEBA-IA.md)).
+1. **Encender la IA (T10):** Alejo dio el OK el 2026-12-24, también a que la IA del GM lea los secretos. Lo comprobado: Auth de la web es 2.200.0 y el portero `check_ai_request` está puesto. Falta encender OAuth Server en Supabase, con la ruta `/oauth/consent` y el registro dinámico de clientes. La IA del GM lee los secretos (se apaga en `ai_gm_reads_secrets()`, ver [PERMISSIONS §5.1](PERMISSIONS.md)). Con una versión anterior de Auth la IA podría cambiar la contraseña, y la app no deja conectar. Después, probar con un Claude real ([PRUEBA-IA](PRUEBA-IA.md)).
 2. **Abrir un respaldo diario con la llave privada real** ([guía F12c](guias/F12c-restaurar.md)). El ZIP ya se restauró bien el 2026-12-24.
 3. **Mirar las decisiones** Z-71, Z-73, Z-74 y Z-75 de [QUESTIONS.md](QUESTIONS.md).
 4. **A2 y A3:** cargar las fichas que falten y qué saben los jugadores al empezar. Los textos van a la base, nunca al repo.
 
 **Detalles vistos, sin arreglar:**
 
-- En una pantalla baja, la cápsula del GM tapa las últimas filas del plano hasta que se desplaza.
-- Recargar justo después de pasar una página a una partida puede dar «no encontrada», si la barra todavía tenía la dirección vieja.
 - Las páginas del GM mandan la lectura y el editor a la vez, y «Para atender» consulta el inventario ficha por ficha.
 - «Para atender» y las plantillas de lienzos no tienen e2e propios.
 

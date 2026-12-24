@@ -3533,7 +3533,7 @@ isOneToOne: false
                            },
 "ai_pages":
 { Args: Record<PropertyKey, never>; Returns: {
-              "collection_id": string,"created_at": string,"id": string,"journal_participation_id": string,"kind": Database["public"]['Enums']["page_kind"],"page_position": string,"parent_id": string,"title": string
+              "collection_id": string,"created_at": string,"id": string,"journal_participation_id": string,"kind": Database["public"]['Enums']["page_kind"],"page_position": string,"title": string
             }[]
                            },
 "ai_paragraph_ref":
@@ -4137,10 +4137,18 @@ isOneToOne: false
               "collection_id": string,"icon": string,"id": string,"kind": Database["public"]['Enums']["page_kind"],"known_by_active": boolean,"own_collection_id": string,"page_position": string,"title": string,"visibility": Database["public"]['Enums']["visibility_level"],"visible_parent_id": string,"visible_to": (string)[]
             }[]
                            },
+"gm_child_pages":
+{ Args: { "p_page_id": string }; Returns: {
+              "collection_id": string,"id": string,"kind": Database["public"]['Enums']["page_kind"]
+            }[]
+                           },
 "gm_knowledge_requests":
 { Args: { "p_world_id": string }; Returns: {
               "created_at": string,"gm_message": string,"id": string,"message": string,"page_id": string,"page_title": string,"participation_label": string,"player_name": string,"resolved_at": string,"source_event": string,"source_quest": string,"status": Database["public"]['Enums']["request_status"]
             }[]
+                           },
+"gm_page_parent":
+{ Args: { "p_page_id": string }; Returns: string
                            },
 "gm_request":
 { Args: { "p_request_id": string }; Returns: {
@@ -4265,6 +4273,9 @@ isOneToOne: false
                            },
 "known_by_active":
 { Args: { "p_campaign_id": string,"p_eff_visibility": Database["public"]['Enums']["visibility_level"],"p_eff_visible_to": (string)[],"p_owner_user_id": string,"p_playthrough_id": string,"p_world_id": string }; Returns: boolean
+                           },
+"last_page_position":
+{ Args: { "p_parent_id"?: string,"p_world_id": string }; Returns: string
                            },
 "like_escape":
 { Args: { "p_text": string }; Returns: string

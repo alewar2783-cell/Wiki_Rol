@@ -1,6 +1,5 @@
 "use server";
 
-import { generateKeyBetween } from "fractional-indexing";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
@@ -8,6 +7,7 @@ import { type BlockOption, type Crumb, type PageOption, parseAliases } from "@/l
 import type { LinkTarget } from "@/lib/links/suggest";
 import { getWorldTree, type TreeNode } from "@/server/queries/pages";
 import { readAllOrThrow } from "@/server/read";
+import { endPosition } from "@/server/page-position";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 const id = z.uuid();
@@ -123,22 +123,9 @@ export async function createPageFromMention(
   if (!parsed.success) return { error: es.worlds.errors.missingName };
 
   const supabase = await createSupabaseServerClient();
-  const { data: near } = await supabase
-    .from("pages")
-    .select("parent_id")
-    .eq("id", parsed.data.nearPageId)
-    .eq("world_id", parsed.data.worldId)
-    .maybeSingle();
-  const parentId = near?.parent_id ?? null;
-
-  let last = supabase
-    .from("pages")
-    .select("position")
-    .eq("world_id", parsed.data.worldId)
-    .order("position", { ascending: false })
-    .limit(1);
-  last = parentId ? last.eq("parent_id", parentId) : last.is("parent_id", null);
-  const { data: siblings } = await last;
+  const { data: parentId } = await supabase.rpc("gm_page_parent", {
+    p_page_id: parsed.data.nearPageId,
+  });
 
   const newId = crypto.randomUUID();
   const { error } = await supabase.from("pages").insert({
@@ -146,7 +133,7 @@ export async function createPageFromMention(
     world_id: parsed.data.worldId,
     parent_id: parentId,
     title: parsed.data.title,
-    position: generateKeyBetween(siblings?.[0]?.position ?? null, null),
+    position: await endPosition(supabase, parsed.data.worldId, parentId),
   });
   if (error) {
     return { error: error.code === "42501" ? es.worlds.errors.onlyGm : es.worlds.errors.generic };

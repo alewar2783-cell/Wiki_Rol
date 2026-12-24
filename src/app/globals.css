@@ -5,6 +5,7 @@
   Los cortes de las pantallas de un mundo miden el PANEL donde están, no la ventana: la misma página puede ocupar todo el
   centro o un tercio. Lo que flota sobre toda la pantalla (barra, diálogos, menús) usa los de siempre (sm:, md:…).
 */
+@custom-variant short (@media (height <= 45rem));
 @custom-variant pane-sm (@container panel (width >= 30rem));
 @custom-variant pane-md (@container panel (width >= 34rem));
 /* Dos columnas en una notebook de 1280 px con las listas abiertas (bestiario) */
