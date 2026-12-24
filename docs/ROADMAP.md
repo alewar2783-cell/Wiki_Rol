@@ -16,7 +16,7 @@
 | **Alejo y su Claude** | Revisan cada PR, aplican las migraciones a la base real, mergean y comprueban la web. Cargan fichas y datos en la base real. Solo programan arreglos mínimos (A1, A2, A3 y A5) |
 
 - **Publica siempre Alejo.** Cada migración pide su OK, un respaldo del momento y `--dry-run`, y va antes del merge.
-- **Dos migraciones a la vez, nunca.** La última en `main` y en la base real es `20261231240000` (mapas, M1). La próxima lleva un número mayor. Las programa Tamara; Alejo las aplica.
+- **Dos migraciones a la vez, nunca.** La última en la base real es `20261231242000`; el PR 215 lleva hasta la `20261231251000`. La próxima lleva un número mayor. Las programa Tamara; Alejo las aplica.
 - **Para no pisarse:** Tamara toca el código de la app. Alejo, los datos, el importador de fichas y los documentos. `src/i18n/es.ts` y `e2e/helpers.ts` los tocan los dos: unir `main` antes de abrir cada PR.
 - Un PR por tarea, con `pnpm verificar` y los e2e de lo tocado antes de subir.
 

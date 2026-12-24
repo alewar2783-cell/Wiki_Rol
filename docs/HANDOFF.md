@@ -8,9 +8,15 @@ Actualizado el 2026-12-24 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Todo hasta el PR 208 está en la web** desde el 2026-12-24, con sus migraciones hasta `20261231242000`.
 
-**Para publicar (rama `claude/cierre-diciembre`):** cierra `pages.parent_id`, la barra del GM en pantallas bajas, «no encontrada» al recargar y la prueba e2e de «Importar atlas». Lleva la migración `20261231243000_page_parent_hidden.sql`: aplicarla y publicar la web enseguida. En el medio, lo que el GM crea queda al principio de su carpeta en vez del final.
+**Para publicar: el PR 215 (rama `claude/lanzamiento`), con todo lo que faltaba.** Junta los PR 209, 212, 213 y 214:
 
-Falta probar a mano: el mapa con dos personas conectadas (que un lugar aparezca sin recargar) y en un celular; el combate en una tablet; elegir los espacios del inventario; y la app sin internet con una ficha real con muchas imágenes. Si se borra un mapa (no si se oculta), quien lo tenga abierto no recibe aviso.
+- **Arreglos de cierre:** `pages.parent_id` cerrado, la barra del GM en pantallas bajas, «no encontrada» al recargar y «Acercarse» en pantallas angostas.
+- **Editor de mapas** dentro de la wiki (M3). Pintar el suelo sigue en la herramienta de escritorio.
+- **DM invitados** (A8): tope, uso a la vista, aviso a los 3 meses y limpieza de archivos.
+
+Lleva cuatro migraciones, en orden: `20261231243000`, `20261231244000`, `20261231250000` y `20261231251000`. Aplicarlas y publicar la web enseguida: en el medio, lo que el GM crea queda al principio de su carpeta en vez del final.
+
+Falta probar a mano: el mapa con dos personas conectadas (que un lugar aparezca sin recargar) y en un celular; el combate en una tablet; elegir los espacios del inventario; y la app sin internet con una ficha real con muchas imágenes. También, después del PR 215: el editor en un mapa real de la campaña, y la [guía para borrar una cuenta](guias/borrar-cuenta.md) con una cuenta de prueba.
 
 **Pedido de Tamara al probar la ficha publicada, en la web desde el 2026-12-24 (PR 197):**
 
@@ -22,7 +28,7 @@ Falta probar a mano: el mapa con dos personas conectadas (que un lugar aparezca 
 
 **Descarga para el GM y abrir al instante, en la web desde el 2026-12-24 (PR 198):** cambia la decisión de Alejo del 2026-12-23 de dejar afuera al GM. El riesgo que la motivó sigue: en un dispositivo perdido quedan los secretos sin cifrar; la pantalla lo avisa y viene apagado. Lo guardado se muestra enseguida y la página de verdad lo reemplaza. No lleva migración. `OWN_FORMAT` pasó a 7: las fichas y los diarios guardados se bajan de nuevo solos.
 
-**Inventario y combate unificado (Tamara, 2026-12-24), en revisión, sin migración:**
+**Inventario y combate unificado, en la web desde el 2026-12-24, sin migración:**
 
 - **Inventario (PR 201):** se elige en qué espacio va cada cosa equipada, desde el espacio o desde el objeto.
 - **Combate es una sola herramienta** con dos mitades, «En la partida» (`/combate`) y «Simulador» (`/simulador`: bandos, comparar, guardadas y lo que manda el Bestiario).
@@ -34,7 +40,7 @@ Falta probar a mano: el mapa con dos personas conectadas (que un lugar aparezca 
 
 **Mapas, M1 (ver e importar un atlas), en la web desde el 2026-12-24 (PR 199).** Los 9 mapas de la campaña ya están cargados en la base real, todos ocultos.
 
-**Próxima migración:** va después de `20261231243000`; desde `20261231244000` las usa la M3 de los mapas, y `20261231250000` y `20261231251000` son de la A8. La última aplicada en la base real es `20261231242000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
+**Próxima migración:** va después de `20261231251000`. La última aplicada en la base real es `20261231242000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
 
 **Cambió la pantalla (A10, 2026-12-23), para tener en cuenta al programar:**
 
@@ -49,8 +55,8 @@ Falta probar a mano: el mapa con dos personas conectadas (que un lugar aparezca 
 1. **T6e, que la app sin internet no quede vacía** (pedido de Alejo, 2026-12-24): programada, en los PR 204, 206 y 207. Detalle en el [plan](PLAN-SIN-INTERNET-2.md#t6e-que-no-quede-vacía-ni-triste).
 2. **e2e de «Importar atlas»:** escrita, `e2e/atlas.spec.ts`. Usa el mundo de ejemplo de la herramienta.
 3. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
-4. **M3 de los [mapas](PLAN-MAPAS.md), el editor:** en marcha desde el 2026-12-24, adelantada por Tamara.
-5. **[A8](PLAN-DM-INVITADOS.md), DM invitados:** la A8a (tope de mundos y archivos, uso a la vista y aviso de DM ausente) y la A8b (los archivos al borrar un mundo y qué queda al borrar una cuenta) están programadas y conviene publicarlas juntas. Migraciones `20261231250000` y `20261231251000`, en ese orden y después de la `20261231244000` de los mapas. Primero las migraciones y después la web: el robot nocturno y el panel llaman a funciones nuevas. Después, Alejo limpia los «Archivos sobrantes» de su panel, si le salen, y prueba una vez la [guía para borrar una cuenta](guias/borrar-cuenta.md).
+4. **M3 de los [mapas](PLAN-MAPAS.md), el editor:** hecha, en el PR 215.
+5. **[A8](PLAN-DM-INVITADOS.md), DM invitados:** hecha, en el PR 215.
 
 ## Para retomar del lado de Alejo
 
