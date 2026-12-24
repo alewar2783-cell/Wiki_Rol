@@ -82,7 +82,7 @@ async function WorldFrame({
     seen: tree && treeIds(tree),
     hasCombat: combat?.system === "rolleandou",
   }));
-  // Todo a la vez: la página recién se empieza a dibujar cuando el marco está completo
+  // Todo a la vez: la página se muestra recién cuando llega el marco
   const [{ cards, sections }, templates, resolvedTheme, [themePrefs, worlds, profile]] =
     await Promise.all([
       getWorkspaceCards({ world, viewAs, scope, look }),

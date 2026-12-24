@@ -565,6 +565,8 @@ test("Una imagen se baja una sola vez por dispositivo y se borra al cerrar sesiÃ
 
   await trashPage(gm, url);
   await gm.goto("/panel");
+  await gm.waitForLoadState("networkidle");
+  await gm.getByRole("button", { name: "Cuenta", exact: true }).click();
   await gm.getByRole("button", { name: "Cerrar sesiÃ³n" }).click();
   await gm.waitForURL((to) => to.pathname === "/");
   expect(await keys()).toEqual([]);
