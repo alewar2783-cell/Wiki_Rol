@@ -65,7 +65,7 @@ async function Hub() {
         joinForm={<JoinByLink />}
         account={
           <AccountMenu
-            offline={worlds.some((world) => world.myRole === "player")}
+            offline={worlds.length > 0}
             profile={{
               id: profile.id,
               name: profile.displayName,

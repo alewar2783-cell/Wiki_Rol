@@ -84,6 +84,13 @@ test("Linkear páginas: pregunta una por una, enlaza sin cambiar lo escrito y no
   const open = ana.getByRole("button", { name: /Abrir mi diario|Empezar/ });
   if (await open.first().isVisible()) await open.first().click();
   const editor = ana.locator("[data-block-canvas] [contenteditable=true]").last();
+  // Un diario sin nada escrito no tiene dónde hacer clic: una nota rápida abre el primer capítulo
+  const note = ana.getByRole("form", { name: "Nota rápida" }).getByRole("textbox");
+  await expect(editor.or(note).first()).toBeVisible({ timeout: 15_000 });
+  if (!(await editor.isVisible())) {
+    await note.fill("Empezamos.");
+    await ana.getByRole("button", { name: "Anotar" }).click();
+  }
   await expect(editor).toBeVisible({ timeout: 15_000 });
   await editor.click({ position: { x: 4, y: 8 } }); // al principio: en el medio puede haber un enlace
   await ana.keyboard.press("End");

@@ -326,11 +326,9 @@ export function ProfileOptions({
       <MenuLabel>{es.profile.preferences}</MenuLabel>
       <ThemePrefs useWorldThemes={profile.useWorldThemes} personalTheme={profile.personalTheme} />
       <AppearanceControls />
-      {!isGm && (
-        <MenuOption icon={DownloadSimpleIcon} href="/sin-internet">
-          {OFFLINE_MENU}
-        </MenuOption>
-      )}
+      <MenuOption icon={DownloadSimpleIcon} href="/sin-internet">
+        {OFFLINE_MENU}
+      </MenuOption>
       <MenuSeparator />
       <MenuOption icon={SquaresFourIcon} href="/panel">
         {es.panels.allWorlds}

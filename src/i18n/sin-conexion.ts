@@ -17,6 +17,8 @@ export const offlineAppText = {
   diceTab: "Dados",
   copyOf: (date: string) => `Copia del ${date}`,
   unknown: "¡El personaje no sabe esto!",
+  quick: "Copia guardada. Buscando lo último…",
+  secret: "No lo ven todos los jugadores",
   brokenCopy: "No se pudo abrir esta copia. Se arregla sola al volver la conexión.",
   imageOnline: "solo con internet",
   image: "Imagen",

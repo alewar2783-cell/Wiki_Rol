@@ -57,7 +57,13 @@ async function Options() {
       <UnsentList account={account} />
       <OfflineScreen
         account={account}
-        worlds={worlds.map(({ id, name, slug, sections }) => ({ id, name, slug, sections }))}
+        worlds={worlds.map(({ id, name, slug, gm, sections }) => ({
+          id,
+          name,
+          slug,
+          gm,
+          sections,
+        }))}
       />
     </>
   );

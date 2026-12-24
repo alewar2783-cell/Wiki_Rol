@@ -167,3 +167,30 @@ describe("buildCopyContent", () => {
     expect(blocks[0]?.text).toBe("Uno\nDos");
   });
 });
+
+describe("la copia del GM", () => {
+  const input = {
+    worldName: "Eldoria",
+    worldSlug: "eldoria",
+    title: "La cueva",
+    knownByActive: true,
+    blocks: [
+      block("paragraph", rich(text("A la vista")), { visibility: "all" }),
+      block("paragraph", rich(text("Un secreto")), { visibility: "gm" }),
+    ],
+    properties: [property({ value: { text: "Reina" }, visibility: "custom" })],
+    locked: [],
+    visibility: "gm",
+  };
+
+  it("marca lo que no ven todos: la página, sus bloques y sus datos", () => {
+    const copy = buildCopyContent({ ...input, gm: true });
+    expect(copy.secret).toBe(true);
+    expect(copy.blocks.map((one) => one.secret)).toEqual([undefined, true]);
+    expect(copy.facts.map((one) => one.secret)).toEqual([true]);
+  });
+
+  it("la de un jugador no lleva la marca: diría que a otros se les oculta", () => {
+    expect(JSON.stringify(buildCopyContent(input))).not.toContain('"secret"');
+  });
+});

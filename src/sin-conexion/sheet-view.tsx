@@ -17,7 +17,7 @@ import { type SheetEditing, SheetChanges, useSheetEditing } from "./changing";
 import { canChange, FieldEditor } from "./field-editor";
 import { AddItem, ItemActions } from "./item-editor";
 import { useRolling } from "./rolling";
-import { sheetNumbers } from "./sheet-numbers";
+import { sheetNumbers } from "@/lib/offline/sheet-numbers";
 
 const t = offlineAppText.sheetView;
 const { change } = offlineAppText;
@@ -37,13 +37,14 @@ export function SheetReader({ copy: saved }: { copy: SheetCopy }) {
   const { roll } = useRolling();
   const rollHere = useMemo(
     () =>
-      roll &&
-      ((label: string, formula: string) =>
-        roll(
-          { participation: saved.participation, name: saved.name, worldName: saved.worldName },
-          values,
-          { label, formula },
-        )),
+      saved.readOnly || !roll
+        ? null
+        : (label: string, formula: string) =>
+            roll(
+              { participation: saved.participation, name: saved.name, worldName: saved.worldName },
+              values,
+              { label, formula },
+            ),
     [roll, saved, values],
   );
   const [open, setOpen] = useState(0);

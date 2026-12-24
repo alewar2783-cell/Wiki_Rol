@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { mapFile, PASSWORD, person, playAsLyra, shown, watchLeaks } from "./helpers";
+import { mapFile, openContext, PASSWORD, person, playAsLyra, shown, watchLeaks } from "./helpers";
 
 // Usar sin internet (T4 y T6a, NFR-04c): un jugador elige qué guardar y lo lee en modo avión. Lo que más importa es lo que NO
 // queda en el dispositivo: nada con todo apagado, nada al cerrar sesión, nada de lo que apaga y nada que el GM ocultó.
@@ -94,7 +94,7 @@ const signOut = async (page: Page) => {
 };
 
 /** Dos secciones, cada una con sus páginas, y algo que solo ve el GM en la primera. */
-async function prepareWiki(client: SupabaseClient) {
+async function prepareWiki(client: SupabaseClient, tag = run) {
   const ids = {
     section: randomUUID(),
     other: randomUUID(),
@@ -108,12 +108,12 @@ async function prepareWiki(client: SupabaseClient) {
     hiddenBlock: randomUUID(),
   };
   const names = {
-    section: `Costa ${run}`,
-    other: `Montaña ${run}`,
-    lamp: `Faro ${run}`,
-    isle: `Isla ${run}`,
-    cave: `Cueva ${run}`,
-    inSecret: `Suelta ${run}`,
+    section: `Costa ${tag}`,
+    other: `Montaña ${tag}`,
+    lamp: `Faro ${tag}`,
+    isle: `Isla ${tag}`,
+    cave: `Cueva ${tag}`,
+    inSecret: `Suelta ${tag}`,
   };
   const base = { world_id: WORLD, visibility: "all", position: "a8" };
   const folder = { ...base, kind: "folder" };
@@ -219,17 +219,13 @@ test("Wiki por secciones: guarda lo tildado, no lo oculto, y no deja nada al cer
   for (const id of [ids.secretSection, randomUUID(), ids.lamp])
     expect(await answer(ana, `seccion/${id}`)).toEqual(missing);
 
-  // El GM no guarda nada: ni páginas, ni secciones, ni ficha, ni diario, ni pantalla
+  // El GM guarda lo que él ve, con lo secreto marcado; diarios, no
   const gm = await person(browser, "gm@wiki.local");
-  expect(await answer(gm, ids.lamp)).toEqual(missing);
-  expect(await answer(gm, `seccion/${ids.section}`)).toEqual(missing);
-  for (const own of ["ficha", "diario"]) {
-    const response = await gm.request.get(`/sin-internet/${own}`);
-    expect(await response.json()).toMatchObject({ copies: [] });
-  }
-  await gm.goto("/sin-internet");
-  await expect(gm.getByText("En esta cuenta no hay nada para guardar sin internet.")).toBeVisible();
-  await expect(gm.getByRole("switch")).toHaveCount(0);
+  const [gmStatus, whole] = await answer(gm, ids.lamp);
+  expect(gmStatus).toBe(200);
+  expect(whole).toMatch(new RegExp(`"text":"${SECRET}[^}]*"secret":true`));
+  const diaries = await gm.request.get("/sin-internet/diario");
+  expect(await diaries.json()).toMatchObject({ copies: [] });
 
   // Cambiar algo oculto no mueve la versión, y «oculta» y «no existe» se comprueban igual
   const edited = await client
@@ -304,6 +300,87 @@ test("Wiki por secciones: guarda lo tildado, no lo oculto, y no deja nada al cer
   await ana.context().setOffline(false);
 
   expect(await leaks()).toEqual([]);
+});
+
+test("El GM descarga su wiki y las fichas: se abren al instante, y con «Ver como…» no", async ({
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const { ids, names } = await prepareWiki(await clientOf("gm@wiki.local"), `gm${run}`);
+  const gm = await person(browser, "gm@wiki.local");
+  await gm.goto("/w/eldoria");
+  await gm.waitForLoadState("networkidle");
+  await openOffline(gm);
+  await expect(gm.getByText(/incluye los secretos/)).toBeVisible();
+  await expect(gm.getByRole("switch", { name: "Mi diario" })).toHaveCount(0);
+  await flip(gm.getByRole("switch", { name: names.section, exact: true }), true);
+  await flip(gm.getByRole("switch", { name: "Fichas de los personajes" }), true);
+  expect((await stored(gm)).own).toContain("sheet");
+  const sheets = (await (await gm.request.get("/sin-internet/ficha")).json()) as {
+    copies: { name: string; path: string; readOnly?: boolean }[];
+  };
+  expect(sheets.copies.every((copy) => copy.readOnly)).toBe(true);
+  const lyra = sheets.copies.find((copy) => copy.name === "Lyra")!;
+
+  // Con el servidor demorado, la copia se lee enseguida y después la reemplaza la página de verdad
+  const SLOW = 5_000;
+  await gm.route(/\/w\/eldoria\/(p|fichas)\//, async (route) => {
+    const headers = route.request().headers();
+    if (headers.rsc && !headers["next-router-prefetch"])
+      await new Promise((resolve) => setTimeout(resolve, SLOW));
+    await route.continue().catch(() => {});
+  });
+  const preview = gm.locator("[data-saved-copy]").filter({ visible: true });
+  const from = async (path: string, link: string) => {
+    await gm.goto(path);
+    await gm.waitForLoadState("networkidle");
+    await shown(gm).getByRole("link", { name: link }).first().click();
+  };
+  await from(`/w/eldoria/p/${ids.section}`, names.lamp);
+  await expect(preview.getByRole("heading", { name: names.lamp, level: 1 })).toBeVisible({
+    timeout: SLOW - 1_500,
+  });
+  await expect(preview.getByText("No lo ven todos los jugadores").first()).toBeVisible();
+  await expect(preview).toHaveCount(0);
+  await expect(shown(gm).getByRole("heading", { name: names.lamp, level: 1 })).toBeVisible();
+  await from("/w/eldoria/personajes", "Lyra");
+  await expect(preview.getByRole("heading", { name: "Lyra", level: 1 })).toBeVisible({
+    timeout: SLOW - 1_500,
+  });
+  await expect(preview).toHaveCount(0);
+
+  // Mirando como un personaje, la copia del GM no aparece ni un momento
+  await gm.goto("/w/eldoria");
+  await openContext(gm, "viewAs");
+  const viewAs = gm.getByLabel("Ver como", { exact: true });
+  const asLyra = await viewAs
+    .locator("option", { hasText: "Lyra · Los Lobos" })
+    .getAttribute("value");
+  await viewAs.selectOption(asLyra);
+  await expect(gm.getByText("Estás viendo la wiki como").first()).toBeVisible();
+  await gm.goto(`/w/eldoria/p/${ids.section}`);
+  await gm.waitForLoadState("networkidle");
+  await gm.evaluate(() => {
+    const seen = window as unknown as { copies: number };
+    seen.copies = 0;
+    new MutationObserver(() => {
+      seen.copies += document.querySelectorAll("[data-saved-copy]").length;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await shown(gm).getByRole("link", { name: names.lamp }).first().click();
+  await expect(shown(gm).getByRole("heading", { name: names.lamp, level: 1 })).toBeVisible();
+  expect(await gm.evaluate(() => (window as unknown as { copies: number }).copies)).toBe(0);
+  await expect(shown(gm).getByText(SECRET)).toHaveCount(0);
+
+  // Sin internet: la página con sus marcas, y la ficha solo para leer
+  await workerReady(gm);
+  await gm.context().setOffline(true);
+  await gm.goto(`/w/eldoria/p/${ids.lamp}`);
+  await expect(gm.getByText("No lo ven todos los jugadores").first()).toBeVisible();
+  await gm.goto(lyra.path);
+  await expect(gm.getByRole("heading", { name: "Lyra", level: 1 })).toBeVisible();
+  await expect(gm.getByRole("button", { name: /^(Editar|Tirar)/ })).toHaveCount(0);
+  await gm.context().setOffline(false);
 });
 
 test("Mi ficha y mi diario: se abren en modo avión, y apagarlos borra lo suyo", async ({

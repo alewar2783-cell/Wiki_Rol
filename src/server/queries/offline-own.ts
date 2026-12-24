@@ -13,38 +13,39 @@ import type { SheetInventory } from "@/lib/sheets/inventory";
 import { getPageAddress, getSheetAddress } from "@/server/queries/addresses";
 import { getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
 import { getNotebook } from "@/server/queries/journals";
-import { mapLimited, playerWorlds, type World } from "@/server/queries/offline";
+import { mapLimited, type MyWorld, myWorlds } from "@/server/queries/offline";
 import { getSheet } from "@/server/queries/sheets";
 import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
-// Mi ficha y mi diario para usar sin internet (T6a, NFR-04c). Con la sesión de quien pregunta y solo de sus personajes, en los
-// mundos donde es jugador: quien es GM de un mundo no guarda nada de ahí. Si una lectura falla, lanza: una ficha a medias
+// Mi ficha y mi diario para usar sin internet (T6a, NFR-04c). Con la sesión de quien pregunta: un jugador, lo de sus
+// personajes; el GM, las fichas de los personajes de su mundo, solo para leer. Un diario lo guarda nada más que su autor. Si una lectura falla, lanza: una ficha a medias
 // pisaría la copia buena.
 
 type Mine = {
   participationId: string;
   name: string;
   playthrough: string;
-  world: World;
+  world: MyWorld;
   sheetId: string | null;
   journalId: string | null;
 };
 
-/** Los personajes de esta persona, en los mundos donde juega. */
-async function myCharacters(account: string): Promise<Mine[]> {
-  const worlds = await playerWorlds(account);
+/** Los personajes de esta persona en los mundos donde juega o, con `gm`, todos los de los mundos que dirige. */
+async function charactersOf(account: string, gm: boolean): Promise<Mine[]> {
+  const all = await myWorlds(account);
+  const worlds = new Map([...all].filter(([, world]) => world.gm === gm));
   if (worlds.size === 0) return [];
   const supabase = await createSupabaseServerClient();
+  const found = supabase
+    .from("participations")
+    .select(
+      "id, world_id, character_sheets!character_sheets_participation_id_world_id_fkey(id), journal:pages!participations_journal_page_id_fkey(id), characters!inner(name, player_user_id), playthroughs(name)",
+    )
+    .in("world_id", [...worlds.keys()])
+    .order("id");
   const rows = await readOrThrow(
-    supabase
-      .from("participations")
-      .select(
-        "id, world_id, character_sheets!character_sheets_participation_id_world_id_fkey(id), journal:pages!participations_journal_page_id_fkey(id), characters!inner(name, player_user_id), playthroughs(name)",
-      )
-      .in("world_id", [...worlds.keys()])
-      .eq("characters.player_user_id", account)
-      .order("id"),
+    gm ? found : found.eq("characters.player_user_id", account),
     "offline.mis-personajes",
   );
   return (rows ?? []).flatMap((row) => {
@@ -75,7 +76,8 @@ async function sheetCopy(sheetId: string, mine: Mine): Promise<SheetCopy | null>
   const supabase = await createSupabaseServerClient();
   const of = { p_sheet_id: sheetId };
   const sheet = await getSheet(sheetId);
-  if (!sheet || sheet.viewer !== "owner" || sheet.kind !== "character") return null;
+  if (!sheet || sheet.viewer !== (mine.world.gm ? "gm" : "owner") || sheet.kind !== "character")
+    return null;
   const [locked, effects, inventory, abilities, tabs, tabPages, address] = await Promise.all([
     readOrThrow(supabase.rpc("get_sheet_locked_variables", of), "offline.ficha.ocultas"),
     readOrThrow(supabase.rpc("get_sheet_effects", of), "offline.ficha.efectos"),
@@ -95,11 +97,13 @@ async function sheetCopy(sheetId: string, mine: Mine): Promise<SheetCopy | null>
   };
   const pageIds = sheetCopyPages({
     ...parts,
+    gm: mine.world.gm,
     tabPageIds: customTabs.flatMap((tab) => pageIdsOf(tab.blocks)).filter((id) => ownPages.has(id)),
   });
   const pages = await mapLimited(pageIds, async (id) => [id, await getPageBlocks(id)] as const);
   return buildSheetCopy({
     ...parts,
+    gm: mine.world.gm,
     worldName: mine.world.name,
     worldSlug: mine.world.slug,
     playthrough: mine.playthrough,
@@ -113,10 +117,11 @@ async function sheetCopy(sheetId: string, mine: Mine): Promise<SheetCopy | null>
   });
 }
 
-/** Las fichas de los personajes de esta persona. */
+/** Las fichas de los personajes de esta persona, y las de los mundos que dirige. */
 export async function getMySheets(account: string): Promise<OwnAnswer<SheetCopy>> {
   const copies: SheetCopy[] = [];
-  for (const mine of await myCharacters(account)) {
+  const all = [...(await charactersOf(account, false)), ...(await charactersOf(account, true))];
+  for (const mine of all) {
     const copy = mine.sheetId ? await sheetCopy(mine.sheetId, mine) : null;
     if (copy) copies.push(copy);
   }
@@ -154,7 +159,7 @@ async function journalCopy(folderId: string, mine: Mine): Promise<JournalCopy> {
 /** Los diarios de los personajes de esta persona (no los que otros le compartieron). */
 export async function getMyJournals(account: string): Promise<OwnAnswer<JournalCopy>> {
   const copies: JournalCopy[] = [];
-  for (const mine of await myCharacters(account))
+  for (const mine of await charactersOf(account, false))
     if (mine.journalId) copies.push(await journalCopy(mine.journalId, mine));
   return answer(account, copies);
 }

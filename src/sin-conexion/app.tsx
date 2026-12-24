@@ -93,6 +93,7 @@ export function App({ saved }: { saved: Saved }) {
         under={copyDate(page.checkedAt)}
       >
         {page.unknown && <p className="nota">{t.unknown}</p>}
+        {page.secret && <p className="nota">{t.secret}</p>}
         <Facts facts={page.facts} />
         <Blocks blocks={page.blocks} />
       </Reading>

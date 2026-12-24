@@ -5,10 +5,18 @@ export const offlineText = {
   title: "Usar sin internet",
   back: "Tus mundos",
   intro:
-    "Elige qué guardar en este dispositivo para leerlo sin conexión. Solo se guarda lo que tú ves. Actívalo si no lo compartes.",
+    "Elige qué guardar en este dispositivo: se abre al instante y se lee también sin conexión. Solo se guarda lo que tú ves. Actívalo si no lo compartes.",
   sheet: "Mi ficha",
   sheetHint:
     "Tus personajes, con su inventario, sus habilidades y sus notas. Sin conexión puedes cambiar los valores, los objetos y las habilidades, y tirar los dados.",
+  gmSheets: "Fichas de los personajes",
+  gmSheetsHint:
+    "Las de todos los personajes de tu mundo, con lo oculto. Sin conexión solo se leen.",
+  bothSheets: "Mis fichas y las que diriges",
+  bothSheetsHint:
+    "Las de tus personajes, que puedes cambiar sin conexión, y las de los mundos que diriges, solo para leer.",
+  gmWarning:
+    "Lo que guardas como GM incluye los secretos y queda sin cifrar. Actívalo solo en un dispositivo tuyo y con clave.",
   journal: "Mi diario",
   journalHint: "Todos los capítulos de tus diarios. Sin conexión puedes leerlos y escribir.",
   wiki: "Wiki",
@@ -113,5 +121,6 @@ export const offlineText = {
     audio: "Audio",
     embed: "Esta parte solo se ve con internet.",
     noResult: "sin resultado",
+    hidden: "oculto",
   },
 };

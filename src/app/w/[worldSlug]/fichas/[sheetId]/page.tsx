@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { SavedFirst } from "@/components/offline/saved-first";
 import { PendingProposals } from "@/components/agents/pending-proposals";
 import { MiniHeader } from "@/components/character-sheet/minis/mini-header";
 import { GmNotes } from "@/components/character-sheet/gm-notes";
@@ -62,7 +63,13 @@ export async function generateMetadata(
 // Una mini-ficha usa la misma pantalla, con su encabezado; un modelo del catálogo solo lo abre el GM.
 export default function SheetPage(props: PageProps<"/w/[worldSlug]/fichas/[sheetId]">) {
   return (
-    <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
+    <Suspense
+      fallback={
+        <SavedFirst>
+          <p className="text-wiki-muted">{es.panel.loading}</p>
+        </SavedFirst>
+      }
+    >
       <SheetContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
