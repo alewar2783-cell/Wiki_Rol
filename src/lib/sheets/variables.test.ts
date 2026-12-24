@@ -193,6 +193,12 @@ describe("fieldDisplay", () => {
     expect(show(field("vida", "resource", { current: 7, max: 10 }))).toMatchObject({
       text: "7/10",
       number: 7,
+      max: 10,
+    });
+    // El texto lleva el punto de miles: el máximo va aparte, como número
+    expect(show(field("mana", "resource", { current: 500, max: 100_000 }))).toMatchObject({
+      text: "500/100.000",
+      max: 100_000,
     });
     expect(show(field("ent", "training", { current: 0, target: null }))).toMatchObject({
       text: "0/?",

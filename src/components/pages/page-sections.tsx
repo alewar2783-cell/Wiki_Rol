@@ -2,9 +2,12 @@ import { PageLayers } from "@/components/pages/lazy-blocks";
 import type { LayerScope } from "@/components/layers/page-layers";
 import { Backlinks } from "@/components/links/backlinks";
 import { PagePlaythroughEvents } from "@/components/timeline/page-playthrough-events";
+import { ancestorsOf } from "@/lib/panels/menu";
 import { getCalendars } from "@/server/queries/calendars";
 import { getPageLayers, getPageNotes } from "@/server/queries/layers";
 import type { BacklinkGroup } from "@/server/queries/links";
+import type { TreeNode } from "@/server/queries/pages";
+import { getSheetIdsOfPages } from "@/server/queries/sheets";
 import { getPageTimelineEvents } from "@/server/queries/timelines";
 import { getWorldBySlug, type WorldContext } from "@/server/queries/worlds";
 
@@ -25,11 +28,28 @@ const mateOption = (p: {
 export async function BacklinksSection({
   groups,
   worldSlug,
+  tree,
 }: {
   groups: Promise<BacklinkGroup[]>;
   worldSlug: string;
+  /** El árbol que ve quien lee: dice de qué ficha cuelga cada página. */
+  tree: Promise<TreeNode[]>;
 }) {
-  return <Backlinks groups={await groups} worldSlug={worldSlug} />;
+  const found = await groups;
+  if (found.length === 0) return null;
+  const nodes = await tree;
+  const above = new Map(found.map(({ pageId }) => [pageId, ancestorsOf(nodes, pageId)]));
+  const sheetIds = await getSheetIdsOfPages([
+    ...new Set([...above.values()].flat().map((node) => node.id)),
+  ]);
+  const sheets = new Map(
+    found.flatMap(({ pageId }) => {
+      const page = above.get(pageId)?.findLast((node) => sheetIds.has(node.id));
+      const sheetId = page && sheetIds.get(page.id);
+      return page && sheetId ? [[pageId, { id: sheetId, title: page.title }] as const] : [];
+    }),
+  );
+  return <Backlinks groups={found} worldSlug={worldSlug} sheets={sheets} />;
 }
 
 /** «En tu partida…» (F11c): no dibuja nada si no hay eventos. */

@@ -71,7 +71,7 @@ import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
 import { getEditedSources } from "@/server/queries/edited-assets";
 import { flattenBlocks, getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
 import { pageVariables } from "@/lib/sheet/sheet";
-import { getSheetIdOfPage } from "@/server/queries/sheets";
+import { getSheetIdOfPage, getSheetIdsOfPages } from "@/server/queries/sheets";
 import { collectionAssetIds, getCollection } from "@/server/queries/collections";
 import { listDungeons } from "@/server/queries/dungeons";
 import { getMapList } from "@/server/queries/maps";
@@ -207,6 +207,7 @@ async function PageContent({
   // El árbol entero tarda en un mundo grande. Para leer una página solo hace falta por sus subpáginas, que llegan después
   // (T8); una carpeta puede ser una colección, y editar pide los destinos de «Mover a…»
   const treeLater = !editing && page.kind === "page";
+  const namedCrumbs = page.breadcrumbs.filter((crumb) => "id" in crumb);
   const wholeTree = getWorldTree(world.id, viewAs?.id);
   wholeTree.catch(() => {}); // si falla, lo informa quien lo espera
   const [
@@ -221,6 +222,7 @@ async function PageContent({
     address,
     badges,
     sheetId,
+    sheetsAbove,
   ] = await Promise.all([
     treeLater ? Promise.resolve([]) : wholeTree,
     editing ? getAudienceOptions(world.id) : Promise.resolve(null),
@@ -242,7 +244,11 @@ async function PageContent({
     getPageAddress(page.id),
     getPageBadges(page.id, viewAs?.id),
     getSheetIdOfPage(page.id),
+    getSheetIdsOfPages(namedCrumbs.map((crumb) => crumb.id)),
   ]);
+  // Lo que cuelga de una ficha (lo importado, sus notas) dice de cuál es y la abre
+  const sheetCrumb = namedCrumbs.findLast((crumb) => sheetsAbove.has(crumb.id));
+  const sheetAbove = sheetCrumb && sheetsAbove.get(sheetCrumb.id);
   // Quién menciona esta página: llega después del texto (lo usan dos secciones)
   const backlinks = getPageBacklinks(page.id, viewAs?.id);
   backlinks.catch(() => {}); // si falla, lo informa quien lo espera
@@ -466,6 +472,17 @@ async function PageContent({
             {page.title}
           </h1>
         </div>
+        {sheetCrumb && sheetAbove && (
+          <p className="text-wiki-muted flex flex-wrap items-center gap-x-2 text-sm">
+            {es.sheets.pageOfSheet(sheetCrumb.title)}
+            <Link
+              href={sheetPath(world.slug, sheetAbove)}
+              className="text-wiki-link flex items-center gap-1 font-semibold hover:underline pointer-coarse:min-h-11"
+            >
+              <IdentificationCardIcon size={14} aria-hidden /> {es.sheets.open}
+            </Link>
+          </p>
+        )}
       </header>
 
       {canAskUnknown && (
@@ -692,7 +709,7 @@ async function PageContent({
       {/* PG-06: quién menciona esta página (solo lo que quien lee puede ver) */}
       {!draft && (
         <Suspense fallback={null}>
-          <BacklinksSection groups={backlinks} worldSlug={world.slug} />
+          <BacklinksSection groups={backlinks} worldSlug={world.slug} tree={wholeTree} />
         </Suspense>
       )}
 

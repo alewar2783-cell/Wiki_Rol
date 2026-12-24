@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Card, Section } from "@/lib/panels/cards";
-import { findNode, menuKey, pageCards, treeIds, withMenu, type WorldMenu } from "./menu";
+import {
+  ancestorsOf,
+  findNode,
+  menuKey,
+  pageCards,
+  treeIds,
+  withMenu,
+  type WorldMenu,
+} from "./menu";
 
 type Node = WorldMenu["tree"][number];
 
@@ -66,6 +74,16 @@ describe("el menú del mundo (T8)", () => {
     expect(findNode(tree, id(2))?.title).toBe("La cueva");
     expect(findNode(tree, id(9))).toBeUndefined();
     expect(treeIds(tree)).toEqual(new Set([id(1), id(2), id(3)]));
+  });
+
+  it("dice qué páginas contienen a otra, de afuera hacia adentro", () => {
+    const deep = [node(id(6), "Ficha de Lyra", { children: tree })];
+    expect(ancestorsOf(deep, id(2)).map((page) => page.title)).toEqual([
+      "Ficha de Lyra",
+      "Lugares",
+    ]);
+    expect(ancestorsOf(deep, id(6))).toEqual([]);
+    expect(ancestorsOf(deep, id(9))).toEqual([]);
   });
 
   it("cambia de clave con cada forma de mirar: el menú del GM no sirve para «Ver como…»", () => {

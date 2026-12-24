@@ -205,6 +205,17 @@ export async function getSheetLockedVariables(
   return data ?? [];
 }
 
+/** De estas páginas, cuáles son la de una ficha: la página → su ficha. Solo las que quien mira puede ver. */
+export async function getSheetIdsOfPages(pageIds: string[]): Promise<Map<string, string>> {
+  if (pageIds.length === 0) return new Map();
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("character_sheets")
+    .select("id, page_id")
+    .in("page_id", pageIds);
+  return new Map((data ?? []).flatMap((row) => (row.page_id ? [[row.page_id, row.id]] : [])));
+}
+
 /** La ficha cuya página de notas es esta, si quien mira puede verla. */
 export async function getSheetIdOfPage(pageId: string): Promise<string | null> {
   const supabase = await createSupabaseServerClient();
