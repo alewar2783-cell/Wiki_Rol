@@ -111,7 +111,12 @@ export class Motor {
   dueno(mapa: string, x: number, y: number): string | null;
   lugar(mapa: string, id: string): EnginePlace | undefined;
   mapaEn(q: Point): string;
-  golpe(px: number, py: number, q: Point, opciones?: { solo?: string[] }): EngineHit | null;
+  golpe(
+    px: number,
+    py: number,
+    q: Point,
+    opciones?: { solo?: string[]; margen?: number },
+  ): EngineHit | null;
   tira(mapa: string): void;
   /** Se queda con las imágenes que ya bajó otro motor de los mismos mapas. */
   hereda(otro: Motor): void;

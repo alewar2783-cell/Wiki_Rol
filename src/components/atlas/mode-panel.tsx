@@ -15,6 +15,8 @@ export const DEFAULT_MODES: { [K in ToolMode["kind"]]: Extract<ToolMode, { kind:
   piece: { kind: "piece", piece: "aldea", size: 1 },
   brush: { kind: "brush", paint: "forest", radius: 60, density: 0.5, size: 1 },
   eraser: { kind: "eraser", radius: 40 },
+  road: { kind: "road" },
+  zone: { kind: "zone" },
 };
 
 /** Los ajustes de la herramienta elegida: qué pieza, qué mezcla, qué ancho. */
@@ -25,6 +27,15 @@ export function ModePanel({
   mode: ToolMode;
   onChange: (mode: ToolMode) => void;
 }) {
+  if (mode.kind === "road" || mode.kind === "zone") {
+    return (
+      <>
+        <h2 className="font-bold">{text.modes[mode.kind]}</h2>
+        <p>{mode.kind === "road" ? text.roadHint : text.zoneHint}</p>
+        <p className="text-wiki-muted text-xs">{text.draftKeys}</p>
+      </>
+    );
+  }
   if (mode.kind === "eraser") {
     return (
       <>

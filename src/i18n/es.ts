@@ -3169,12 +3169,30 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
         takeTheirs: "Traer lo último",
         keepMine: "Quedarme con lo mío",
         tools: "Herramientas",
-        modes: { select: "Mover", piece: "Poner", brush: "Pincel", eraser: "Goma" },
+        modes: {
+          select: "Mover",
+          piece: "Poner",
+          brush: "Pincel",
+          eraser: "Goma",
+          road: "Camino",
+          zone: "Zona",
+        },
         pieceHint: "Elige un dibujo y toca el mapa donde va. Un lugar nuevo nace oculto.",
         brushHint:
           "Arrastra para llenar de a muchos. Esquiva lugares, calles y caminos, pero no el agua. Con la barra espaciadora apretada mueves el mapa.",
         eraserHint: "Arrastra para borrar dibujos sueltos. No toca lugares, caminos ni zonas.",
+        roadHint:
+          "Toca un lugar y después otro. Entre los dos, toca el mapa para que el camino pase por ahí.",
+        zoneHint:
+          "Arrastra para dibujar el borde, o marca los puntos de a uno y toca el primero para cerrar. Una zona nueva nace oculta.",
+        draftKeys: "Retroceso quita el último punto. Esc cancela.",
+        shapeHint:
+          "Arrastra un punto blanco para cambiar la forma. Con doble clic en un punto lo quitas.",
+        borderHint: "Arrastra un punto blanco para estirar el borde. Los vecinos lo acompañan.",
+        color: "Color",
+        free: "Tierra libre, sin borde ni color",
         newPlace: "Lugar nuevo",
+        newZone: "Zona nueva",
         radius: "Ancho",
         density: "Cuántos",
         size: "Tamaño",

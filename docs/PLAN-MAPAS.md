@@ -161,6 +161,14 @@ Va en tres partes, cada una en su PR:
 - **Diferencia con la herramienta:** acá el pincel también pinta sobre el agua, porque la costa no se sube a la wiki. Lo que caiga en el mar se saca con la goma.
 - El tamaño de cada pieza sale de lo que ese mapa ya tiene dibujado.
 
+*Tercera parte (2026-12-24):* sin migración.
+
+- **Caminos:** se toca un lugar y después otro, y en el medio los puntos por donde pasa. Si los lugares están en mapas distintos, el camino va en el mapa que contiene a los dos, y el lugar de adentro aparece también ahí.
+- **Zonas:** a mano alzada o punto por punto. Nacen ocultas. Se les cambia el nombre, el color y si son tierra libre.
+- **Formas:** los puntos blancos cambian un camino, una calle, un muro o el borde de una zona. Si es la frontera de un mapa, los vecinos la acompañan, para que no quede un hueco.
+- Dentro del mapa de un reino, el motor dibuja solo la zona de ese reino. Una zona nueva marcada ahí se guarda en el mapa de afuera, donde sí se ve.
+- Calles y muros nuevos se siguen haciendo en la herramienta: no estaban en la lista de la M3.
+
 **Qué pasa al volver a importar un mapa.** Si no se editó en la wiki, se actualiza como siempre. Si se editó, el importador pregunta antes de guardar nada:
 
 | Qué | «Conservar lo editado» | «Reemplazar por el archivo» |

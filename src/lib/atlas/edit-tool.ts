@@ -12,6 +12,16 @@ import {
 import { type EditItem, isLoose, moveItems, removeItems, sameItem, type ScaleOf } from "./edit";
 import { engineId, markIdOf } from "./engine-data";
 import {
+  addRoad,
+  addZone,
+  type Frames,
+  movePoint,
+  pointsOf,
+  removePoint,
+  type Stop,
+  stretchZone,
+} from "./lines";
+import {
   addPieces,
   addPlace,
   detailOf,
@@ -26,7 +36,7 @@ import {
 import type { Atlas } from "./types";
 import type { AtlasTool, Gesture, Stage } from "./view";
 
-// Lo que hace el mouse en el editor: elegir y mover, poner una pieza, y pintar o borrar paisaje.
+// Lo que hace el mouse en el editor: elegir y mover, poner una pieza, pintar o borrar paisaje, y trazar caminos y zonas.
 // Mientras se arrastra solo cambia lo que dibuja el motor; el atlas cambia una vez, al soltar.
 
 export type EditMode =
@@ -40,7 +50,9 @@ export type EditMode =
       density: number;
       size: number;
     }
-  | { kind: "eraser"; radius: number };
+  | { kind: "eraser"; radius: number }
+  | { kind: "road" }
+  | { kind: "zone" };
 
 export type EditTool = AtlasTool & {
   /** Lo que se edita, lo elegido y la herramienta, cada vez que cambian. */
@@ -50,14 +62,21 @@ export type EditTool = AtlasTool & {
 type Hooks = {
   onSelect: (items: EditItem[]) => void;
   onChange: (atlas: Atlas) => void;
-  /** Se puso un lugar: falta decir cómo se llama. */
+  /** Se puso algo nuevo, y queda elegido. Si es un lugar o una zona, falta decir cómo se llama. */
   onPlace: (atlas: Atlas, item: EditItem) => void;
-  /** Cómo se llama un lugar recién puesto. */
+  /** Cómo se llaman un lugar y una zona recién puestos. */
   newName: string;
+  newZone: string;
 };
 
 /** Las que acepta la base por mapa. */
 const MAX_PIECES = 5000;
+
+/** Le cambia los puntos a una línea del motor. */
+function bend<T extends { puntos: Point[] }>(lines: T[], index: number, puntos: Point[] | null) {
+  const line = lines[index];
+  if (line && puntos) lines[index] = { ...line, puntos };
+}
 
 const GOLD = "#ffd75e";
 const INK = "#1b140c";
@@ -65,18 +84,25 @@ const INK = "#1b140c";
 export function createEditTool(
   stage: Stage,
   start: Atlas,
-  { onSelect, onChange, onPlace, newName }: Hooks,
+  { onSelect, onChange, onPlace, newName, newZone }: Hooks,
 ): EditTool {
   let atlas = start;
   let items: readonly EditItem[] = [];
   let mode: EditMode = { kind: "select" };
   let mouse: Point | null = null;
   /** Lo que se está arrastrando: `shown` es cómo se ve en este momento. */
-  let moving: { from: Point; shown: Atlas } | null = null;
+  let moving: { shown: Atlas } | null = null;
+  /** De dónde se agarró, y cómo queda el atlas al llevarlo `by` (en el mundo). */
+  let pulling: { from: Point; change: (by: Point) => Atlas } | null = null;
   let grabbed: { item: EditItem; from: Point } | null = null;
   let box: { from: Point; to: Point } | null = null;
 
   const scaleOf: ScaleOf = (mapId) => stage.motor.A[mapId]?.s ?? 1;
+  const frames: Frames = {
+    scaleOf,
+    toWorld: (mapId, point) => stage.motor.aMundo(mapId, point),
+    toMap: (mapId, point) => stage.motor.aMapa(mapId, point),
+  };
   const itemOf = (hit: EngineHit): EditItem => {
     const mapId = hit.m;
     if (hit.k === "lugares") return { mapId, kind: "mark", id: markIdOf(hit.o.id) };
@@ -121,15 +147,23 @@ export function createEditTool(
       map.marks.forEach((mark, i) => {
         if (mark !== before.marks[i])
           put(stage.motor.lugar(map.id, engineId(mark.id)), mark.data.x, mark.data.y);
+        // Las líneas se cambian por otras: el motor recuerda cómo dibujó cada una
+        if (mark !== before.marks[i] && mark.kind === "zone") {
+          const zone = recipe.zonas.findIndex((one) => one.clave === mark.id);
+          bend(recipe.zonas, zone, mark.data.puntos as Point[]);
+        }
       });
       map.roads.forEach((road, i) => {
         const o = recipe.caminos[i];
-        if (o && road !== before.roads[i]) o.por = road.via as Point[];
+        if (o && road !== before.roads[i]) recipe.caminos[i] = { ...o, por: road.via as Point[] };
       });
       if (map.drawing !== before.drawing) {
         const pieces = map.drawing.relieve as EnginePiece[];
         for (const item of items) {
-          if (item.kind !== "relieve" || item.mapId !== map.id) continue;
+          if (item.mapId !== map.id) continue;
+          if (item.kind === "calles") bend(recipe.calles, item.index, pointsOf(next, item));
+          if (item.kind === "muros") bend(recipe.muros, item.index, pointsOf(next, item));
+          if (item.kind !== "relieve") continue;
           const piece = pieces[item.index];
           put(recipe.relieve[item.index], piece?.x, piece?.y);
         }
@@ -137,6 +171,118 @@ export function createEditTool(
     });
     if (moving) moving.shown = next;
     stage.redraw();
+  };
+
+  // --- los puntos de una línea elegida
+  type Handle = {
+    index: number;
+    /** Dónde está, en el mundo y en la pantalla. */
+    world: Point;
+    at: Point;
+    /** Entre dos puntos: al tirar de él aparece uno nuevo. */
+    added: boolean;
+  };
+  const line = () => (mode.kind === "select" && items.length === 1 ? items[0]! : null);
+  const handles = (): Handle[] => {
+    const item = line();
+    const points = item && pointsOf(moving?.shown ?? atlas, item);
+    if (!item || !points) return [];
+    const { motor, toScreen } = stage;
+    const isZone = item.kind === "mark";
+    const place = (index: number, world: Point, added: boolean): Handle => ({
+      index,
+      world,
+      at: toScreen(world),
+      added,
+    });
+    const own = points.map((point, i) => place(i, motor.aMundo(item.mapId, point), false));
+    if (isZone) {
+      // Un borde tiene cientos de puntos: se muestran los que entran sin encimarse
+      let last: Point | null = null;
+      return own.filter(({ at }) => {
+        if (last && Math.hypot(at[0] - last[0], at[1] - last[1]) < 26) return false;
+        last = at;
+        return true;
+      });
+    }
+    // Un camino va de lugar a lugar; una calle o un muro, de su primer punto al último
+    const road = item.kind === "caminos" ? motor.R[item.mapId]?.caminos[item.index] : undefined;
+    const end = (id: string): Point[] => {
+      const found = motor.lugar(item.mapId, id);
+      return found ? [motor.aMundo(item.mapId, [found.x, found.y - found.ancho * 0.3])] : [];
+    };
+    const path = own.map((one) => one.world);
+    const whole = road ? [...end(road.de), ...path, ...end(road.a)] : path;
+    if (item.kind === "muros" && motor.R[item.mapId]?.muros[item.index]?.cerrado) {
+      whole.push(whole[0]!);
+    }
+    const between = whole.slice(1).flatMap((b, i): Handle[] => {
+      const a = whole[i]!;
+      const half = place(road ? i : i + 1, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], true);
+      const [from, to] = [toScreen(a), toScreen(b)];
+      return Math.hypot(from[0] - to[0], from[1] - to[1]) < 44 ? [] : [half];
+    });
+    return [...between, ...own];
+  };
+  const handleAt = ([px, py]: Point) =>
+    handles().findLast(({ at }) => Math.hypot(at[0] - px, at[1] - py) < 10);
+  /** Al tirar de un punto: el borde de una zona se estira; en lo demás se mueve ese punto solo. */
+  const pull = (handle: Handle, item: EditItem) => {
+    const { index, world, added } = handle;
+    const [start, radius] = [atlas, 95 / stage.zoom];
+    return (by: Point) => {
+      const to: Point = [world[0] + by[0], world[1] + by[1]];
+      return item.kind === "mark"
+        ? stretchZone(start, item.id, world, by, radius, frames)
+        : movePoint(start, item, index, stage.motor.aMapa(item.mapId, to), added);
+    };
+  };
+
+  // --- trazar un camino o una zona: los puntos marcados hasta ahora, en el mundo
+  let draft: { from: Stop | null; start: Point | null; points: Point[] } | null = null;
+  let lasso = false;
+  const isTracing = () => mode.kind === "road" || mode.kind === "zone";
+  const dropDraft = () => {
+    draft = null;
+    lasso = false;
+    stage.redraw();
+  };
+  const trace = (at: Gesture) => {
+    if (mode.kind === "zone") {
+      const first = draft?.points[0];
+      const [x, y] = first ? stage.toScreen(first) : [Infinity, Infinity];
+      if (draft && draft.points.length > 2 && Math.hypot(x - at.point[0], y - at.point[1]) < 12) {
+        return closeZone();
+      }
+      draft ??= { from: null, start: null, points: [] };
+      draft.points.push(at.world);
+      return stage.redraw();
+    }
+    const hit = stage.motor.golpe(at.point[0], at.point[1], at.world, {
+      solo: ["lugares"],
+      margen: 8,
+    });
+    if (hit?.k !== "lugares") {
+      draft?.points.push(at.world);
+      return stage.redraw();
+    }
+    const reached: Stop = { mapId: hit.m, id: markIdOf(hit.o.id) };
+    if (!draft?.from) {
+      const start = stage.motor.aMundo(hit.m, [hit.o.x, hit.o.y - hit.o.ancho * 0.3]);
+      draft = { from: reached, start, points: [] };
+      return stage.redraw();
+    }
+    const placed = addRoad(atlas, draft.from, reached, draft.points, frames);
+    if (!placed) return; // el mismo lugar: se sigue
+    dropDraft();
+    onPlace(placed.atlas, placed.item);
+  };
+  const closeZone = () => {
+    const points = draft?.points ?? [];
+    dropDraft();
+    if (points.length < 3) return;
+    const placed = addZone(atlas, stage.motor.mapaEn(points[0]!), points, newZone, frames);
+    if (placed) onPlace(placed.atlas, placed.item);
   };
 
   // --- pincel y goma: mientras se arrastra se cambia la lista del motor; al soltar, el atlas
@@ -275,6 +421,7 @@ export function createEditTool(
 
   const stop = () => {
     moving = null;
+    pulling = null;
     grabbed = null;
     box = null;
     stage.redraw();
@@ -286,8 +433,10 @@ export function createEditTool(
         // Se deshizo algo a mitad de un arrastre: lo que se estaba haciendo ya no vale
         stroke = null;
         stop();
+        dropDraft();
         details.clear();
       }
+      if (tool.kind !== mode.kind) dropDraft();
       atlas = next;
       items = chosen;
       mode = tool;
@@ -299,9 +448,19 @@ export function createEditTool(
         dab(at);
         return true;
       }
+      if (mode.kind === "zone" && !draft) {
+        lasso = true;
+        return true;
+      }
       if (mode.kind !== "select") return false; // al poner piezas, arrastrar mueve el mapa
       if (at.shift) {
         box = { from: at.point, to: at.point };
+        return true;
+      }
+      const handle = handleAt(at.point);
+      const own = line();
+      if (handle && own) {
+        pulling = { from: at.world, change: pull(handle, own) };
         return true;
       }
       const item = itemAt(at);
@@ -322,23 +481,38 @@ export function createEditTool(
         }
         return stage.redraw();
       }
+      if (lasso) {
+        draft ??= { from: null, start: null, points: [] };
+        const last = draft.points.at(-1);
+        const { zoom } = stage;
+        if (!last || Math.hypot(at.world[0] - last[0], at.world[1] - last[1]) * zoom > 9) {
+          draft.points.push(at.world);
+        }
+        return stage.redraw();
+      }
       if (box) {
         box.to = at.point;
         return stage.redraw();
       }
-      if (!grabbed) return;
-      if (!moving) {
+      if (pulling) {
+        moving ??= { shown: atlas };
+      } else if (!grabbed) {
+        return;
+      } else if (!moving) {
         if (!isSelected(grabbed.item)) {
           items = [grabbed.item];
           onSelect([grabbed.item]);
         }
-        moving = { from: grabbed.from, shown: atlas };
+        moving = { shown: atlas };
+        pulling = { from: grabbed.from, change: (by) => moveItems(atlas, items, by, scaleOf) };
       }
-      const by: Point = [at.world[0] - moving.from[0], at.world[1] - moving.from[1]];
-      preview(moveItems(atlas, items, by, scaleOf));
+      if (!pulling) return;
+      const by: Point = [at.world[0] - pulling.from[0], at.world[1] - pulling.from[1]];
+      preview(pulling.change(by));
     },
     drop() {
       if (stroke) return finishStroke();
+      if (lasso) return closeZone();
       const area = box;
       const done = moving?.shown;
       stop();
@@ -359,26 +533,37 @@ export function createEditTool(
     },
     cancel() {
       dropStroke();
+      if (lasso) dropDraft();
       if (moving) preview(atlas);
       stop();
     },
     tap(at) {
       if (stroke) return finishStroke();
       if (mode.kind === "piece") return put(at);
+      lasso = false; // se tocó sin arrastrar: la zona se marca punto por punto
+      if (isTracing()) return trace(at);
       stop();
+      if (handleAt(at.point)) return;
       const item = itemAt(at);
       if (!at.shift) return onSelect(item ? [item] : []);
       if (!item || !isLoose(atlas, item)) return;
       const others = items.filter((one) => isLoose(atlas, one) && !sameItem(one, item));
       onSelect(isSelected(item) ? others : [...others, item]);
     },
-    double: () => mode.kind !== "select", // dos piezas seguidas no son un doble clic
+    double(at) {
+      if (mode.kind !== "select") return true; // dos piezas seguidas no son un doble clic
+      const [handle, item] = [handleAt(at.point), line()];
+      if (!handle || !item) return false;
+      if (!handle.added) onChange(removePoint(atlas, item, handle.index));
+      return true;
+    },
     hover(at) {
       if (mode.kind !== "select") {
         mouse = at.point;
         stage.redraw();
         return mode.kind === "piece" ? "copy" : "crosshair";
       }
+      if (handleAt(at.point)) return "move";
       const item = itemAt(at);
       if (!item) return "grab";
       if (isLoose(atlas, item) && (item.kind === "mark" || isSelected(item))) return "move";
@@ -390,6 +575,19 @@ export function createEditTool(
     },
     key(event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return false;
+      if (draft && event.key === "Escape") {
+        dropDraft();
+        return true;
+      }
+      if (draft && event.key === "Backspace") {
+        if (!draft.points.pop()) dropDraft();
+        stage.redraw();
+        return true;
+      }
+      if (draft && mode.kind === "zone" && event.key === "Enter") {
+        closeZone();
+        return true;
+      }
       const steps: Record<string, Point> = {
         ArrowLeft: [-1, 0],
         ArrowRight: [1, 0],
@@ -430,6 +628,39 @@ export function createEditTool(
           }
           if (k === "muros" && o.cerrado) context.closePath();
           outline();
+        }
+      }
+      for (const { at, added } of handles()) {
+        context.beginPath();
+        context.arc(at[0], at[1], added ? 4 : 5.5, 0, 7);
+        context.fillStyle = added ? "#ffffffb0" : "#ffffff";
+        context.fill();
+        if (added) continue;
+        context.strokeStyle = INK;
+        context.lineWidth = 2;
+        context.stroke();
+      }
+      if (draft) {
+        const marked = draft.points.map(toScreen);
+        const path = [...(draft.start ? [toScreen(draft.start)] : []), ...marked];
+        if (mouse && !lasso) path.push(mouse);
+        context.beginPath();
+        path.forEach((point, i) => (i === 0 ? context.moveTo(...point) : context.lineTo(...point)));
+        context.setLineDash([7, 5]);
+        outline();
+        context.setLineDash([]);
+        if (!lasso) {
+          marked.forEach((point, i) => {
+            // Tocar el primer punto cierra la zona
+            const closes = mode.kind === "zone" && i === 0 && marked.length > 2;
+            context.beginPath();
+            context.arc(point[0], point[1], closes ? 7 : 4, 0, 7);
+            context.fillStyle = closes ? GOLD : "#ffffff";
+            context.fill();
+            context.strokeStyle = INK;
+            context.lineWidth = 2;
+            context.stroke();
+          });
         }
       }
       if (mouse && (mode.kind === "brush" || mode.kind === "eraser")) {

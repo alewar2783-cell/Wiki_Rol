@@ -24,8 +24,10 @@ import { CopyIcon } from "@/components/icons/copy";
 import { CursorIcon } from "@/components/icons/cursor";
 import { EraserIcon } from "@/components/icons/eraser";
 import { MapPinIcon } from "@/components/icons/map-pin";
+import { MapTrifoldIcon } from "@/components/icons/map-trifold";
 import { MinusIcon } from "@/components/icons/minus";
 import { PaintBrushIcon } from "@/components/icons/paint-brush";
+import { PathIcon } from "@/components/icons/path";
 import { PlusIcon } from "@/components/icons/plus";
 import { TrashIcon } from "@/components/icons/trash";
 import { es } from "@/i18n/es";
@@ -41,6 +43,7 @@ import {
 } from "@/lib/atlas/edit";
 import type { EditSession, OpenAtlas, SessionState } from "@/lib/atlas/edit-session";
 import type { EditMode, EditTool } from "@/lib/atlas/edit-tool";
+import { pointsOf, setZone } from "@/lib/atlas/lines";
 import type { Atlas } from "@/lib/atlas/types";
 import type { AtlasView } from "@/lib/atlas/view";
 import { restoreAtlasVersion } from "@/server/actions/atlas";
@@ -52,6 +55,8 @@ const TOOLS = [
   ["piece", MapPinIcon, "p"],
   ["brush", PaintBrushIcon, "b"],
   ["eraser", EraserIcon, "e"],
+  ["road", PathIcon, "c"],
+  ["zone", MapTrifoldIcon, "z"],
 ] as const;
 const SELECT: EditMode = { kind: "select" };
 type Tool = (typeof TOOLS)[number][0];
@@ -121,6 +126,7 @@ export function AtlasEditor({
                 setNaming(item.kind === "mark" ? item.id : null);
               },
               newName: text.newPlace,
+              newZone: text.newZone,
             })),
         });
         const now = latest.current;
@@ -161,7 +167,7 @@ export function AtlasEditor({
   const resize = (factor: number) => {
     if (mode.kind === "select") session.change(resizeItems(atlas, items, factor));
     else if (mode.kind === "piece") setMode({ ...mode, size: clamp(mode.size * factor, SIZE) });
-    else setMode({ ...mode, radius: clamp(mode.radius * factor, RADIUS) });
+    else if ("radius" in mode) setMode({ ...mode, radius: clamp(mode.radius * factor, RADIUS) });
   };
   const duplicate = () => {
     const copy = duplicateItems(atlas, items, viewRef.current?.offset() ?? [20, 20], (id) =>
@@ -173,6 +179,7 @@ export function AtlasEditor({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (event.defaultPrevented) return; // ya la usó el mapa
     if (event.target instanceof HTMLInputElement && event.target.type !== "range") return;
     const key = event.key.toLowerCase();
     const control = event.ctrlKey || event.metaKey;
@@ -324,6 +331,7 @@ export function AtlasEditor({
                   items={items}
                   naming={naming}
                   onRename={(id, name) => session.change(renameMark(atlas, id, name))}
+                  onZone={(id, change) => session.change(setZone(atlas, id, change))}
                   onResize={resize}
                   onDuplicate={duplicate}
                   onRemove={remove}
@@ -418,6 +426,7 @@ function Selected({
   items,
   naming,
   onRename,
+  onZone,
   onResize,
   onDuplicate,
   onRemove,
@@ -427,6 +436,7 @@ function Selected({
   /** El lugar recién puesto: el cursor va a su nombre. */
   naming: string | null;
   onRename: (markId: string, name: string) => void;
+  onZone: (markId: string, change: { color?: string; libre?: boolean }) => void;
   onResize: (factor: number) => void;
   onDuplicate: () => void;
   onRemove: () => void;
@@ -452,7 +462,7 @@ function Selected({
           <NameField
             key={`${mark.id}:${mark.name}`}
             mark={mark}
-            fresh={naming === mark.id && mark.name === text.newPlace}
+            fresh={naming === mark.id && [text.newPlace, text.newZone].includes(mark.name)}
             onRename={onRename}
           />
         )
@@ -462,6 +472,28 @@ function Selected({
             ? text.kinds[first.kind]
             : text.many(items.length)}
         </h2>
+      )}
+      {mark?.kind === "zone" && (
+        <>
+          <ColorField
+            key={String(mark.data.color)}
+            color={String(mark.data.color)}
+            onPick={(color) => onZone(mark.id, { color })}
+          />
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={mark.data.libre === true}
+              onChange={(event) => onZone(mark.id, { libre: event.target.checked })}
+            />
+            {text.free}
+          </label>
+        </>
+      )}
+      {first && items.length === 1 && pointsOf(atlas, first) && (
+        <p className="text-wiki-muted text-xs">
+          {mark && holdsMap(atlas, mark.id) ? text.borderHint : text.shapeHint}
+        </p>
       )}
       {mark && !mark.shown && <p className="text-wiki-muted text-xs">{es.maps.atlas.hidden}</p>}
       <div className="flex flex-wrap items-center gap-1">
@@ -486,6 +518,24 @@ function Selected({
       </div>
       {stays && <p className="text-wiki-muted text-xs">{stays}</p>}
     </>
+  );
+}
+
+/** Avisa recién al elegir: mientras se arrastra por la paleta cambiaría cien veces. */
+function ColorField({ color, onPick }: { color: string; onPick: (color: string) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    const picked = () => onPick(input.value);
+    input.addEventListener("change", picked); // el `onChange` de React es el otro evento, «input»
+    return () => input.removeEventListener("change", picked);
+  }, [onPick]);
+  return (
+    <label className="flex items-center gap-2">
+      <span className="text-wiki-muted text-xs">{text.color}</span>
+      <input ref={inputRef} type="color" defaultValue={color} className="h-7 w-12" />
+    </label>
   );
 }
 

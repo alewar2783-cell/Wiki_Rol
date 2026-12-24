@@ -141,7 +141,36 @@ test("el GM edita un atlas en la wiki y nada se pisa sin preguntar", async ({
   await gm.mouse.up();
   await expect(saving(gm)).toBeVisible(); // y algo se borró
   await expect(saved(gm)).toBeVisible();
-  await gm.keyboard.press("v");
+
+  // ── Un camino entre los dos lugares, y una zona dibujada a mano ──
+  await gm.getByRole("button", { name: "Camino", exact: true }).click();
+  await gm.mouse.click(x, y - 6);
+  await gm.mouse.click(x + 60, y - 40);
+  await gm.mouse.click(x + 150, y + 54);
+  await expect(gm.getByRole("heading", { name: "Camino", exact: true })).toBeVisible();
+  await expect(gm.getByText("Arrastra un punto blanco para cambiar la forma")).toBeVisible();
+  await expect(saved(gm)).toBeVisible();
+  await gm.screenshot({ path: testInfo.outputPath("editor-camino.png") });
+  await gm.getByRole("button", { name: "Zona", exact: true }).click();
+  await gm.mouse.move(x - 250, y - 60);
+  await gm.mouse.down();
+  await gm.mouse.move(x - 120, y - 80, { steps: 8 });
+  await gm.mouse.move(x - 110, y + 40, { steps: 8 });
+  await gm.mouse.move(x - 240, y + 50, { steps: 8 });
+  await gm.mouse.up();
+  await expect(nameField(gm)).toHaveValue("Zona nueva");
+  await nameField(gm).fill("Zona de prueba");
+  await nameField(gm).press("Enter");
+  await expect(saved(gm)).toBeVisible();
+  await gm.screenshot({ path: testInfo.outputPath("editor-zona.png") });
+  // Tirar del primer punto estira el borde
+  await gm.mouse.move(x - 250, y - 60);
+  await gm.mouse.down();
+  await gm.mouse.move(x - 290, y - 90, { steps: 6 });
+  await gm.mouse.up();
+  await expect(saving(gm)).toBeVisible();
+  await expect(saved(gm)).toBeVisible();
+  await finds(gm, "Zona de prueba", true);
 
   // ── Otra pestaña lo cambia: acá no se pisa, se pregunta ──
   const other = await gm.context().newPage();
