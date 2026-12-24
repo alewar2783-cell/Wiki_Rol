@@ -21,6 +21,10 @@ on:
         type: choice
         options: [completa, canario]
         default: completa
+      archivos:
+        description: "Solo estos archivos, separados por espacios (ej.: e2e/offline.spec.ts). Vacío = lo elegido arriba"
+        type: string
+        default: ""
 
 # Si subes dos veces seguidas, cancela la revisión vieja (la corrida semanal/manual no se cancela
 # por una subida a main: por eso el nombre del evento va en el grupo)
@@ -107,7 +111,7 @@ jobs:
     timeout-minutes: 75
     env:
       # PR → solo el canario. Semanal o a pedido → todo (o el canario si lo eliges en el botón).
-      E2E_ARCHIVOS: ${{ (github.event_name == 'pull_request' || inputs.suite == 'canario') && 'e2e/canary.spec.ts' || '' }}
+      E2E_ARCHIVOS: ${{ inputs.archivos || (github.event_name == 'pull_request' || inputs.suite == 'canario') && 'e2e/canary.spec.ts' || '' }}
     steps:
       # El runner trae ~14 GB libres y las imágenes de Supabase, el navegador y las trazas de
       # Playwright los llenaban (ENOSPC en el PR 82 y otras corridas). Se borra lo que no usamos.

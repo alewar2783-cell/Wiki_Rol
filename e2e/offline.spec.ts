@@ -334,7 +334,13 @@ test("El GM descarga su wiki y las fichas: se abren al instante, y con «Ver com
   const from = async (path: string, link: string) => {
     await gm.goto(path);
     await gm.waitForLoadState("networkidle");
-    await shown(gm).getByRole("link", { name: link }).first().click();
+    // La lista de personajes no va en un <article>: se busca en el panel a la vista
+    await gm
+      .getByRole("main")
+      .filter({ visible: true })
+      .getByRole("link", { name: link })
+      .first()
+      .click({ timeout: 20_000 });
   };
   await from(`/w/eldoria/p/${ids.section}`, names.lamp);
   await expect(preview.getByRole("heading", { name: names.lamp, level: 1 })).toBeVisible({
