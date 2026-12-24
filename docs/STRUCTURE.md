@@ -72,6 +72,7 @@ wiki-rol/
 ├── e2e/                   # Playwright: *.spec.ts, canary.spec.ts y helpers.ts
 ├── public/                # Service worker (sw*.js); `sin-conexion/` se genera al compilar
 ├── scripts/
+│   ├── mapas/             # Herramienta de escritorio para dibujar mapas que se acercan, con un mundo inventado
 │   ├── prueba-ia/         # Intenta todo lo prohibido con la llave de una IA
 │   ├── sin-conexion/      # Compila la app sin conexión en un solo HTML (antes de `dev` y `build`)
 │   ├── verificar/         # `pnpm verificar`: todas las pruebas locales
