@@ -1,12 +1,21 @@
 # Handoff de Tamara
 
-Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin leer nada más antes. Reglas: [AGENTS.md](../AGENTS.md). Todas las tareas: [ROADMAP.md](ROADMAP.md#pendientes).
+Actualizado el 2026-12-24 por Tamara. Para retomar en una sesión nueva, sin leer nada más antes. Reglas: [AGENTS.md](../AGENTS.md). Todas las tareas: [ROADMAP.md](ROADMAP.md#pendientes).
 
 ## Qué sigue
 
 **Cambio de plan (Tamara, 2026-12-23):** lo que estaba para enero se adelanta. T3, T4 y T11 se programan ahora, cada una en su PR. **Cuándo se publica lo sigue decidiendo Alejo:** desde el 30 de diciembre, solo arreglos.
 
 **Todo lo programado está en la web** desde el 2026-12-23 a la noche, con el [PR 194](https://github.com/alewar2783-cell/Wiki_Rol/pull/194), que incluye del 173 al 193 salvo los dos planes. Las catorce migraciones, de `20261231190000` a `20261231238000`, se aplicaron con respaldo del momento.
+
+**Para publicar, en este orden (2026-12-24).** Se unen uno tras otro sin choques:
+
+1. [PR 202](https://github.com/alewar2783-cell/Wiki_Rol/pull/202): inventario y combate en una sola herramienta. Sin migración. Incluye el 201.
+2. [PR 203](https://github.com/alewar2783-cell/Wiki_Rol/pull/203): descubrir y enlazar lugares del mapa. **Antes**, la migración `20261231241000_atlas_discover.sql`.
+3. [PR 205](https://github.com/alewar2783-cell/Wiki_Rol/pull/205): islas, respaldo del atlas y aviso al ocultar un mapa. **Antes**, la migración `20261231242000_atlas_islands_backup.sql`.
+4. [PR 204](https://github.com/alewar2783-cell/Wiki_Rol/pull/204), [PR 206](https://github.com/alewar2783-cell/Wiki_Rol/pull/206) y [PR 207](https://github.com/alewar2783-cell/Wiki_Rol/pull/207): la T6e, sin migración. El 207 espera que Alejo mire las capturas, que están en su descripción.
+
+Falta probar a mano: el mapa con dos personas conectadas (que un lugar aparezca sin recargar) y en un celular; el combate en una tablet; elegir los espacios del inventario; y la app sin internet con una ficha real con muchas imágenes. Si se borra un mapa (no si se oculta), quien lo tenga abierto no recibe aviso.
 
 **Pedido de Tamara al probar la ficha publicada, en la web desde el 2026-12-24 (PR 197):**
 
@@ -28,9 +37,9 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 - **Vista de jugador:** tapa la pantalla entera (también al recargar, por la cookie `wiki-table-view`). La vida del grupo en números; de los enemigos, solo lo que el GM mostró; sin iniciativas ni ocultos. Lo que muestra sale de `tableView`, en `player-view.ts`.
 - Los estados que cambian los dados («Velocidad −4») los cuenta la app cuando juega sola; al atacar a mano los suma el GM (el menú del estado lo dice).
 
-**Mapas, M1 (ver e importar un atlas), en la web desde el 2026-12-24 (PR 199).** Todavía no se importó ningún atlas en la base real.
+**Mapas, M1 (ver e importar un atlas), en la web desde el 2026-12-24 (PR 199).** Los 9 mapas de la campaña ya están cargados en la base real, todos ocultos.
 
-**Próxima migración:** va después de `20261231240000`, la última aplicada en la base real. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
+**Próxima migración:** va después de `20261231242000` (PR 205). La última aplicada en la base real es `20261231240000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
 
 **Cambió la pantalla (A10, 2026-12-23), para tener en cuenta al programar:**
 
@@ -42,10 +51,10 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Reparto (Alejo, 2026-12-23):** Tamara toma todo lo pesado. Alejo carga datos en la base real, aplica migraciones y publica. Para Tamara, en este orden:
 
-1. **T6e, que la app sin internet no quede vacía** (pedido de Alejo, 2026-12-24). Detalle en el [plan](PLAN-SIN-INTERNET-2.md#t6e-que-no-quede-vacía-ni-triste). Primero el arreglo de las secciones, en su propio PR.
+1. **T6e, que la app sin internet no quede vacía** (pedido de Alejo, 2026-12-24): programada, en los PR 204, 206 y 207. Detalle en el [plan](PLAN-SIN-INTERNET-2.md#t6e-que-no-quede-vacía-ni-triste).
 2. **e2e de «Importar atlas»:** el camino entero, con los archivos de verdad en Storage, y el visor en 375 px.
 3. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
-4. **En enero:** la [A8](PLAN-DM-INVITADOS.md) (Alejo ya dijo cuántos DM: 2 o 3) y la M2 de los [mapas](PLAN-MAPAS.md), que espera respuestas de Alejo.
+4. **En enero:** la [A8](PLAN-DM-INVITADOS.md) (Alejo ya dijo cuántos DM: 2 o 3) y la M3 de los [mapas](PLAN-MAPAS.md), el editor. La M2 está en los PR 203 y 205.
 5. **`pages.parent_id`** deja saber que una página visible está dentro de una carpeta oculta. Lo usan varias consultas del servidor y la IA; lleva migración.
 
 ## Para retomar del lado de Alejo
