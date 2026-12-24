@@ -167,6 +167,9 @@ export async function updateMap(
 export async function deleteMap(mapId: string): Promise<Outcome> {
   if (!id.safeParse(mapId).success) return invalid();
   const supabase = await createSupabaseServerClient();
+  // Uno del atlas se borra avisando a quien lo tenga abierto. Si no lo es, o falta la migración, sigue como siempre
+  const { data: deleted } = await supabase.rpc("delete_atlas_map", { p_map_id: mapId });
+  if (deleted) return done();
   return settle(await supabase.from("maps").delete().eq("id", mapId).select("id"));
 }
 

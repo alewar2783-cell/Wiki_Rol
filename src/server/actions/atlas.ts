@@ -5,24 +5,40 @@ import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
 import { conceal, reveal } from "@/lib/atlas/gm";
+import type { OpenAtlas, SaveResult } from "@/lib/atlas/edit-session";
 import { type AtlasPayload, atlasPayloadSchema } from "@/lib/atlas/import";
+import { type AtlasEdit, atlasEditSchema } from "@/lib/atlas/shapes";
 import { visibilityValueSchema } from "@/lib/visibility";
 import { setMapVisibility } from "@/server/actions/maps";
-import { getAtlasGmInfo } from "@/server/queries/atlas";
+import { getAtlasGmInfo, openAtlas } from "@/server/queries/atlas";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Importar un atlas (solo el GM: lo comprueba la base). Las imágenes ya subieron directo a Storage y los mapas nuevos ya
 // se crearon con `createMap`, ocultos; acá se guarda todo lo demás de una vez, o nada.
 
 const stateSchema = z.object({
-  maps: z.array(z.object({ key: z.string(), id: z.uuid(), hash: z.string() })),
+  maps: z.array(
+    z.object({
+      key: z.string(),
+      id: z.uuid(),
+      hash: z.string(),
+      // Faltan si la base todavía no tiene el editor (M3)
+      revision: z.uuid().optional(),
+      edited: z.boolean().default(false),
+    }),
+  ),
   islands: z.array(z.object({ key: z.string(), asset: z.uuid(), hash: z.string().nullable() })),
 });
 export type AtlasImportState = z.infer<typeof stateSchema>;
 
 const failure = (code?: string) => ({
   ok: false as const,
-  error: code === "42501" ? es.maps.errors.onlyGm : es.maps.atlas.importFailed,
+  error:
+    code === "42501"
+      ? es.maps.errors.onlyGm
+      : code === "55000" // se editó en la wiki después de preguntar
+        ? es.maps.atlas.importChanged
+        : es.maps.atlas.importFailed,
 });
 
 /** Qué hay importado, para no volver a subir lo que no cambió. */
@@ -188,4 +204,55 @@ export async function createAtlasPage(input: {
   // La página nueva sale en el árbol, que vive en el layout del mundo
   revalidatePath(`/w/${worldSlug}`, "layout");
   return linkAtlasMark(markId, pageId);
+}
+
+// --- Editar (M3) --------------------------------------------------------------------------------------
+// Ninguna de estas refresca la página: el editor ya tiene lo que guardó, y volver a pedir el atlas entero en cada guardado
+// sería lo más caro. Al salir del editor sí se refresca.
+
+/** Lo guardado en este momento. */
+export async function openAtlasEditor(worldId: string, mapId: string): Promise<OpenAtlas | null> {
+  if (!id.safeParse(worldId).success || !id.safeParse(mapId).success) return null;
+  return openAtlas(worldId, mapId);
+}
+
+/** Guarda lo editado, todo junto o nada. Si otro cambió alguno de esos mapas, no guarda y dice cuáles. */
+export async function saveAtlasEdit(worldId: string, edit: AtlasEdit): Promise<SaveResult> {
+  const parsed = atlasEditSchema.safeParse(edit);
+  if (!parsed.success || !id.safeParse(worldId).success) {
+    return { ok: false, error: es.maps.errors.invalid };
+  }
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("save_atlas_edit", {
+    p_world_id: worldId,
+    p_data: parsed.data,
+  });
+  // Sin código es que no hubo respuesta: el editor lo trata como un corte y vuelve a intentar
+  if (error && !error.code) throw new Error("save_atlas_edit");
+  if (error) return { ok: false, error: fail(error.code).error ?? es.maps.errors.generic };
+  const answer = z.object({ conflicts: z.array(id) }).safeParse(data);
+  return answer.success
+    ? { ok: true, conflicts: answer.data.conflicts }
+    : { ok: false, error: es.maps.errors.generic };
+}
+
+const versionsSchema = z.array(
+  z.object({ id, at: z.string(), reason: z.enum(["edit", "import", "restore"]) }),
+);
+export type AtlasVersion = z.infer<typeof versionsSchema>[number];
+
+/** Las últimas versiones de un mapa, la más nueva primero. Null si no se pudieron leer. */
+export async function getAtlasVersions(mapId: string): Promise<AtlasVersion[] | null> {
+  if (!id.safeParse(mapId).success) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("get_atlas_versions", { p_map_id: mapId });
+  return versionsSchema.safeParse(data).data ?? null;
+}
+
+/** Vuelve un mapa a una versión. Cómo está ahora queda guardado como otra versión. */
+export async function restoreAtlasVersion(versionId: string): Promise<Outcome> {
+  if (!id.safeParse(versionId).success) return invalid();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("restore_atlas_version", { p_version_id: versionId });
+  return error ? fail(error.code) : DONE;
 }

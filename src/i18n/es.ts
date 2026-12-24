@@ -3128,6 +3128,75 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       importSaving: "Guardando…",
       importBadFile: "Ese archivo no es un atlas de la herramienta de mapas.",
       importFailed: "No se pudo importar el atlas. Prueba otra vez.",
+      importChanged:
+        "El atlas se editó en la wiki mientras tanto. No se importó nada: prueba otra vez.",
+      importEdited: "Falta que decidas qué hacer con lo editado.",
+      importEditedMaps: (names: string[]) =>
+        names.length === 1
+          ? `El mapa «${names[0]}» se editó en la wiki desde la última importación.`
+          : `Estos mapas se editaron en la wiki desde la última importación: ${names.join(", ")}.`,
+      importEditedHint:
+        "Conservar trae del archivo solo los suelos y las islas de esos mapas. Reemplazar trae todo, y lo editado queda en sus versiones.",
+      importKeep: "Conservar lo editado",
+      importReplace: "Reemplazar por el archivo",
+      importCancel: "No importar",
+      // El editor (solo el GM, en escritorio)
+      edit: {
+        open: "Editar",
+        done: "Listo",
+        undo: "Deshacer",
+        redo: "Rehacer",
+        hint: "Arrastra un lugar para moverlo. Un dibujo suelto, primero elígelo. Con Mayús eliges varios o marcas un recuadro.",
+        secret:
+          "El suelo y los dibujos sueltos los ve todo el que ve el mapa. Lo secreto va como lugar o zona: eso sí se oculta.",
+        onlyDesktop: "El editor de mapas necesita una computadora con mouse.",
+        backToMap: "Volver al mapa",
+        status: {
+          saved: "Todo guardado",
+          saving: "Guardando…",
+          offline: "Sin conexión: se vuelve a intentar solo. No cierres esta pestaña.",
+          failed: "No se guardó.",
+          conflict: "Sin guardar",
+          gone: "Este mapa ya no está.",
+        },
+        retry: "Reintentar",
+        conflict: (names: string[]) =>
+          names.length === 1
+            ? `El mapa «${names[0]}» cambió en otra pestaña o en otro equipo.`
+            : `Estos mapas cambiaron en otra pestaña o en otro equipo: ${names.join(", ")}.`,
+        conflictHint:
+          "Tus últimos cambios no se guardaron. Si te quedas con lo tuyo, lo otro queda en las versiones del mapa.",
+        takeTheirs: "Traer lo último",
+        keepMine: "Quedarme con lo mío",
+        name: "Nombre",
+        pageName: "El nombre es el de su página.",
+        kinds: {
+          relieve: "Dibujo suelto",
+          calles: "Calle",
+          muros: "Muralla",
+          caminos: "Camino",
+        },
+        many: (count: number) => `${count} elegidos`,
+        bigger: "Más grande",
+        smaller: "Más chico",
+        duplicate: "Duplicar",
+        remove: "Quitar",
+        stays: "Tiene un mapa adentro: no se quita.",
+        islandStays: "Las islas se cambian en la herramienta de mapas.",
+        versions: "Versiones",
+        versionsOf: (map: string) => `Versiones de «${map}»`,
+        noVersions: "Todavía no hay versiones de este mapa.",
+        versionsFailed: "No se pudieron leer las versiones.",
+        justNow: "recién",
+        reasons: {
+          edit: "Antes de editar",
+          import: "Antes de importar",
+          restore: "Antes de volver a otra versión",
+        },
+        restore: "Volver a esta",
+        restoreAsk: (map: string) =>
+          `¿Volver «${map}» a esta versión? Cómo está ahora queda guardado como otra versión. Los nombres no cambian.`,
+      },
       // Descubrir y enlazar (solo el GM)
       gm: {
         discover: (playthrough: string) => `Descubrir para ${playthrough}`,

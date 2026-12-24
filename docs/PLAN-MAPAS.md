@@ -138,6 +138,37 @@ Queda afuera el suelo mediano (pregunta 2): se sigue bajando el grande.
 
 *Terminado cuando:* se puede hacer desde la wiki todo lo que hoy hace la herramienta, menos pintar el suelo.
 
+Va en tres partes, cada una en su PR:
+
+1. **Mover, cambiar el tamaño, duplicar, quitar, renombrar y guardar**, con deshacer, versiones y los avisos para no pisar nada.
+2. Piezas nuevas, pincel y goma.
+3. Caminos, calles, murallas y bordes de zonas.
+
+*Primera parte (2026-12-24):* migración `20261231244000_atlas_editor.sql`, que solo agrega: la tabla `atlas_versions`, dos columnas en `atlas_maps` y las funciones del editor. Vuelve a crear `import_atlas` y `atlas_import_state`. No cambia `maps` ni `map_fog`.
+
+- **Dónde está:** botón «Editar» arriba del mapa, solo para el GM y solo con mouse.
+- **Guardar:** solo, casi un segundo después de cada cambio. Cada mapa tiene una revisión que se renueva al guardar. Si otra pestaña lo cambió, no se guarda nada y se pregunta: «Traer lo último» o «Quedarme con lo mío». Si se corta internet a mitad de un guardado, primero mira qué llegó.
+- **Un lugar es uno solo:** moverlo, renombrarlo o quitarlo vale para todos los mapas donde está. El tamaño es propio de cada mapa.
+- **No se quitan** las islas ni lo que tiene un mapa adentro. Un lugar con página no se renombra acá: manda el título de su página.
+- **Versiones:** las últimas 20 por mapa. Al editar se guarda una cada 10 minutos (cómo estaba antes de empezar), y siempre antes de importar o de volver atrás.
+- **Los jugadores** no reciben revisiones, versiones ni avisos porque algo se movió o se quitó: lo ven la próxima vez que el mapa se actualiza. Un lugar nuevo nace oculto. Cambiarle el nombre a algo que ya ven avisa como siempre.
+- **Borrar un mapa** lo saca enseguida de la pantalla de quien lo veía. Avisa la función que lo borra, sin otro disparador en `maps`.
+
+**Qué pasa al volver a importar un mapa.** Si no se editó en la wiki, se actualiza como siempre. Si se editó, el importador pregunta antes de guardar nada:
+
+| Qué | «Conservar lo editado» | «Reemplazar por el archivo» |
+|---|---|---|
+| Suelo, islas y dónde encaja el mapa | Los del archivo | Los del archivo |
+| Lugares, zonas, dibujos y caminos | Los de la wiki | Los del archivo |
+| Lugar agregado en la wiki | Se queda | Sale del mapa, y está en la versión guardada |
+| Lugar quitado en la wiki | Sigue quitado | Vuelve, con su página y quién lo ve |
+| Lugar nuevo en el archivo | No entra en ese mapa | Entra oculto |
+| Nombre cambiado en la wiki | Se queda | El del archivo |
+| Quién ve cada lugar y su página | Se queda | Se queda |
+| Antes de cambiar | — | Se guarda una versión |
+
+La respuesta vale para todos los mapas editados de ese archivo. Si alguien edita mientras se importa, no se importa nada y se avisa. La aplicación de antes, con la base nueva, tampoco pisa: le da error.
+
 ### M4. Niebla (opcional)
 
 - Ver y pintar la niebla en estos mapas, sin cambiar sus tablas.
@@ -150,7 +181,7 @@ Queda afuera el suelo mediano (pregunta 2): se sigue bajando el grande.
 2. **¿Autorizás sumar una condición a `can_read_asset`** para el suelo mediano y las islas? *Recomendado: sí. Si no, se baja siempre el suelo grande y las islas secretas quedan para después.* **Alejo dijo que sí a las islas (2026-12-24).**
 3. **¿Autorizás sumar las tablas nuevas a la limpieza de audiencias y a exportar y restaurar?** Son funciones que hoy también usan `maps`. *Recomendado: sí. Va junto con la 1.* **Alejo dijo que sí (2026-12-24).**
 4. **Niebla: ¿la dejamos afuera hasta la M4, o autorizás desde ahora que el visor nuevo lea y guarde en `map_fog`?** *Recomendado: afuera. Descubrir lugares ya cubre lo secreto.*
-5. **¿El dibujo puede quedar fuera de la auditoría, con sus últimas 20 versiones aparte?** *Recomendado: sí, por espacio.*
+5. **¿El dibujo puede quedar fuera de la auditoría, con sus últimas 20 versiones aparte?** *Recomendado: sí, por espacio.* La M3 ya está hecha así: si dice que no, hay que sumar `atlas_maps` y `atlas_spots` a la auditoría.
 6. **¿Las 161 piezas (árboles, casas, torres) pueden ir en el repositorio?** Son dibujos genéricos hechos por código, sin nada de la campaña. Así no gastan la transferencia de Supabase. *Tamara dio su OK el 2026-12-23: están en `scripts/mapas/kit/piezas/`, con el resto de la herramienta. Falta el de Alejo, que es mergear ese PR.*
 7. **¿Cuándo entra?** *Recomendado: después de publicar T6, T9 y T10, y nunca antes del 2027-01-01. La migración toma el primer número libre ese día.*
 8. **¿Autorizás un disparador en `maps`** que avise en vivo cuando cambia quién ve un mapa del atlas? *Recomendado: sí. Sin eso, al ocultar un mapa entero, quien lo tiene abierto lo sigue viendo hasta que vuelve a la pestaña o navega.* **Alejo dijo que sí (2026-12-24), solo para ese aviso.**

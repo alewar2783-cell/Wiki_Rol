@@ -3,13 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 import { z } from "zod";
+import { AtlasEditor } from "@/components/atlas/atlas-editor";
 import { AtlasScreen } from "@/components/atlas/atlas-screen";
 import type { MapGmTools } from "@/components/maps/map-editor-panel";
 import { MapScreen } from "@/components/maps/map-screen";
 import { es } from "@/i18n/es";
 import { pageHref } from "@/lib/page-path";
 import type { MapData } from "@/lib/maps/types";
-import { getAtlas, getAtlasGmInfo } from "@/server/queries/atlas";
+import { getAtlas, getAtlasGmInfo, openAtlas } from "@/server/queries/atlas";
 import { getExpansions } from "@/server/queries/expansions";
 import { getFogForViewer } from "@/server/queries/map-fog";
 import {
@@ -51,6 +52,21 @@ async function MapContent({
   // Un mapa del atlas se abre con el visor que se acerca. `?vista=imagen` lleva al de siempre, donde el GM decide quién lo ve
   const viewAs = await getViewAs(world);
   const gmEditor = world.myRole === "gm" && !viewAs;
+  // `?vista=editar` es el editor. Si la base no lo abre (no es un atlas, o falta la migración), sigue con el visor
+  const opened = gmEditor && query.vista === "editar" ? await openAtlas(world.id, data.id) : null;
+  if (opened) {
+    return (
+      <MapPanel data={data} worldSlug={world.slug}>
+        <AtlasEditor
+          key={data.id}
+          opened={opened}
+          mapId={data.id}
+          worldId={world.id}
+          worldSlug={world.slug}
+        />
+      </MapPanel>
+    );
+  }
   const atlas = await getAtlas(world.id, data.id, viewAs?.id);
   const asImage = gmEditor && query.vista === "imagen";
   if (atlas && !asImage) {
@@ -67,9 +83,17 @@ async function MapContent({
         worldSlug={world.slug}
         action={
           gmEditor && (
-            <Link href={`/w/${world.slug}/mapas/${data.id}?vista=imagen`} className="btn btn-sm">
-              {es.maps.atlas.asImage}
-            </Link>
+            <>
+              <Link
+                href={`/w/${world.slug}/mapas/${data.id}?vista=editar`}
+                className="btn btn-sm hidden md:pointer-fine:inline-flex"
+              >
+                {es.maps.atlas.edit.open}
+              </Link>
+              <Link href={`/w/${world.slug}/mapas/${data.id}?vista=imagen`} className="btn btn-sm">
+                {es.maps.atlas.asImage}
+              </Link>
+            </>
           )
         }
       >

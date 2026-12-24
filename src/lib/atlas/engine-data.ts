@@ -6,6 +6,10 @@ import type { Atlas } from "./types";
 /** El motor reconoce por esta forma al mismo lugar visto en varios mapas (`comparte`, en motor.js). */
 export const engineId = (markId: string) => `n${markId.replaceAll("-", "")}`;
 
+/** El id de la marca a partir del que usa el motor. */
+export const markIdOf = (engine: string) =>
+  engine.slice(1).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+
 /** Lo que devuelve la base, en la forma que dibuja el motor de scripts/mapas. Lo que no tiene la forma esperada se saltea. */
 export function toEngineData(atlas: Atlas): EngineData {
   const kinds = new Map(atlas.maps.flatMap((map) => map.marks.map((mark) => [mark.id, mark.kind])));

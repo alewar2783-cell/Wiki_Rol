@@ -3785,6 +3785,9 @@ isOneToOne: false
 "default_effect_recipe":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"delete_atlas_map":
+{ Args: { "p_map_id": string }; Returns: boolean
+                           },
 "delete_catalog_item":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -3964,6 +3967,9 @@ isOneToOne: false
                            },
 "get_atlas":
 { Args: { "p_as_participation"?: string,"p_map_id": string,"p_world_id": string }; Returns: Json
+                           },
+"get_atlas_versions":
+{ Args: { "p_map_id": string }; Returns: Json
                            },
 "get_audit_log":
 { Args: { "p_actor"?: string,"p_before"?: number,"p_limit"?: number,"p_op"?: string,"p_page_id"?: string,"p_playthrough_id"?: string,"p_session_id"?: string,"p_via"?: string,"p_world_id": string }; Returns: {
@@ -4498,6 +4504,9 @@ isOneToOne: false
 "notion_limits":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"open_atlas_editor":
+{ Args: { "p_map_id": string,"p_world_id": string }; Returns: Json
+                           },
 "open_journal":
 { Args: { "p_folder_position"?: string,"p_participation_id": string,"p_root_position"?: string }; Returns: string
                            },
@@ -4714,6 +4723,9 @@ isOneToOne: false
 "rest_sheet":
 { Args: { "p_sheet_id": string }; Returns: Json
                            },
+"restore_atlas_version":
+{ Args: { "p_version_id": string }; Returns: undefined
+                           },
 "restore_campaign":
 { Args: { "p_campaign_id": string }; Returns: undefined
                            },
@@ -4784,6 +4796,9 @@ isOneToOne: false
                            },
 "roulette_give":
 { Args: { "p_ability": Json,"p_participation_id": string,"p_world_id": string }; Returns: undefined
+                           },
+"save_atlas_edit":
+{ Args: { "p_data": Json,"p_world_id": string }; Returns: Json
                            },
 "save_calendar":
 { Args: { "p_config": Json,"p_epoch_day": number,"p_id": string,"p_moons": Json,"p_name": string,"p_world_id": string }; Returns: string

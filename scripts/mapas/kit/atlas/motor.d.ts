@@ -28,12 +28,21 @@ export type EngineZone = {
 };
 export type EngineIsland = { id: string; nombre: string; costa: Point[][]; visto: boolean };
 export type EngineRoad = { de: string; a: string; por: Point[]; visto: boolean };
+export type EnginePiece = { pieza: string; x: number; y: number; ancho: number; v?: number };
+export type EngineStreet = { ancho: number; puntos: Point[] };
+export type EngineWall = {
+  puntos: Point[];
+  alto?: number;
+  torre?: number;
+  cerrado?: boolean;
+  estilo?: string;
+};
 export type EngineRecipe = {
   nombre: string;
   relleno?: number;
-  relieve: { pieza: string; x: number; y: number; ancho: number; v?: number }[];
-  calles: { ancho: number; puntos: Point[] }[];
-  muros: { puntos: Point[]; alto?: number; torre?: number; cerrado?: boolean; estilo?: string }[];
+  relieve: EnginePiece[];
+  calles: EngineStreet[];
+  muros: EngineWall[];
   lugares: EnginePlace[];
   zonas: EngineZone[];
   caminos: EngineRoad[];
@@ -54,11 +63,15 @@ export type EngineData = {
   >;
   piezas: Record<string, { archivos: { f: string; w: number; h: number }[] }>;
 };
-export type EngineHit = {
-  m: string;
-  k: string;
-  o: EnginePlace | EngineZone | EngineIsland | EngineRoad;
-};
+type InMap<K extends string, O> = { m: string; k: K; o: O };
+export type EngineHit =
+  | InMap<"lugares", EnginePlace>
+  | InMap<"zonas", EngineZone>
+  | InMap<"islas", EngineIsland>
+  | InMap<"caminos", EngineRoad>
+  | InMap<"relieve", EnginePiece>
+  | InMap<"calles", EngineStreet>
+  | InMap<"muros", EngineWall>;
 
 export class Motor {
   constructor(datos: EngineData, ruta?: string);
@@ -69,6 +82,10 @@ export class Motor {
   A: Record<string, { x: number; y: number; s: number }>;
   arbol: Record<string, EngineNode>;
   hijos: Record<string, string[]>;
+  /** Lo que se dibujó la última vez, con su lugar en la pantalla. */
+  vistos: (EngineHit & { sx?: number; sy?: number })[];
+  /** Cambia cuando cambian las zonas: con eso se rehacen las máscaras y los dueños. */
+  vers: number;
   alCargar: () => void;
   falla?: () => void;
   urlPieza(archivo: string): string;
@@ -88,6 +105,6 @@ export class Motor {
     ancho: number,
     alto: number,
     cam: Camera,
-    opciones?: { jugador?: boolean; dpr?: number },
+    opciones?: { jugador?: boolean; dpr?: number; sel?: { o: EngineHit["o"] }[] | null },
   ): boolean;
 }
