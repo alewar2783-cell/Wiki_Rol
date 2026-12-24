@@ -21,7 +21,7 @@ export type CopyBlock = {
     | "note"
     | "image";
   text?: string;
-  /** La imagen que hay que bajar aparte (solo en la ficha y el diario). */
+  /** La imagen, que se baja aparte si se eligió guardar con imágenes. */
   asset?: string;
   /** El número de un elemento de lista numerada. */
   n?: number;
@@ -45,23 +45,19 @@ export type CopyFact = {
   secret?: true;
 };
 
+/** Una imagen de la ficha de datos de una página: se baja aparte, como las de los bloques. */
+export type CopyPicture = { asset: string; text: string; unknown?: true; secret?: true };
+
 export type CopyContent = {
   worldName: string;
   worldSlug: string;
   title: string;
   unknown?: true;
   secret?: true;
+  pictures?: CopyPicture[];
   facts: CopyFact[];
   blocks: CopyBlock[];
 };
 
 /** Lo que responde la ruta de la copia. `account` dice de quién es: el dispositivo no la guarda si no coincide. */
 export type ReadingCopy = CopyContent & { account: string; id: string; version: string };
-
-/** Las imágenes que nombran unos bloques. */
-export function copyImages(blocks: readonly CopyBlock[]): string[] {
-  return blocks.flatMap((block) => [
-    ...(block.asset ? [block.asset] : []),
-    ...copyImages(block.children ?? []),
-  ]);
-}

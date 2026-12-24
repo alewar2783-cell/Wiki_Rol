@@ -1,4 +1,4 @@
-import { MAX_IMAGE_SIDE } from "./policy";
+import { MAX_IMAGE_SIDE } from "./copy-images";
 
 /** Una imagen achicada para guardarla: el lado más largo, de 1 000 píxeles como mucho. Null si no se pudo leer. */
 export async function shrinkImage(blob: Blob): Promise<Blob | null> {

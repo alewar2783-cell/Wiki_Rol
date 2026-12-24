@@ -38,7 +38,7 @@ async function openSaved(page: Page) {
 async function saveSheet(page: Page) {
   await signIn(page, "ana@wiki.local");
   await page.goto("/sin-internet");
-  const toggle = page.getByRole("switch", { name: "Mi ficha" });
+  const toggle = page.getByRole("switch", { name: "Mi ficha", exact: true });
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await expect(toggle).toBeEnabled({ timeout: 60_000 });

@@ -163,7 +163,7 @@ function Block({ block }: { block: CopyBlock }) {
     case "note":
       return <Note>{block.text}</Note>;
     case "image":
-      return null;
+      return <Note>{`${t.image}${block.text ? `: ${block.text}` : ""}`}</Note>;
     default:
       return <p>{text}</p>;
   }

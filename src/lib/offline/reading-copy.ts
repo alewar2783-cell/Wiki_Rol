@@ -21,10 +21,10 @@ import { isPlainDoc, type LineType } from "./journal-text";
 import type { CopyBlock, CopyContent } from "./reading-copy-shape";
 
 // La copia de lectura de una página (T4, NFR-04c): el título y el texto que esa persona ve, como DATOS y nunca como HTML.
-// Función pura: recibe lo que la base ya filtró y pasa SOLO lo que la página dibuja. Nada de ids de otras páginas, archivos,
+// Función pura: recibe lo que la base ya filtró y pasa SOLO lo que la página dibuja. Nada de ids de otras páginas,
 // mapas ni mazmorras: lo que no está escrito acá abajo no viaja. La dibuja la app sin conexión (src/sin-conexion), todo como
-// texto. La ficha y el diario propios (T6a) sí llevan el id de sus imágenes, porque se guardan achicadas; y el diario, el de
-// los párrafos propios que se pueden cambiar sin conexión (T6b).
+// texto. Van los ids de las imágenes que esa persona ve, porque se pueden guardar achicadas (T6e); y en el diario propio, el
+// de los párrafos que se pueden cambiar sin conexión (T6b).
 
 /** Lo que hace falta de un bloque (BlockNode, ya filtrado por get_page_blocks). */
 export type CopySourceBlock = {
@@ -47,6 +47,14 @@ export type CopySourceProperty = {
   calendarError?: boolean;
   section: string | null;
   value: Record<string, unknown> | null;
+  knownByActive: boolean;
+  visibility?: string | null;
+};
+
+export type CopySourcePicture = {
+  assetId: string | null;
+  label: string;
+  caption: string | null;
   knownByActive: boolean;
   visibility?: string | null;
 };
@@ -116,13 +124,13 @@ export function buildCopyContent(input: {
   knownByActive: boolean;
   blocks: CopySourceBlock[];
   properties: CopySourceProperty[];
+  /** Las imágenes de la ficha de datos. */
+  pictures?: readonly CopySourcePicture[];
   /** Es la copia del GM: se marca lo que no ven todos. `visibility`: la de la página. */
   gm?: boolean;
   visibility?: string | null;
   /** Variables que existen pero esa persona no ve (get_page_locked_variables). */
   locked: readonly string[];
-  /** Con las imágenes: solo la ficha y el diario propios. En la wiki queda un aviso. */
-  withImages?: boolean;
   /** Mi diario: los textos que se pueden cambiar sin conexión llevan su id y su versión (T6b). */
   editable?: boolean;
   /** Las variables ya resueltas, si no son las de la página (las notas de una ficha usan las de la ficha). */
@@ -211,10 +219,8 @@ export function buildCopyContent(input: {
         };
       }
       case "image":
-        if (input.withImages && str(content.asset_id))
-          return { kind: "image", asset: str(content.asset_id), text: str(content.caption) };
         return str(content.asset_id)
-          ? { kind: "note", text: labelled(t.image, str(content.caption) || t.onlyOnline) }
+          ? { kind: "image", asset: str(content.asset_id), text: str(content.caption) }
           : null;
       case "audio":
         return str(content.asset_id)
@@ -247,12 +253,27 @@ export function buildCopyContent(input: {
     });
   };
 
+  const marks = (one: { knownByActive: boolean; visibility?: string | null }) => ({
+    ...(one.knownByActive ? {} : { unknown: true as const }),
+    ...secret(one.visibility),
+  });
+  const pictures = [
+    ...(input.pictures ?? []).flatMap((one) =>
+      one.assetId ? [{ asset: one.assetId, text: one.caption || one.label, ...marks(one) }] : [],
+    ),
+    ...input.properties.flatMap((one) => {
+      const asset = one.type === "image" ? str(one.value?.asset_id) : "";
+      return asset ? [{ asset, text: one.label, ...marks(one) }] : [];
+    }),
+  ];
+
   return {
     worldName: input.worldName,
     worldSlug: input.worldSlug,
     title: input.title,
     ...(input.knownByActive ? {} : { unknown: true as const }),
     ...secret(input.visibility),
+    ...(pictures.length > 0 ? { pictures } : {}),
     facts: input.properties.flatMap((property) => {
       const value = valueText(
         property.type,

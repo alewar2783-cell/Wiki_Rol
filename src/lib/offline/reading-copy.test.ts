@@ -70,11 +70,10 @@ describe("buildCopyContent", () => {
     ]);
   });
 
-  it("no lleva ids de archivos, mapas, mazmorras ni páginas, ni la firma de un «???»", () => {
+  it("no lleva ids de audios, mapas, mazmorras ni páginas, ni la firma de un «???»", () => {
     const copy = JSON.stringify(
       build(
         [
-          block("image", { asset_id: "XX-archivo", caption: "El puerto" }),
           block("audio", { asset_id: "XX-audio" }),
           block("map_embed", { map_id: "XX-mapa" }),
           block("dungeon_embed", { dungeon_id: "XX-mazmorra" }),
@@ -83,7 +82,6 @@ describe("buildCopyContent", () => {
           block("tipo_nuevo", { dato: "XX-desconocido" }),
         ],
         [
-          property({ type: "image", value: { asset_id: "XX-retrato" } }),
           property({
             type: "relation",
             label: "Aliados",
@@ -93,8 +91,31 @@ describe("buildCopyContent", () => {
       ),
     );
     expect(copy).not.toContain("XX-");
-    expect(copy).toContain("Imagen: El puerto");
     expect(copy).toContain("Aldric, ???");
+  });
+
+  it("lleva las imágenes que se ven, con su pie, y nada de la que no (llega sin archivo)", () => {
+    const picture = { assetId: "a", label: "Retrato", caption: null, knownByActive: true };
+    const copy = buildCopyContent({
+      worldName: "",
+      worldSlug: "",
+      title: "",
+      knownByActive: true,
+      locked: [],
+      blocks: [block("image", { asset_id: "b", caption: "El puerto" }), block("image", {})],
+      properties: [
+        property({ type: "image", label: "Escudo", value: { asset_id: "c" } }),
+        property({ type: "image", label: "Oculta", value: null }),
+      ],
+      pictures: [picture, { ...picture, assetId: null, label: "Oculta" }],
+    });
+    expect(copy.blocks).toEqual([{ kind: "image", asset: "b", text: "El puerto" }]);
+    expect(copy.pictures).toEqual([
+      { asset: "a", text: "Retrato" },
+      { asset: "c", text: "Escudo" },
+    ]);
+    expect(JSON.stringify(copy)).not.toContain("Oculta");
+    expect(build([], [])).not.toHaveProperty("pictures");
   });
 
   it("un valor vacío y uno oculto (los dos llegan sin valor) no se distinguen: no aparecen", () => {

@@ -88,7 +88,7 @@ Pedido de Alejo el 2026-12-24, después de probarla en su celular. Todo lo anter
    - Las páginas sueltas de arriba van juntas en un renglón, y hay un «Toda la wiki» con su tamaño.
    - No cambiar `wikiSections` para el resto de la app sin mirar quién más la usa.
    - Sale del árbol que la persona ya ve. Una página visible dentro de algo oculto no puede nombrar ni insinuar lo que tiene arriba.
-2. **Elegir si se baja con imágenes.** Una llave «Con imágenes» para la ficha y otra para la wiki, con el tamaño a la vista antes de bajar. Hoy la ficha las trae siempre y la wiki nunca. El tope sigue en 30 MB, sumando las dos.
+2. **Elegir si se baja con imágenes.** *Programada (2026-12-24), en su PR, sin migración:* la ficha arranca con imágenes, como hasta ahora, y la wiki sin; las del diario van siempre con él; si no entran todas, primero las de la ficha, después el diario y la wiki. Una llave «Con imágenes» para la ficha y otra para la wiki, con el tamaño a la vista antes de bajar. Antes la ficha las traía siempre y la wiki nunca. El tope sigue en 30 MB, sumando las dos.
 3. **Que se vea como la app.** Hoy es un texto debajo de otro, con botones.
    - La ficha: portada, retrato, datos, barras de recursos, módulos en tarjetas, habilidades e inventario con su imagen, y los colores y las letras del tema del mundo.
    - El inicio: tarjetas con imagen para las fichas, el diario y las secciones guardadas, en lugar de una lista. Si no hay nada guardado, explica cómo guardar.

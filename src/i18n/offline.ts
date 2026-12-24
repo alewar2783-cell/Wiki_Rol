@@ -18,9 +18,23 @@ export const offlineText = {
   gmWarning:
     "Lo que guardas como GM incluye los secretos y queda sin cifrar. Actívalo solo en un dispositivo tuyo y con clave.",
   journal: "Mi diario",
-  journalHint: "Todos los capítulos de tus diarios. Sin conexión puedes leerlos y escribir.",
+  journalHint:
+    "Todos los capítulos de tus diarios, con sus imágenes. Sin conexión puedes leerlos y escribir.",
   wiki: "Wiki",
-  wikiHint: "Elige qué secciones guardar. Van sin imágenes.",
+  wikiHint: "Elige qué guardar, y si va con sus imágenes.",
+  images: "Con imágenes",
+  /** Para distinguir las dos llaves con un lector de pantalla. */
+  imagesOf: (what: string) => `Con imágenes: ${what}`,
+  noImages: "No hay imágenes para guardar.",
+  /** El tamaño exacto se sabe recién al achicarlas en el dispositivo. */
+  imagesCount: (count: number, size: string) =>
+    count === 1 ? `1 imagen, unos ${size}` : `${count} imágenes, unos ${size}`,
+  imagesAll: (what: string) => `${what} si guardas toda la wiki`,
+  imagesSize: (size: string) => `unos ${size} de imágenes`,
+  imagesOver: (max: string) =>
+    `No entran todas: hay lugar para ${max} entre la ficha, el diario y la wiki. Las de la wiki van al final.`,
+  imagesLeft: "Algunas imágenes no entraron: se llegó al tope de lo que se puede guardar.",
+  downloadingImages: (done: number, total: number) => `Guardando imágenes: ${done} de ${total}…`,
   noSections: "Todavía no hay páginas para guardar.",
   whole: "Toda la wiki",
   /** Las de arriba que no tienen otras adentro. */
@@ -121,7 +135,6 @@ export const offlineText = {
   },
   copy: {
     onlyOnline: "solo con internet",
-    image: "Imagen",
     audio: "Audio",
     embed: "Esta parte solo se ve con internet.",
     noResult: "sin resultado",
