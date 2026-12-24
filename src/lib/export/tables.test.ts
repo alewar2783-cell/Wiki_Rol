@@ -106,10 +106,6 @@ describe("tablas de exportación", () => {
         "journal_sends",
         "sheet_sends",
         "world_restores",
-        "atlas_marks",
-        "atlas_maps",
-        "atlas_spots",
-        "atlas_roads",
         "atlas_events",
       ].sort(),
     );

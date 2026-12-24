@@ -1,7 +1,7 @@
 -- Tests pgTAP de T9a: restaurar un mundo desde su ZIP. Hace en SQL lo que hará el navegador: exporta el mundo de ejemplo
 -- (seed), cambia los identificadores, lo carga por tandas y lo compara.
 begin;
-select plan(55);
+select plan(58);
 
 create function pg_temp.act_as(p_user uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -80,6 +80,30 @@ select id, '["Comprar flechas"]' from public.character_sheets
 where world_id = 'e1d00000-0000-4000-8000-000000000001' order by id limit 1
 on conflict (sheet_id) do update set reminders = excluded.reminders;
 
+-- Un atlas chico: un lugar descubierto y enlazado, otro oculto, una isla, un camino y un mapa adentro de otro
+insert into public.maps (id, world_id, name, base_asset_id, width, height, visibility)
+select ('c1000000-0000-4000-8000-00000000e10' || n)::uuid, world_id, 'Atlas ' || n, base_asset_id, width, height, 'all'
+from (select * from public.maps where world_id = 'e1d00000-0000-4000-8000-000000000001' order by id limit 1) m, generate_series(1, 2) n;
+insert into public.atlas_marks (id, world_id, key, kind, name, page_id, visibility, visible_to)
+select ('c1000000-0000-4000-8000-00000000e20' || n)::uuid, 'e1d00000-0000-4000-8000-000000000001', 'k' || n,
+       case n when 3 then 'island' else 'place' end, 'Marca ' || n,
+       case n when 1 then 'c1000000-0000-4000-8000-0000000000a1'::uuid end,
+       (case n when 1 then 'custom' else 'gm' end)::public.visibility_level,
+       case n when 1 then array(select id from public.playthroughs where world_id = 'e1d00000-0000-4000-8000-000000000001' order by id limit 1)
+              else '{}' end
+from generate_series(1, 3) n;
+insert into public.atlas_maps (map_id, world_id, key, parent_id, mark_id, center_x, center_y, scale, ground_hash, drawing) values
+  ('c1000000-0000-4000-8000-00000000e101', 'e1d00000-0000-4000-8000-000000000001', 'mundo', null, null, null, null, null, 'h1', '{}'),
+  ('c1000000-0000-4000-8000-00000000e102', 'e1d00000-0000-4000-8000-000000000001', 'ciudad',
+   'c1000000-0000-4000-8000-00000000e101', 'c1000000-0000-4000-8000-00000000e201', 10, 20.5, 4, 'h2', '{"relieve": []}');
+insert into public.atlas_spots (map_id, mark_id, world_id, data, asset_id)
+select 'c1000000-0000-4000-8000-00000000e101', k.id, k.world_id, '{"x": 1}',
+       case when k.kind = 'island' then (select base_asset_id from public.maps where id = 'c1000000-0000-4000-8000-00000000e101') end
+from public.atlas_marks k where k.world_id = 'e1d00000-0000-4000-8000-000000000001';
+insert into public.atlas_roads (world_id, map_id, from_mark, to_mark) values
+  ('e1d00000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-00000000e101',
+   'c1000000-0000-4000-8000-00000000e201', 'c1000000-0000-4000-8000-00000000e202');
+
 -- ── Exportar como lo hace la app (sin lo que está en la papelera) ────────────────────────────────────────────────────
 create temp table zip (tbl text primary key, data jsonb);
 grant all on zip to authenticated;
@@ -92,6 +116,8 @@ select is((select data -> 0 ->> 'alias' from zip where tbl = 'mention_aliases'),
 select is((select count(*)::int from zip, jsonb_array_elements(data) e where tbl = 'sheet_prefs' and e -> 'reminders' ? 'Comprar flechas'), 1,
           'el ZIP trae los recordatorios de la ficha');
 select is(public.export_world_count('e1d00000-0000-4000-8000-000000000001', 'mention_aliases'), 1::bigint, 'y los cuenta');
+select is((select string_agg(tbl || ' ' || jsonb_array_length(data), ', ' order by tbl) from zip where tbl like 'atlas%'),
+          'atlas_maps 2, atlas_marks 3, atlas_roads 1, atlas_spots 3', 'el ZIP trae el atlas entero');
 
 -- ── Quién puede empezar ──────────────────────────────────────────────────────────────────────────────────────────────
 create temp table mine (world_id uuid, slug text);
@@ -204,6 +230,11 @@ select is((
 select pg_temp.as_root();
 select is((select count(*)::int from public.pages p join mine m on m.world_id = p.world_id
            where p.visibility = 'gm' and p.eff_visibility <> 'gm'), 0, 'quién ve cada página se calcula, no se cree');
+select is((select k.visibility::text || ' ' || cardinality(k.visible_to) || ' ' || p.title
+           from public.atlas_marks k join mine m on m.world_id = k.world_id join public.pages p on p.id = k.page_id and p.world_id = k.world_id),
+          'custom 1 Con alias', 'un lugar vuelve descubierto para su partida y con su página');
+select is((select string_agg(k.name || ' ' || k.eff_visibility::text, ', ' order by k.key) from public.atlas_marks k join mine m on m.world_id = k.world_id
+           where k.key <> 'k1'), 'Marca 2 gm, Marca 3 gm', 'y lo oculto vuelve oculto');
 select is((select count(*)::int from public.world_members w join mine m on m.world_id = w.world_id), 1, 'nace solo con el GM');
 select is((select count(*)::int from public.characters c join mine m on m.world_id = c.world_id where c.player_user_id is not null), 0,
           'los personajes vuelven sin jugador');

@@ -3622,9 +3622,6 @@ isOneToOne: false
 "assign_mini_sheet":
 { Args: { "p_owner_participation_id": string,"p_sheet_id": string }; Returns: undefined
                            },
-"announce_atlas_map":
-{ Args: { "p_map_id": string }; Returns: undefined
-                           },
 "atlas_gm_info":
 { Args: { "p_playthrough_id"?: string,"p_world_id": string }; Returns: Json
                            },

@@ -3141,7 +3141,6 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
         mapStillShown: "Su mapa de adentro sí se ve, desde la lista de Mapas.",
         rootHidden: (playthrough: string) => `${playthrough} todavía no ve este mapa.`,
         rootShow: "Mostrar el mapa",
-        island: "Las islas todavía las ve solo el GM.",
         page: "Su página",
         createPage: (name: string) => `Crear la página «${name}»`,
         unlink: "Soltar la página",
