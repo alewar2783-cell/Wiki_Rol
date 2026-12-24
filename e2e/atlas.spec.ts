@@ -38,12 +38,27 @@ const result = (page: Page, name: string) =>
   page.getByRole("listitem").getByRole("button", { name, exact: true });
 const trail = (page: Page) => page.getByRole("navigation", { name: "Dónde estás" });
 
+/** Borra los mapas del ejemplo que haya, de adentro hacia afuera. */
+async function removeAtlas(gm: Page) {
+  for (const name of NAMES.toReversed()) {
+    await gm.goto("/w/eldoria/mapas");
+    await expect(gm.getByRole("button", { name: "Importar atlas" })).toBeVisible();
+    const link = gm.getByRole("link", { name }).first();
+    if (!(await link.count())) continue;
+    await link.click();
+    await gm.waitForURL(/\/mapas\/[0-9a-f-]{36}$/);
+    await gm.goto(`${new URL(gm.url()).pathname}?vista=imagen`);
+    await removeMap(gm, name);
+  }
+}
+
 test("el GM importa un atlas y descubre un reino; Ana lo ve aparecer sin recargar", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(180_000);
   const gm = await person(browser, "gm@wiki.local");
   await playLosLobos(gm);
+  await removeAtlas(gm); // por si una corrida anterior quedó a medias
 
   // ── Importar ──
   await gm.goto("/w/eldoria/mapas");
@@ -71,7 +86,9 @@ test("el GM importa un atlas y descubre un reino; Ana lo ve aparecer sin recarga
   await gm.getByRole("button", { name: "Mostrar el mapa" }).click();
   await expect(gm.getByText("Los Lobos todavía no ve este mapa.")).toHaveCount(0);
   const ground = ana.waitForResponse(
-    (response) => response.url().includes("/world-assets/") && response.ok(),
+    // (desde Storage, o la que entrega el service worker con la dirección de la wiki)
+    (response) => /\/w\/eldoria\/mapa\/|\/world-assets\//.test(response.url()) && response.ok(),
+    { timeout: 30_000 },
   );
   await ana.goto(url);
   await expect(drawing(ana)).toBeVisible();
@@ -120,12 +137,5 @@ test("el GM importa un atlas y descubre un reino; Ana lo ve aparecer sin recarga
   });
   await ana.context().close();
 
-  // ── Limpiar: se borran de adentro hacia afuera ──
-  for (const name of NAMES.toReversed()) {
-    await gm.goto("/w/eldoria/mapas");
-    await gm.getByRole("link", { name }).first().click();
-    await gm.waitForURL(/\/mapas\/[0-9a-f-]{36}$/);
-    await gm.goto(`${new URL(gm.url()).pathname}?vista=imagen`);
-    await removeMap(gm, name);
-  }
+  await removeAtlas(gm);
 });

@@ -117,6 +117,8 @@ test("Eldoria se restaura igual, con sus archivos, y nadie la ve hasta que termi
   const [image, fake] = assets.filter((one) => String(one.storage_path).endsWith(".webp"));
   const audio = assets.find((one) => String(one.storage_path).endsWith(".mp3"));
   if (!image || !fake || !audio) throw new Error("El seed cambió: faltan archivos");
+  // Las imágenes que subieron otras pruebas tienen miniatura, pero su archivo no va en este ZIP
+  for (const one of assets) one.thumb_path = null;
   image.thumb_path = String(image.storage_path).replace(/\.webp$/, "_thumb.webp");
   const zip: Files = {
     ...before,
