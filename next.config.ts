@@ -31,6 +31,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
+        // Las piezas con que se dibuja un atlas (scripts/mapas): casi nunca cambian
+        source: "/piezas-mapa/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800" }],
+      },
+      {
         // El navegador siempre revisa si hay un service worker nuevo, o una app sin conexión nueva
         source: "/:file(sw.js|sin-conexion/version.js)",
         headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],

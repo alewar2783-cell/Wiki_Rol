@@ -1,6 +1,6 @@
 # Mapas que se acercan, dentro de la wiki: plan
 
-**Estado:** propuesta del 2026-12-23, solo documentos. **No hay nada programado.** Tamara probó la idea con una herramienta de escritorio, que desde el 2026-12-23 está en [scripts/mapas](../scripts/mapas/README.md), y quiere que termine dentro de la wiki. Contó que Alejo le delegó el sistema de mapas. Como `maps` y `map_fog` no se tocan sin su permiso expreso, falta que Alejo conteste [las preguntas del final](#preguntas-para-alejo).
+**Estado:** plan del 2026-12-23. **La M1 (ver e importar) está programada desde el 2026-12-24, sin publicar**; lo demás, no. Tamara probó la idea con una herramienta de escritorio, que desde el 2026-12-23 está en [scripts/mapas](../scripts/mapas/README.md), y quiere que termine dentro de la wiki. Contó que Alejo le delegó el sistema de mapas. La M1 no cambia `maps`, `map_fog` ni ninguna función que ya exista. Las [preguntas del final](#preguntas-para-alejo) que dependen de eso son para la M2 en adelante.
 
 **Qué se logra:** un solo mapa del mundo que se explora como Google Maps. Al acercarse aparece el detalle de cada región, después la ciudad y después un edificio. Cada lugar abre su página de la wiki, y cada jugador ve solo lo que su partida descubrió.
 
@@ -64,7 +64,7 @@ Medido el 2026-12-23 con un juego de 9 mapas: 204 lugares (contando los que se r
 
 ## Qué se toca en la base
 
-**Tablas nuevas**, que apuntan a `maps` y se borran con él:
+**Tablas nuevas**, que apuntan a `maps` y se borran con él. Esta era la idea; la M1 quedó con cuatro: lugares, zonas e islas van juntos en `atlas_marks`, y su posición en cada mapa, en `atlas_spots`. `atlas_versions` llega con la M3.
 
 | Tabla | Qué guarda |
 |---|---|
@@ -101,6 +101,14 @@ Cada una es un PR y se publica sola.
 - Todo entra oculto, aunque el archivo diga otra cosa.
 
 *Terminado cuando:* pgTAP prueba que una jugadora no recibe un lugar oculto, un camino con una punta oculta ni un mapa de adentro sin descubrir, y un e2e con un mapa inventado se acerca del mundo a una ciudad en 375 px.
+
+*Cómo quedó (2026-12-24):* migración `20261231240000_atlas.sql`. Para no tocar funciones que ya existen, la M1 deja tres cosas para la M2:
+
+- **El suelo mediano.** Se baja siempre el grande: la primera visita pesa 2,4 MB en vez de 2,1.
+- **Las islas** las ve solo el GM, porque su imagen necesita la condición nueva en `can_read_asset`.
+- **Exportar y restaurar.** Sale la imagen de cada mapa, no lo del atlas: la copia completa es el archivo de la herramienta.
+
+La limpieza de audiencias usa disparadores propios, así que `prune_deleted_audience` no cambia. El e2e queda pendiente: el visor se probó a mano con el mundo de ejemplo.
 
 ### M2. Enlazar y descubrir
 

@@ -1,0 +1,319 @@
+{
+  "monte": {
+    "archivos": [
+      { "f": "monte-1.webp", "w": 300, "h": 232 },
+      { "f": "monte-2.webp", "w": 300, "h": 234 },
+      { "f": "monte-3.webp", "w": 300, "h": 237 },
+      { "f": "monte-4.webp", "w": 300, "h": 256 },
+      { "f": "monte-5.webp", "w": 300, "h": 253 }
+    ]
+  },
+  "monte_nevado": {
+    "archivos": [
+      { "f": "monte_nevado-1.webp", "w": 300, "h": 246 },
+      { "f": "monte_nevado-2.webp", "w": 300, "h": 243 },
+      { "f": "monte_nevado-3.webp", "w": 300, "h": 228 },
+      { "f": "monte_nevado-4.webp", "w": 300, "h": 233 },
+      { "f": "monte_nevado-5.webp", "w": 300, "h": 246 }
+    ]
+  },
+  "monte_arido": {
+    "archivos": [
+      { "f": "monte_arido-1.webp", "w": 300, "h": 211 },
+      { "f": "monte_arido-2.webp", "w": 300, "h": 214 },
+      { "f": "monte_arido-3.webp", "w": 300, "h": 209 }
+    ]
+  },
+  "volcan": { "archivos": [{ "f": "volcan-1.webp", "w": 300, "h": 235 }] },
+  "colina": {
+    "archivos": [
+      { "f": "colina-1.webp", "w": 300, "h": 115 },
+      { "f": "colina-2.webp", "w": 300, "h": 110 },
+      { "f": "colina-3.webp", "w": 300, "h": 114 }
+    ]
+  },
+  "duna": {
+    "archivos": [
+      { "f": "duna-1.webp", "w": 300, "h": 91 },
+      { "f": "duna-2.webp", "w": 300, "h": 93 },
+      { "f": "duna-3.webp", "w": 300, "h": 96 }
+    ]
+  },
+  "pino": {
+    "archivos": [
+      { "f": "pino-1.webp", "w": 110, "h": 194 },
+      { "f": "pino-2.webp", "w": 110, "h": 194 },
+      { "f": "pino-3.webp", "w": 110, "h": 194 },
+      { "f": "pino-4.webp", "w": 110, "h": 194 }
+    ]
+  },
+  "pino_nevado": {
+    "archivos": [
+      { "f": "pino_nevado-1.webp", "w": 110, "h": 194 },
+      { "f": "pino_nevado-2.webp", "w": 110, "h": 194 },
+      { "f": "pino_nevado-3.webp", "w": 110, "h": 194 },
+      { "f": "pino_nevado-4.webp", "w": 110, "h": 194 }
+    ]
+  },
+  "roble": {
+    "archivos": [
+      { "f": "roble-1.webp", "w": 110, "h": 128 },
+      { "f": "roble-2.webp", "w": 110, "h": 135 },
+      { "f": "roble-3.webp", "w": 110, "h": 134 },
+      { "f": "roble-4.webp", "w": 110, "h": 127 }
+    ]
+  },
+  "arbol_seco": {
+    "archivos": [
+      { "f": "arbol_seco-1.webp", "w": 110, "h": 121 },
+      { "f": "arbol_seco-2.webp", "w": 110, "h": 133 },
+      { "f": "arbol_seco-3.webp", "w": 110, "h": 129 },
+      { "f": "arbol_seco-4.webp", "w": 110, "h": 128 }
+    ]
+  },
+  "bosque_pinos": {
+    "archivos": [
+      { "f": "bosque_pinos-1.webp", "w": 340, "h": 213 },
+      { "f": "bosque_pinos-2.webp", "w": 340, "h": 237 }
+    ]
+  },
+  "bosque_nevado": {
+    "archivos": [
+      { "f": "bosque_nevado-1.webp", "w": 340, "h": 333 },
+      { "f": "bosque_nevado-2.webp", "w": 340, "h": 324 }
+    ]
+  },
+  "bosque_seco": {
+    "archivos": [
+      { "f": "bosque_seco-1.webp", "w": 340, "h": 166 },
+      { "f": "bosque_seco-2.webp", "w": 340, "h": 143 }
+    ]
+  },
+  "bosque_robles": {
+    "archivos": [
+      { "f": "bosque_robles-1.webp", "w": 340, "h": 213 },
+      { "f": "bosque_robles-2.webp", "w": 340, "h": 200 }
+    ]
+  },
+  "aldea": {
+    "archivos": [
+      { "f": "aldea-1.webp", "w": 200, "h": 146 },
+      { "f": "aldea-2.webp", "w": 200, "h": 157 },
+      { "f": "aldea-3.webp", "w": 200, "h": 156 }
+    ]
+  },
+  "pueblo": {
+    "archivos": [
+      { "f": "pueblo-1.webp", "w": 260, "h": 201 },
+      { "f": "pueblo-2.webp", "w": 260, "h": 201 }
+    ]
+  },
+  "castillo": { "archivos": [{ "f": "castillo-1.webp", "w": 420, "h": 378 }] },
+  "fortaleza": { "archivos": [{ "f": "fortaleza-1.webp", "w": 420, "h": 310 }] },
+  "ciudad_hielo": { "archivos": [{ "f": "ciudad_hielo-1.webp", "w": 360, "h": 393 }] },
+  "ciudad_pantano": { "archivos": [{ "f": "ciudad_pantano-1.webp", "w": 380, "h": 229 }] },
+  "ciudad_desierto": { "archivos": [{ "f": "ciudad_desierto-1.webp", "w": 380, "h": 252 }] },
+  "torre": { "archivos": [{ "f": "torre-1.webp", "w": 110, "h": 313 }] },
+  "templo": { "archivos": [{ "f": "templo-1.webp", "w": 240, "h": 184 }] },
+  "ruinas": { "archivos": [{ "f": "ruinas-1.webp", "w": 240, "h": 138 }] },
+  "campamento": { "archivos": [{ "f": "campamento-1.webp", "w": 230, "h": 144 }] },
+  "faro": { "archivos": [{ "f": "faro-1.webp", "w": 190, "h": 242 }] },
+  "cartel": { "archivos": [{ "f": "cartel-1.webp", "w": 110, "h": 109 }] },
+  "campos": {
+    "archivos": [
+      { "f": "campos-1.webp", "w": 420, "h": 240 },
+      { "f": "campos-2.webp", "w": 420, "h": 223 },
+      { "f": "campos-3.webp", "w": 420, "h": 237 },
+      { "f": "campos-4.webp", "w": 420, "h": 218 },
+      { "f": "campos-5.webp", "w": 420, "h": 249 }
+    ]
+  },
+  "huerta": {
+    "archivos": [
+      { "f": "huerta-1.webp", "w": 280, "h": 162 },
+      { "f": "huerta-2.webp", "w": 280, "h": 160 }
+    ]
+  },
+  "molino": {
+    "archivos": [
+      { "f": "molino-1.webp", "w": 170, "h": 202 },
+      { "f": "molino-2.webp", "w": 170, "h": 198 }
+    ]
+  },
+  "granja": { "archivos": [{ "f": "granja-1.webp", "w": 220, "h": 140 }] },
+  "puente": { "archivos": [{ "f": "puente-1.webp", "w": 220, "h": 110 }] },
+  "puerta": { "archivos": [{ "f": "puerta-1.webp", "w": 460, "h": 452 }] },
+  "mercado": { "archivos": [{ "f": "mercado-1.webp", "w": 260, "h": 171 }] },
+  "fuente": { "archivos": [{ "f": "fuente-1.webp", "w": 130, "h": 110 }] },
+  "taberna": { "archivos": [{ "f": "taberna-1.webp", "w": 190, "h": 128 }] },
+  "herreria": { "archivos": [{ "f": "herreria-1.webp", "w": 180, "h": 163 }] },
+  "cuartel": { "archivos": [{ "f": "cuartel-1.webp", "w": 200, "h": 177 }] },
+  "casa": {
+    "archivos": [
+      { "f": "casa-1.webp", "w": 110, "h": 94 },
+      { "f": "casa-2.webp", "w": 110, "h": 85 },
+      { "f": "casa-3.webp", "w": 110, "h": 82 },
+      { "f": "casa-4.webp", "w": 110, "h": 78 },
+      { "f": "casa-5.webp", "w": 110, "h": 106 },
+      { "f": "casa-6.webp", "w": 110, "h": 86 }
+    ]
+  },
+  "manzana": {
+    "archivos": [
+      { "f": "manzana-1.webp", "w": 320, "h": 248 },
+      { "f": "manzana-2.webp", "w": 320, "h": 226 },
+      { "f": "manzana-3.webp", "w": 320, "h": 253 },
+      { "f": "manzana-4.webp", "w": 320, "h": 226 },
+      { "f": "manzana-5.webp", "w": 320, "h": 256 }
+    ]
+  },
+  "caseron": {
+    "archivos": [
+      { "f": "caseron-1.webp", "w": 210, "h": 190 },
+      { "f": "caseron-2.webp", "w": 210, "h": 190 },
+      { "f": "caseron-3.webp", "w": 210, "h": 190 }
+    ]
+  },
+  "torreon": { "archivos": [{ "f": "torreon-1.webp", "w": 220, "h": 371 }] },
+  "plaza": { "archivos": [{ "f": "plaza-1.webp", "w": 420, "h": 257 }] },
+  "jardin": {
+    "archivos": [
+      { "f": "jardin-1.webp", "w": 560, "h": 336 },
+      { "f": "jardin-2.webp", "w": 560, "h": 336 }
+    ]
+  },
+  "palma": {
+    "archivos": [
+      { "f": "palma-1.webp", "w": 130, "h": 157 },
+      { "f": "palma-2.webp", "w": 130, "h": 174 },
+      { "f": "palma-3.webp", "w": 130, "h": 165 },
+      { "f": "palma-4.webp", "w": 130, "h": 156 }
+    ]
+  },
+  "cactus": {
+    "archivos": [
+      { "f": "cactus-1.webp", "w": 90, "h": 257 },
+      { "f": "cactus-2.webp", "w": 90, "h": 170 },
+      { "f": "cactus-3.webp", "w": 90, "h": 170 },
+      { "f": "cactus-4.webp", "w": 90, "h": 258 }
+    ]
+  },
+  "sauce": {
+    "archivos": [
+      { "f": "sauce-1.webp", "w": 140, "h": 144 },
+      { "f": "sauce-2.webp", "w": 140, "h": 140 },
+      { "f": "sauce-3.webp", "w": 140, "h": 146 },
+      { "f": "sauce-4.webp", "w": 140, "h": 139 }
+    ]
+  },
+  "junco": {
+    "archivos": [
+      { "f": "junco-1.webp", "w": 100, "h": 101 },
+      { "f": "junco-2.webp", "w": 100, "h": 83 },
+      { "f": "junco-3.webp", "w": 100, "h": 99 }
+    ]
+  },
+  "pasto": {
+    "archivos": [
+      { "f": "pasto-1.webp", "w": 110, "h": 52 },
+      { "f": "pasto-2.webp", "w": 110, "h": 79 },
+      { "f": "pasto-3.webp", "w": 110, "h": 42 }
+    ]
+  },
+  "flores": {
+    "archivos": [
+      { "f": "flores-1.webp", "w": 110, "h": 63 },
+      { "f": "flores-2.webp", "w": 110, "h": 60 },
+      { "f": "flores-3.webp", "w": 110, "h": 69 },
+      { "f": "flores-4.webp", "w": 110, "h": 61 }
+    ]
+  },
+  "roca": {
+    "archivos": [
+      { "f": "roca-1.webp", "w": 150, "h": 108 },
+      { "f": "roca-2.webp", "w": 150, "h": 83 },
+      { "f": "roca-3.webp", "w": 150, "h": 96 }
+    ]
+  },
+  "roca_nevada": {
+    "archivos": [
+      { "f": "roca_nevada-1.webp", "w": 150, "h": 85 },
+      { "f": "roca_nevada-2.webp", "w": 150, "h": 86 },
+      { "f": "roca_nevada-3.webp", "w": 150, "h": 95 }
+    ]
+  },
+  "roca_arida": {
+    "archivos": [
+      { "f": "roca_arida-1.webp", "w": 150, "h": 85 },
+      { "f": "roca_arida-2.webp", "w": 150, "h": 101 },
+      { "f": "roca_arida-3.webp", "w": 150, "h": 89 }
+    ]
+  },
+  "charco": {
+    "archivos": [
+      { "f": "charco-1.webp", "w": 200, "h": 94 },
+      { "f": "charco-2.webp", "w": 200, "h": 96 },
+      { "f": "charco-3.webp", "w": 200, "h": 89 }
+    ]
+  },
+  "aldea_nieve": {
+    "archivos": [
+      { "f": "aldea_nieve-1.webp", "w": 200, "h": 146 },
+      { "f": "aldea_nieve-2.webp", "w": 200, "h": 157 },
+      { "f": "aldea_nieve-3.webp", "w": 200, "h": 156 }
+    ]
+  },
+  "aldea_desierto": {
+    "archivos": [
+      { "f": "aldea_desierto-1.webp", "w": 200, "h": 132 },
+      { "f": "aldea_desierto-2.webp", "w": 200, "h": 138 },
+      { "f": "aldea_desierto-3.webp", "w": 200, "h": 139 }
+    ]
+  },
+  "aldea_pantano": {
+    "archivos": [
+      { "f": "aldea_pantano-1.webp", "w": 200, "h": 166 },
+      { "f": "aldea_pantano-2.webp", "w": 200, "h": 166 },
+      { "f": "aldea_pantano-3.webp", "w": 200, "h": 166 }
+    ]
+  },
+  "pueblo_nieve": {
+    "archivos": [
+      { "f": "pueblo_nieve-1.webp", "w": 260, "h": 201 },
+      { "f": "pueblo_nieve-2.webp", "w": 260, "h": 201 }
+    ]
+  },
+  "pueblo_desierto": {
+    "archivos": [
+      { "f": "pueblo_desierto-1.webp", "w": 260, "h": 182 },
+      { "f": "pueblo_desierto-2.webp", "w": 260, "h": 182 }
+    ]
+  },
+  "pueblo_pantano": {
+    "archivos": [
+      { "f": "pueblo_pantano-1.webp", "w": 260, "h": 207 },
+      { "f": "pueblo_pantano-2.webp", "w": 260, "h": 207 }
+    ]
+  },
+  "oasis": { "archivos": [{ "f": "oasis-1.webp", "w": 240, "h": 152 }] },
+  "cabana": { "archivos": [{ "f": "cabana-1.webp", "w": 150, "h": 117 }] },
+  "alcazar": { "archivos": [{ "f": "alcazar-1.webp", "w": 1000, "h": 898 }] },
+  "puerta_castillo": { "archivos": [{ "f": "puerta_castillo-1.webp", "w": 460, "h": 434 }] },
+  "capilla": { "archivos": [{ "f": "capilla-1.webp", "w": 420, "h": 505 }] },
+  "caballeriza": { "archivos": [{ "f": "caballeriza-1.webp", "w": 520, "h": 202 }] },
+  "barraca": { "archivos": [{ "f": "barraca-1.webp", "w": 480, "h": 340 }] },
+  "cocina": { "archivos": [{ "f": "cocina-1.webp", "w": 400, "h": 296 }] },
+  "pozo": { "archivos": [{ "f": "pozo-1.webp", "w": 200, "h": 253 }] },
+  "torre_castillo": { "archivos": [{ "f": "torre_castillo-1.webp", "w": 240, "h": 561 }] },
+  "practica": { "archivos": [{ "f": "practica-1.webp", "w": 560, "h": 322 }] },
+  "carro": { "archivos": [{ "f": "carro-1.webp", "w": 200, "h": 94 }] },
+  "barriles": { "archivos": [{ "f": "barriles-1.webp", "w": 130, "h": 94 }] },
+  "estandarte": { "archivos": [{ "f": "estandarte-1.webp", "w": 100, "h": 224 }] },
+  "cipres": {
+    "archivos": [
+      { "f": "cipres-1.webp", "w": 70, "h": 226 },
+      { "f": "cipres-2.webp", "w": 70, "h": 219 },
+      { "f": "cipres-3.webp", "w": 70, "h": 198 }
+    ]
+  }
+}
