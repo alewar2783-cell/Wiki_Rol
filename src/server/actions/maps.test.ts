@@ -33,6 +33,8 @@ const mocks = vi.hoisted(() => ({
   /** Las filas que devuelve un UPDATE o DELETE con `.select("id")` (vacío: no cambió ninguna). */
   data: [{ id: "fila" }] as { id: string }[],
   error: null as { code?: string; message?: string } | null,
+  /** ¿El mapa que se borra es de un atlas? Entonces lo borra `delete_atlas_map`. */
+  inAtlas: false,
   revalidatePath: vi.fn(),
   refresh: vi.fn(),
   getMapData: vi.fn(),
@@ -67,7 +69,10 @@ function chain(table: string) {
 
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath, refresh: mocks.refresh }));
 vi.mock("@/server/supabase", () => ({
-  createSupabaseServerClient: async () => ({ from: chain }),
+  createSupabaseServerClient: async () => ({
+    from: chain,
+    rpc: async () => ({ data: mocks.inAtlas, error: null }),
+  }),
 }));
 vi.mock("@/server/queries/maps", () => ({ getMapData: mocks.getMapData }));
 vi.mock("@/server/queries/worlds", () => ({ getWorldContext: mocks.getWorldContext }));
@@ -216,6 +221,15 @@ describe("deleteMap", () => {
     const result = await deleteMap(MAP);
     expect(result.error).toBeNull();
     expect(mocks.calls[0]).toMatchObject({ table: "maps", op: "delete", filters: [["id", MAP]] });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/w/[worldSlug]/mapas", "page");
+  });
+
+  test("uno del atlas lo borra la función que avisa, y refresca igual", async () => {
+    mocks.inAtlas = true;
+    const result = await deleteMap(MAP);
+    mocks.inAtlas = false;
+    expect(result.ok).toBe(true);
+    expect(mocks.calls).toEqual([]);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/w/[worldSlug]/mapas", "page");
   });
 

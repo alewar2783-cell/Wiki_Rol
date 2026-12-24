@@ -140,4 +140,6 @@ export const EXCLUDED_TABLES: string[] = [
   "world_restores",
   // Avisos en vivo del atlas, sin datos
   "atlas_events",
+  // Cómo estaba cada mapa antes de los últimos cambios (M3): sirve para volver atrás acá; el mapa de hoy sí se exporta
+  "atlas_versions",
 ];

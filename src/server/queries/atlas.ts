@@ -1,5 +1,7 @@
 import "server-only";
+import { z } from "zod";
 import { type AtlasGmInfo, atlasGmInfoSchema } from "@/lib/atlas/gm";
+import type { OpenAtlas } from "@/lib/atlas/edit-session";
 import { type Atlas, atlasSchema } from "@/lib/atlas/types";
 import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -42,4 +44,22 @@ export async function getAtlasGmInfo(
   if (error) return null;
   const parsed = atlasGmInfoSchema.safeParse(data);
   return parsed.success ? parsed.data : null;
+}
+
+const openSchema = z.object({
+  atlas: atlasSchema.nullable(),
+  revisions: z.record(z.string(), z.uuid()),
+});
+
+/** El atlas para editarlo, con la revisión de cada mapa. Null si no es el GM, si el mapa ya no está o si falta la migración. */
+export async function openAtlas(worldId: string, mapId: string): Promise<OpenAtlas | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("open_atlas_editor", {
+    p_world_id: worldId,
+    p_map_id: mapId,
+  });
+  // 42501 y PGRST202 (sin la migración) son respuestas; cualquier otra cosa es un problema de conexión
+  if (error?.code === "42501" || error?.code === "PGRST202") return null;
+  const parsed = openSchema.parse(await readOrThrow(Promise.resolve({ data, error }), "openAtlas"));
+  return parsed.atlas && { atlas: parsed.atlas, revisions: parsed.revisions };
 }

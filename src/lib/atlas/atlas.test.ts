@@ -139,9 +139,12 @@ describe("lo que recibe el motor", () => {
   });
 
   it("pieces.json tiene los mismos dibujos que la herramienta", () => {
-    const files = (all: Record<string, { archivos: (string | { f: string })[] }>) =>
+    type Piece = { categoria: string; archivos: (string | { f: string })[] };
+    const files = (all: Record<string, Piece>) =>
       Object.values(all)
-        .flatMap((piece) => piece.archivos.map((one) => (typeof one === "string" ? one : one.f)))
+        .flatMap(({ categoria, archivos }) =>
+          archivos.map((one) => `${categoria}: ${typeof one === "string" ? one : one.f}`),
+        )
         .sort();
     expect(files(pieces)).toEqual(files(kitPieces));
   });

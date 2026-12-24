@@ -107,6 +107,7 @@ describe("tablas de exportación", () => {
         "sheet_sends",
         "world_restores",
         "atlas_events",
+        "atlas_versions",
       ].sort(),
     );
   });

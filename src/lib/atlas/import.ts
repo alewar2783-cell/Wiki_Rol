@@ -73,6 +73,10 @@ export const atlasPayloadSchema = z.object({
         y: n.nullable(),
         scale: n.nullable(),
         hash: z.string().min(1).max(100),
+        /** Se editó en la wiki: conservar eso y traer del archivo solo el suelo y las islas. */
+        keep: z.boolean().optional(),
+        /** Se editó en la wiki y se reemplaza a sabiendas: la revisión que se vio al preguntar. */
+        base: z.uuid().optional(),
         drawing: drawingShape,
         spots: z
           .array(

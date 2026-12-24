@@ -7,12 +7,43 @@ import {
   W,
 } from "../../../scripts/mapas/kit/atlas/motor.js";
 import { engineId, toEngineData } from "./engine-data";
+import type { Frames } from "./lines";
 import type { Atlas, AtlasMark } from "./types";
 
 // El atlas en un <canvas>: cámara, gestos y teclado. Dibuja el motor de scripts/mapas, el mismo de la herramienta de
 // escritorio. No sabe de React: la pantalla lo crea, le pide que vaya a un lugar y escucha qué se tocó.
 
 export type AtlasPick = { mapId: string; mark: AtlasMark };
+
+/** Un gesto sobre el mapa: dónde, en la pantalla y en el mundo, y si está apretada Mayús. */
+export type Gesture = { point: Point; world: Point; shift: boolean };
+/** Lo que el visor le presta a una herramienta. */
+export type Stage = {
+  readonly motor: Motor;
+  readonly zoom: number;
+  toScreen: (world: Point) => Point;
+  toWorld: (screen: Point) => Point;
+  redraw: () => void;
+};
+/** El editor: ve cada gesto antes que la cámara, y dibuja encima del mapa. */
+export type AtlasTool = {
+  /** Se apretó: ¿se queda con el arrastre? Si no, se mueve el mapa. */
+  down: (at: Gesture) => boolean;
+  drag: (at: Gesture) => void;
+  /** Soltó después de arrastrar. */
+  drop: (at: Gesture) => void;
+  cancel: () => void;
+  /** Tocó sin arrastrar. */
+  tap: (at: Gesture) => void;
+  /** ¿Usó el doble clic? Si no, el mapa se acerca. */
+  double: (at: Gesture) => boolean;
+  hover: (at: Gesture) => string;
+  leave: () => void;
+  /** ¿Usó la tecla? */
+  key: (event: KeyboardEvent) => boolean;
+  selected: () => EngineHit[];
+  paint: (context: CanvasRenderingContext2D) => void;
+};
 
 type Options = {
   atlas: Atlas;
@@ -22,6 +53,7 @@ type Options = {
   onTrail: (mapIds: string[]) => void;
   /** No se pudo bajar un suelo (se reintenta solo). */
   onFail: () => void;
+  tool?: (stage: Stage) => AtlasTool;
 };
 
 export type AtlasView = {
@@ -29,6 +61,11 @@ export type AtlasView = {
   goToMark: (mapId: string, markId: string) => void;
   zoom: (factor: number) => void;
   home: () => void;
+  /** Cuánto mide en el mundo una unidad de ese mapa. */
+  scaleOf: (mapId: string) => number;
+  frames: () => Frames;
+  /** Un paso corto en la pantalla, en unidades del mundo: dónde cae una copia. */
+  offset: () => Point;
   /** Los mismos mapas con otros datos (algo se descubrió): sigue donde estaba, sin volver a bajar las imágenes. */
   update: (atlas: Atlas) => void;
   destroy: () => void;
@@ -67,6 +104,18 @@ class WikiMotor extends Motor {
   }
 }
 
+/** ¿Los mapas encajan igual y ninguna zona cambió? Entonces los bordes de cada suelo siguen sirviendo. */
+function sameFrame(a: Atlas, b: Atlas): boolean {
+  const zones = (atlas: Atlas) =>
+    atlas.maps.flatMap((map) => [
+      map.id,
+      map.parent,
+      ...map.marks.filter((mark) => mark.kind === "zone").map((mark) => mark.data),
+    ]);
+  const [before, after] = [zones(a), zones(b)];
+  return before.length === after.length && before.every((one, i) => one === after[i]);
+}
+
 export function createAtlasView(canvas: HTMLCanvasElement, options: Options): AtlasView {
   const { worldSlug, onPick, onTrail, onFail } = options;
   let atlas = options.atlas;
@@ -92,9 +141,24 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     camera.x + (px - width / 2) / camera.k,
     camera.y + (py - height / 2) / camera.k,
   ];
+  const toScreen = ([x, y]: Point): Point => [
+    (x - camera.x) * camera.k + width / 2,
+    (y - camera.y) * camera.k + height / 2,
+  ];
   const redraw = () => {
     if (!frame && !gone) frame = requestAnimationFrame(draw);
   };
+  const tool = options.tool?.({
+    get motor() {
+      return motor;
+    },
+    get zoom() {
+      return camera.k;
+    },
+    toScreen,
+    toWorld: ([px, py]) => toWorld(px, py),
+    redraw,
+  });
 
   function draw(now: number) {
     frame = 0;
@@ -114,7 +178,15 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     // Que el mapa no se pierda de vista
     camera.x = Math.max(0, Math.min(W, camera.x));
     camera.y = Math.max(0, Math.min(H, camera.y));
-    motor.pinta(context, width, height, camera, { jugador: !atlas.gm, dpr: ratio });
+    motor.pinta(context, width, height, camera, {
+      jugador: !atlas.gm,
+      dpr: ratio,
+      sel: tool?.selected() ?? null,
+    });
+    if (tool) {
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      tool.paint(context);
+    }
 
     const ids: string[] = [];
     let at: string | undefined = motor.mapaEn([camera.x, camera.y]);
@@ -165,6 +237,8 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
   // --- gestos
   const fingers = new Map<number, Point>();
   let drag: { px: number; py: number; x: number; y: number; moved: boolean } | null = null;
+  let space = false; // con la barra apretada se mueve el mapa, esté la herramienta que esté
+  let held = false; // la herramienta se quedó con este arrastre
   let pinch: { distance: number; k: number } | null = null;
   let box = canvas.getBoundingClientRect();
   const local = (event: PointerEvent | WheelEvent | MouseEvent): Point => [
@@ -182,6 +256,10 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
   const startDrag = ([px, py]: Point, moved: boolean) => {
     drag = { px, py, x: camera.x, y: camera.y, moved };
   };
+  const gesture = (event: MouseEvent): Gesture => {
+    const point = local(event);
+    return { point, world: toWorld(...point), shift: event.shiftKey };
+  };
   const hit = (point: Point): EngineHit | null =>
     motor.golpe(point[0], point[1], toWorld(...point), { solo: ["lugares", "islas", "zonas"] });
 
@@ -193,15 +271,22 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     const point = local(event);
     fingers.set(event.pointerId, point);
     if (fingers.size === 2) {
+      if (held) tool?.cancel();
+      held = false;
       pinch = { distance: twoFingers().distance, k: camera.k };
       drag = null;
-    } else if (fingers.size === 1) startDrag(point, false);
+    } else if (fingers.size === 1) {
+      startDrag(point, false);
+      held = (!space && tool?.down(gesture(event))) || false;
+    }
   };
   const move = (event: PointerEvent) => {
     const point = local(event);
     if (!fingers.has(event.pointerId)) {
       if (event.pointerType === "mouse") {
-        canvas.style.cursor = hit(point)?.k === "lugares" ? "pointer" : "grab";
+        canvas.style.cursor =
+          (!space && tool?.hover(gesture(event))) ||
+          (hit(point)?.k === "lugares" ? "pointer" : "grab");
       }
       return;
     }
@@ -221,6 +306,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     if (!drag) return;
     if (!drag.moved && Math.hypot(point[0] - drag.px, point[1] - drag.py) < TAP_PX) return;
     drag.moved = true;
+    if (held) return tool?.drag(gesture(event));
     canvas.style.cursor = "grabbing";
     camera.x = drag.x - (point[0] - drag.px) / camera.k;
     camera.y = drag.y - (point[1] - drag.py) / camera.k;
@@ -228,6 +314,11 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
   };
   const up = (event: PointerEvent) => {
     if (!fingers.delete(event.pointerId)) return;
+    if (held && drag?.moved) {
+      if (event.type === "pointerup") tool?.drop(gesture(event));
+      else tool?.cancel();
+    }
+    held = false;
     const tapped = event.type === "pointerup" && drag !== null && !drag.moved && !pinch;
     drag = null;
     const [left] = fingers.values();
@@ -238,10 +329,15 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     }
     if (fingers.size === 0) pinch = null;
     if (!tapped) return;
+    if (tool) return space ? undefined : tool.tap(gesture(event));
     const found = hit(local(event));
-    const key = found && "id" in found.o ? found.o.id : null;
-    const zone = found?.k === "zonas" && "clave" in found.o ? found.o.clave : null;
-    const mark = marks.get(key ?? zone ?? "");
+    const key =
+      found?.k === "zonas"
+        ? found.o.clave
+        : found?.k === "lugares" || found?.k === "islas"
+          ? found.o.id
+          : "";
+    const mark = marks.get(key);
     onPick(found && mark ? { mapId: found.m, mark } : null);
   };
   const wheel = (event: WheelEvent) => {
@@ -251,9 +347,19 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     zoomAt(Math.exp(-delta * (event.ctrlKey ? 0.01 : 0.0021)), ...local(event));
   };
   const doubleClick = (event: MouseEvent) => {
+    if (tool?.double(gesture(event))) return;
     if (hit(local(event))?.k !== "lugares") zoomAt(1.9, ...local(event));
   };
+  const leave = () => tool?.leave();
+  const release = (event: KeyboardEvent) => {
+    if (event.key === " ") space = false;
+  };
   const key = (event: KeyboardEvent) => {
+    if (tool && event.key === " ") {
+      space = true;
+      return event.preventDefault();
+    }
+    if (tool?.key(event)) return event.preventDefault();
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const step = 80 / camera.k;
     const actions: Record<string, () => void> = {
@@ -281,6 +387,8 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
   canvas.addEventListener("wheel", wheel, { passive: false });
   canvas.addEventListener("dblclick", doubleClick);
   canvas.addEventListener("keydown", key);
+  canvas.addEventListener("pointerleave", leave);
+  window.addEventListener("keyup", release);
 
   const adopt = (next: Atlas) => {
     atlas = next;
@@ -354,11 +462,20 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     },
     zoom: (factor) => zoomAt(factor, width / 2, height / 2),
     home: () => fly(viewOf(motor.raiz)),
+    scaleOf: (mapId) => motor.A[mapId]?.s ?? 1,
+    frames: () => ({
+      scaleOf: (mapId) => motor.A[mapId]?.s ?? 1,
+      toWorld: (mapId, point) => motor.aMundo(mapId, point),
+      toMap: (mapId, world) => motor.aMapa(mapId, world),
+    }),
+    offset: () => [26 / camera.k, 26 / camera.k],
     update: (next) => {
       if (next === atlas) return;
       const before = motor;
+      const still = sameFrame(atlas, next);
       motor = new WikiMotor(next, worldSlug);
       motor.hereda(before);
+      if (still) motor.vers = before.vers; // rehacer los bordes de cada suelo es lo más caro
       adopt(next);
       redraw();
     },
@@ -373,6 +490,8 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
       canvas.removeEventListener("wheel", wheel);
       canvas.removeEventListener("dblclick", doubleClick);
       canvas.removeEventListener("keydown", key);
+      canvas.removeEventListener("pointerleave", leave);
+      window.removeEventListener("keyup", release);
       for (const map of atlas.maps) motor.tira(map.id); // suelta las imágenes grandes
     },
   };
