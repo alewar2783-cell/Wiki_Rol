@@ -32,6 +32,9 @@ export type PersonUsage = {
 };
 export type AppUsage = { filesBytes: number; dbBytes: number; people: PersonUsage[] };
 
+/** Archivos de mundos borrados del todo (A8b). */
+export type Leftovers = { files: number; bytes: number };
+
 /** Cuánto del lugar está ocupado, de 0 a 1. Sin lugar para nada, está lleno. */
 export const usedPart = (used: number, max: number): number =>
   max > 0 ? Math.min(1, used / max) : 1;

@@ -24,10 +24,23 @@ export async function getTrashedScopes(worldId: string): Promise<TrashedScope[]>
 }
 
 /** Mis mundos en la papelera (solo los que son míos). */
-export type TrashedWorld = { id: string; name: string; purgeAt: string };
+export type TrashedWorld = {
+  id: string;
+  name: string;
+  purgeAt: string;
+  /** Los archivos que se van con él. */
+  files: number;
+  bytes: number;
+};
 
 export async function getTrashedWorlds(): Promise<TrashedWorld[]> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.rpc("list_trashed_worlds");
-  return (data ?? []).map((row) => ({ id: row.id, name: row.name, purgeAt: row.purge_at }));
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    purgeAt: row.purge_at,
+    files: row.files,
+    bytes: row.bytes,
+  }));
 }

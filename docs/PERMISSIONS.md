@@ -363,6 +363,15 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 - **DM ausente:** el robot nocturno (`notice_absent_creators`) avisa a la campana del administrador si un invitado pasa 3 meses sin entrar, una vez por ausencia. No borra ni bloquea nada.
 - **Sin cubrir:** quien ya pidió muchos permisos de subida (duran 2 horas) puede usarlos todos y pasarse una vez. Lo subido cuenta igual y no puede subir más.
 
+**Limpieza al borrar (A8b, migración `20261231251000`, test `dm_cleanup.test.sql`):**
+
+- **Sobra** solo lo que está en la carpeta de un mundo que ya no existe en `worlds`. Uno en la papelera o a medio restaurar existe. Una carpeta que no tiene forma de número de mundo no se toca.
+- **Lo borra** quien era su dueño o el administrador, con su sesión y por la API del almacenamiento. La política `world_assets_delete_leftover` lo comprueba en cada archivo al borrar (`can_clean_file`): la app no puede equivocarse de mundo.
+- **El administrador no abre** los sobrantes de otro: `world_assets_select_leftover` se los deja ver solo mientras borra (`storage.operation`). En la cuenta ve cuántos son y su ruta, que no lleva nombres.
+- `leftover_usage` y `leftover_files` devuelven solo lo que uno puede limpiar. A un jugador, nada.
+- **El número de un mundo borrado no se vuelve a usar** (`worlds_check_cap`): si no, quien lo conoce crearía un mundo con ese número y se quedaría con los archivos.
+- **Al borrar una cuenta** quedan sus tiradas con `user_id` null y sin nombre. Las privadas las sigue viendo solo el GM. Quien tiene mundos no se puede borrar.
+
 ## 4. Jerarquía de páginas (S-01)
 
 - Cada página tiene **visibilidad propia**, independiente de su carpeta/página padre. Como todo nace oculto (R-06), en la práctica todo está oculto hasta que el GM revela una página concreta.

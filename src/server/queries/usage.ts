@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { z } from "zod";
-import type { AppUsage, MyUsage } from "@/lib/usage";
+import type { AppUsage, Leftovers, MyUsage } from "@/lib/usage";
 import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
@@ -34,6 +34,15 @@ export const getMyUsage = cache(async (): Promise<MyUsage | null> => {
     worlds: row.worlds,
   };
 });
+
+const leftovers = z.object({ files: z.number(), bytes: z.number() });
+
+/** Los archivos de mundos borrados que quien tiene la sesión puede limpiar; `null` si no hay. */
+export async function getLeftovers(): Promise<Leftovers | null> {
+  const supabase = await createSupabaseServerClient();
+  const data = await readOrThrow(supabase.rpc("leftover_usage"), "getLeftovers");
+  return data ? leftovers.parse(data) : null;
+}
 
 const everyone = z.object({
   files_bytes: z.number(),

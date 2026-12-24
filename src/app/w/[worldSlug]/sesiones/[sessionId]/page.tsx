@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { SessionTools } from "@/components/sessions/session-tools";
 import { CopyLinkButton } from "@/components/worlds/copy-link-button";
 import { es } from "@/i18n/es";
-import { type RollEntry, sessionName } from "@/lib/dice/log";
+import { rollAuthor, type RollEntry, sessionName } from "@/lib/dice/log";
 import { describeSheetChange, type ReportLine, reportText } from "@/lib/sessions/report";
 import { getSession, getSessionReport, listWorldSessions } from "@/server/queries/sessions";
 import { getWorldContext } from "@/server/queries/worlds";
@@ -30,11 +30,7 @@ export default function SessionReportPage(props: PageProps<"/w/[worldSlug]/sesio
 }
 
 function rollLine(entry: RollEntry): ReportLine {
-  const who = entry.who.gm
-    ? es.dice.gm
-    : entry.who.character
-      ? `${entry.who.character} (${entry.who.player})`
-      : entry.who.player;
+  const who = rollAuthor(entry.who, es.dice.gm);
   const what = entry.label ? `${entry.label} · ${entry.expression}` : entry.expression;
   const secret = entry.visibility === "gm" ? ` (${es.dice.secretBadge})` : "";
   const offline = entry.offline ? ` (${es.dice.offlineBadge})` : "";

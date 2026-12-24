@@ -1,6 +1,6 @@
 # DM invitados: tope, uso y borrado (A8, A-14, ROLE-02b): plan
 
-**Estado:** aprobado por Tamara (2026-12-23) y Alejo (2026-12-24). **A8a programada el 2026-12-24**, migración `20261231250000`; falta aplicarla y publicar. A8b, en marcha.
+**Estado:** aprobado por Tamara (2026-12-23) y Alejo (2026-12-24). **A8a programada el 2026-12-24**, migración `20261231250000`; falta aplicarla y publicar. **A8b programada el mismo día**, migración `20261231251000`. Falta probar la [guía para borrar una cuenta](guias/borrar-cuenta.md) una vez en Supabase.
 
 **Qué se logra:** Alejo puede sumar otros DM sin que uno llene el espacio gratis de todos, cada DM ve cuánto usa, y borrar un mundo o una cuenta no deja restos ni se lleva nada por sorpresa.
 
@@ -60,6 +60,12 @@
 2. **A8b, borrado.** Lista de archivos sobrantes, limpieza, las tiradas que quedan sin nombre y la guía para borrar una cuenta. Antes de la guía hay que probar en Supabase una cuenta que haya subido archivos: su documentación dice que [no deja borrarla](https://supabase.com/docs/guides/auth/managing-user-data) hasta reasignarlos.
 
 Las dos se adelantaron para tenerlas el 28 de diciembre: desde el 30 se publican solo arreglos. Conviene publicarlas juntas: con la A8a sola, los archivos de un mundo borrado siguen contando y no hay cómo limpiarlos.
+
+**Cómo quedó la A8b:**
+
+- Los archivos se borran en el momento, al borrar el mundo a mano. Los que quedan (los borra el robot nocturno, se cortó la conexión, o son de antes) salen en el panel como «Archivos sobrantes», con un botón. No se borran solos al abrir el panel, para que siempre se vea antes cuántos son.
+- El ZIP de un mundo en la papelera se baja recuperándolo: ahí no lo puede leer nadie, tampoco su dueño, y abrir esa puerta era más riesgoso. La pantalla avisa que mientras tanto los jugadores lo ven.
+- El administrador puede borrar los sobrantes de otro DM, pero no abrirlos.
 
 ## Terminado cuando
 

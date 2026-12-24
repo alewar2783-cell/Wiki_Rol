@@ -18,6 +18,20 @@ Cada invitado empieza con **2 mundos y 200 MB de archivos**. Para cambiarlo, toc
 - Al llegar al tope no se sube nada más, pero lo demás sigue andando. Bajar un tope no borra nada.
 - En la misma lista ves cuánto usa cada persona, cuándo entró por última vez y el total de la wiki. No ves los nombres de sus mundos.
 - Si alguien pasa 3 meses sin entrar, te llega un aviso a la campana. Nada se borra solo.
+- Si aparece **Archivos sobrantes**, son de mundos borrados del todo. **Limpiar** los borra, después de decir cuántos son y cuánto ocupan. Los de un mundo que existe nunca salen ahí, tampoco si está en la papelera.
+
+## Qué decirle a un DM al invitarlo
+Un texto para copiar:
+
+> Te habilité para crear mundos en la wiki. Entrá con tu cuenta de Google y tocá «Nuevo mundo».
+>
+> Tenés lugar para 2 mundos y 200 MB de imágenes y audios. En tu panel ves cuánto usás. Si necesitás más, avisame.
+>
+> Desde la app no veo tus mundos, aunque administro la base donde se guardan. Todas las noches se guarda un respaldo de toda la wiki, y ahí van también los textos y los datos de tus mundos. Va cifrado, se guarda en un lugar público y solo yo puedo abrirlo. **Tus imágenes y audios no están en ese respaldo:** bajá cada tanto el ZIP de tu mundo, en Ajustes → Respaldo.
+>
+> Si algún día te querés ir, bajá tus ZIP, borrá tus mundos y pedime que borre tu cuenta.
+
+Para borrar una cuenta: [guía](borrar-cuenta.md).
 
 ## Quién es administrador
 La migración `20261229130000` dejó como administradores a los dueños de los mundos que ya existían. Desde la app no se nombran ni se quitan administradores.

@@ -1,6 +1,7 @@
 // Textos del uso y los topes de cada DM (A8). Aparte de es.ts: los ven solo quienes crean mundos.
 
 const worlds = (n: number) => `${n} ${n === 1 ? "mundo" : "mundos"}`;
+const files = (n: number) => `${n} ${n === 1 ? "archivo" : "archivos"}`;
 
 export const esUsage = {
   mine: {
@@ -14,6 +15,27 @@ export const esUsage = {
     full: "No te queda lugar para archivos. Todo lo demás sigue andando y no se borra nada. Si necesitas más, pídeselo a quien administra la wiki.",
     state: { active: "", trash: "en la papelera", restoring: "a medio restaurar" },
     leftover: "De mundos que ya borraste",
+  },
+  purge: {
+    title: (name: string) => `Borrar «${name}» definitivamente`,
+    warn: "Se borra con todo lo que tiene dentro. No se puede deshacer.",
+    files: (count: number, size: string) =>
+      `Se ${count === 1 ? "borra" : "borran"} también ${files(count)} (${size}). El respaldo nocturno no guarda archivos.`,
+    copy: "¿Quieres guardar una copia? Recupéralo y baja el ZIP. Mientras esté recuperado, sus jugadores lo vuelven a ver.",
+    recover: "Recuperar y bajar el ZIP",
+    confirm: "Borrar definitivamente",
+    pending: "Borrando…",
+    failed: "No se pudo borrar el mundo. Prueba otra vez.",
+  },
+  leftovers: {
+    title: "Archivos sobrantes",
+    line: (count: number, size: string) =>
+      `${count === 1 ? "Queda" : "Quedan"} ${files(count)} (${size}) de mundos borrados del todo. ${count === 1 ? "Ocupa" : "Ocupan"} lugar y ya no se ${count === 1 ? "usa" : "usan"}.`,
+    clean: "Limpiar",
+    cleaning: "Limpiando…",
+    confirm: (count: number, size: string) =>
+      `¿Borrar ${files(count)} (${size})? Son de mundos que ya no existen. No se puede deshacer.`,
+    failed: "Quedaron archivos sin borrar. Prueba otra vez.",
   },
   worldCap: (used: number, max: number) =>
     `Ya tienes ${used} de ${worlds(max)}. Cuentan también los que están en la papelera o a medio restaurar. Si necesitas otro, pídeselo a quien administra la wiki.`,

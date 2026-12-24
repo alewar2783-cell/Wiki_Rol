@@ -2487,14 +2487,14 @@ isOneToOne: false
                   ]
                 },"roll_log": {
                   Row: {
-                    "created_at": string,"dice": Json | null,"expression": string | null,"id": string,"kind": string,"message": string | null,"modifiers": NonNullable<Json>,"offline_id": string | null,"original_formula": string | null,"participation_id": string | null,"playthrough_id": string,"session_id": string | null,"source_label": string | null,"source_page_id": string | null,"undone_at": string | null,"user_id": string,"visibility": Database["public"]['Enums']["roll_visibility"],"world_id": string
+                    "created_at": string,"dice": Json | null,"expression": string | null,"id": string,"kind": string,"message": string | null,"modifiers": NonNullable<Json>,"offline_id": string | null,"original_formula": string | null,"participation_id": string | null,"playthrough_id": string,"session_id": string | null,"source_label": string | null,"source_page_id": string | null,"undone_at": string | null,"user_id": string | null,"visibility": Database["public"]['Enums']["roll_visibility"],"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"dice"?: Json | null,"expression"?: string | null,"id"?: string,"kind"?: string,"message"?: string | null,"modifiers"?: NonNullable<Json>,"offline_id"?: string | null,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id": string,"session_id"?: string | null,"source_label"?: string | null,"source_page_id"?: string | null,"undone_at"?: string | null,"user_id": string,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id": string
+                    "created_at"?: string,"dice"?: Json | null,"expression"?: string | null,"id"?: string,"kind"?: string,"message"?: string | null,"modifiers"?: NonNullable<Json>,"offline_id"?: string | null,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id": string,"session_id"?: string | null,"source_label"?: string | null,"source_page_id"?: string | null,"undone_at"?: string | null,"user_id"?: string | null,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"dice"?: Json | null,"expression"?: string | null,"id"?: string,"kind"?: string,"message"?: string | null,"modifiers"?: NonNullable<Json>,"offline_id"?: string | null,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id"?: string,"session_id"?: string | null,"source_label"?: string | null,"source_page_id"?: string | null,"undone_at"?: string | null,"user_id"?: string,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id"?: string
+                    "created_at"?: string,"dice"?: Json | null,"expression"?: string | null,"id"?: string,"kind"?: string,"message"?: string | null,"modifiers"?: NonNullable<Json>,"offline_id"?: string | null,"original_formula"?: string | null,"participation_id"?: string | null,"playthrough_id"?: string,"session_id"?: string | null,"source_label"?: string | null,"source_page_id"?: string | null,"undone_at"?: string | null,"user_id"?: string | null,"visibility"?: Database["public"]['Enums']["roll_visibility"],"world_id"?: string
                   }
                   Relationships: [
                     {
@@ -3672,6 +3672,9 @@ isOneToOne: false
 "build_participation_sheet":
 { Args: { "p_copy_from"?: string,"p_folder_position"?: string,"p_page_position"?: string,"p_participation_id": string,"p_template_id"?: string }; Returns: string
                            },
+"can_clean_file":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
 "can_create_worlds":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -4306,6 +4309,12 @@ isOneToOne: false
 "last_page_position":
 { Args: { "p_parent_id"?: string,"p_world_id": string }; Returns: string
                            },
+"leftover_files":
+{ Args: { "p_world_id"?: string }; Returns: string[]
+                           },
+"leftover_usage":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "like_escape":
 { Args: { "p_text": string }; Returns: string
                            },
@@ -4341,7 +4350,7 @@ isOneToOne: false
                            },
 "list_trashed_worlds":
 { Args: Record<PropertyKey, never>; Returns: {
-              "deleted_at": string,"id": string,"name": string,"purge_at": string
+              "bytes": number,"deleted_at": string,"files": number,"id": string,"name": string,"purge_at": string
             }[]
                            },
 "live_combat_apply_views":

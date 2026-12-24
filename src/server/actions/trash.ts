@@ -2,6 +2,9 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { esUsage } from "@/i18n/usage";
+import type { FormState } from "@/server/actions/worlds";
+import { removeLeftovers } from "@/server/storage/leftovers";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Mundos, campañas y partidas a la papelera (FP.3). Las funciones de la base de datos
@@ -65,8 +68,31 @@ export async function restoreWorld(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
-export async function purgeWorld(formData: FormData) {
+/** Lo recupera para bajar su ZIP: uno en la papelera no lo puede leer nadie, tampoco su dueño. */
+export async function recoverWorldToExport(formData: FormData) {
   const supabase = await createSupabaseServerClient();
-  await supabase.rpc("purge_world", { p_world_id: text(formData, "id") });
+  const id = text(formData, "id");
+  const { error } = await supabase.rpc("restore_world", { p_world_id: id });
+  const { data: world } = await supabase.from("worlds").select("slug").eq("id", id).maybeSingle();
+  revalidatePath("/", "layout");
+  if (error || !world) return;
+  redirect(`/w/${world.slug}/ajustes?s=datos`);
+}
+
+/** Borra el mundo del todo y después sus archivos (A8b). Si alguno no se pudo borrar, el panel lo ofrece de nuevo. */
+export async function purgeWorld(_prev: FormState, formData: FormData): Promise<FormState> {
+  const supabase = await createSupabaseServerClient();
+  const id = text(formData, "id");
+  const { error } = await supabase.rpc("purge_world", { p_world_id: id });
+  if (error) return { error: esUsage.purge.failed };
+  await removeLeftovers(supabase, id);
   refresh();
+  return { error: null };
+}
+
+/** Borra los archivos que quedaron de mundos borrados: los de quien lo pide o, si es el administrador, todos. */
+export async function cleanLeftovers(): Promise<FormState> {
+  const clean = await removeLeftovers(await createSupabaseServerClient());
+  refresh();
+  return { error: clean ? null : esUsage.leftovers.failed };
 }
