@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import { inputClass } from "@/components/bestiary/ui";
 import { ArrowCounterClockwiseIcon } from "@/components/icons/arrow-counter-clockwise";
 import { ArrowRightIcon } from "@/components/icons/arrow-right";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
+import { EyeIcon } from "@/components/icons/eye";
 import { CheckIcon } from "@/components/icons/check";
 import { CloudSlashIcon } from "@/components/icons/cloud-slash";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
@@ -17,6 +19,7 @@ import { IconButton } from "@/components/shell/ui";
 import { esLiveCombat } from "@/i18n/live-combat";
 import { newAttack } from "@/lib/live-combat/attack";
 import {
+  addNote,
   bestAttack,
   changeHp,
   finish,
@@ -28,21 +31,37 @@ import {
   reinforce,
 } from "@/lib/live-combat/fight";
 import { MAX_FIGHTERS } from "@/lib/live-combat/schema";
+import { tableView } from "@/lib/live-combat/player-view";
+import { applyOutcome } from "@/lib/live-combat/simulate";
+import { TABLE_COOKIE } from "@/lib/live-combat/table-cookie";
 import type { Fight } from "@/lib/live-combat/types";
 import type { CombatDesk } from "@/server/queries/live-combat";
 import { Catalog, type Incoming } from "./catalog";
 import { Ending } from "./ending";
 import { FightList, type OpenMenu } from "./fight-list";
+import { CombatModes } from "./modes";
+import { TurnNotes } from "./notes";
 import { Avatar, digits, list, Note, Popover, useLatest, whole } from "./parts";
 import { CoverMenu, EffectMenu, FighterMenu, StateMenu } from "./row-menu";
 import { Setup } from "./setup";
+import { SimulationDialog } from "./simulation";
+import { TableScreen } from "./table-screen";
 import { dropAttack, TurnPanel } from "./turn-panel";
 import { type LiveCombat, useLiveCombat } from "./use-live-combat";
 
 const { desk: t, did, sync } = esLiveCombat;
 
 /** Combate en vivo, la pantalla del GM: armar, pelear y terminar. */
-export function LiveCombatDesk({ worldSlug, desk }: { worldSlug: string; desk: CombatDesk }) {
+export function LiveCombatDesk({
+  worldSlug,
+  desk,
+  onTable = false,
+}: {
+  worldSlug: string;
+  desk: CombatDesk;
+  /** Quedó puesta la Vista de jugador: al recargar no se tiene que ver lo del GM. */
+  onTable?: boolean;
+}) {
   const router = useRouter();
   const live = useLiveCombat({
     worldSlug,
@@ -52,9 +71,41 @@ export function LiveCombatDesk({ worldSlug, desk }: { worldSlug: string; desk: C
   const { combat, notice, setNotice, unsaved } = live;
   const fight = combat?.fight;
   const { room } = desk;
+  const [table, setTable] = useState(onTable);
+  /** La que se está simulando; `fresh`: recién armada, todavía no empezó. */
+  const [trying, setTrying] = useState<{ fight: Fight; fresh: boolean } | null>(null);
+  const share = (on: boolean) => {
+    // Doce horas: más que una sesión de juego, y no queda puesta para siempre
+    document.cookie = `${TABLE_COOKIE}=${on ? "1; max-age=43200" : "; max-age=0"}; path=/w; samesite=lax`;
+    setTable(on);
+  };
+  if (table)
+    return (
+      <TableScreen
+        view={fight ? tableView(fight) : { state: "none" }}
+        onExit={() => share(false)}
+      />
+    );
   return (
-    <div className="flex flex-col gap-2">
-      <Header live={live} playthrough={desk.playthrough.name} />
+    <div className="touch-form flex flex-col gap-2">
+      <Header
+        live={live}
+        playthrough={desk.playthrough.name}
+        onShare={() => share(true)}
+        onSimulate={() => fight && setTrying({ fight, fresh: false })}
+      />
+      {!fight && <CombatModes worldSlug={worldSlug} now="fight" />}
+      {trying && (
+        <SimulationDialog
+          fight={trying.fight}
+          onClose={() => setTrying(null)}
+          onApply={async (outcome) => {
+            if (trying.fresh && !(await live.begin(trying.fight))) return false;
+            live.commit(did.simulated, (f) => applyOutcome(f, outcome));
+            return true;
+          }}
+        />
+      )}
       {unsaved && (
         <Note icon={CloudSlashIcon} live>
           <span className="min-w-0 flex-1">{sync.unsaved}</span>
@@ -86,7 +137,14 @@ export function LiveCombatDesk({ worldSlug, desk }: { worldSlug: string; desk: C
           key={JSON.stringify(room?.origin)}
           worldSlug={worldSlug}
           desk={desk}
-          onStart={(fighters) => live.start(fighters, room?.origin ?? null)}
+          onStart={async (fighters) => {
+            const ready = await live.prepare(fighters, room?.origin ?? null);
+            return ready !== null && live.begin(ready);
+          }}
+          onSimulate={async (fighters) => {
+            const ready = await live.prepare(fighters, room?.origin ?? null);
+            if (ready) setTrying({ fight: ready, fresh: true });
+          }}
         />
       ) : fight.summary ? (
         <Ending
@@ -109,7 +167,17 @@ export function LiveCombatDesk({ worldSlug, desk }: { worldSlug: string; desk: C
   );
 }
 
-function Header({ live, playthrough }: { live: LiveCombat; playthrough: string }) {
+function Header({
+  live,
+  playthrough,
+  onShare,
+  onSimulate,
+}: {
+  live: LiveCombat;
+  playthrough: string;
+  onShare: () => void;
+  onSimulate: () => void;
+}) {
   const { combat } = live;
   const fighting = combat && !combat.fight.summary;
   const last = combat?.undos.at(-1);
@@ -133,6 +201,18 @@ function Header({ live, playthrough }: { live: LiveCombat; playthrough: string }
       {combat && (
         <button
           type="button"
+          aria-label={esLiveCombat.table.title}
+          title={esLiveCombat.table.hint}
+          onClick={onShare}
+          className="btn"
+        >
+          <EyeIcon size={18} />
+          <span className="pane-md:inline hidden">{esLiveCombat.table.title}</span>
+        </button>
+      )}
+      {combat && (
+        <button
+          type="button"
           disabled={!last}
           aria-label={last ? t.undoWhat(last) : t.undo}
           title={last ? t.undoWhat(last) : t.undo}
@@ -140,7 +220,7 @@ function Header({ live, playthrough }: { live: LiveCombat; playthrough: string }
           className="btn"
         >
           <ArrowCounterClockwiseIcon size={18} />
-          <span className="pane-md:inline hidden">{t.undo}</span>
+          <span className="pane-lg:inline hidden">{t.undo}</span>
           {last && (
             <small className="text-wiki-muted pane-lg:inline hidden max-w-48 truncate font-normal">
               {last}
@@ -148,14 +228,24 @@ function Header({ live, playthrough }: { live: LiveCombat; playthrough: string }
           )}
         </button>
       )}
-      {fighting && <FightActions live={live} />}
+      {fighting && <FightActions live={live} onSimulate={onSimulate} />}
     </header>
   );
 }
 
 const REINFORCE = "live-combat:reinforce";
-const FightActions = ({ live }: { live: LiveCombat }) => (
+const FightActions = ({ live, onSimulate }: { live: LiveCombat; onSimulate: () => void }) => (
   <>
+    <button
+      type="button"
+      aria-label={esLiveCombat.sim.open}
+      title={esLiveCombat.sim.openRest}
+      onClick={onSimulate}
+      className="btn"
+    >
+      <DiceFiveIcon size={18} />
+      <span className="pane-md:inline hidden">{esLiveCombat.sim.open}</span>
+    </button>
     <button
       type="button"
       aria-label={t.reinforce}
@@ -163,7 +253,7 @@ const FightActions = ({ live }: { live: LiveCombat }) => (
       className="btn"
     >
       <UserPlusIcon size={18} />
-      <span className="pane-md:inline hidden">{t.reinforce}</span>
+      <span className="pane-lg:inline hidden">{t.reinforce}</span>
     </button>
     <button
       type="button"
@@ -197,6 +287,8 @@ function FightDesk({
   /** En una pantalla angosta: el panel del turno tapa la lista. */
   const [turnOpen, setTurnOpen] = useState(false);
   const [reinforcing, setReinforcing] = useState(false);
+  /** La nota a medio escribir: se guarda sola al pasar el turno. */
+  const [draft, setDraft] = useState("");
   const closeMenu = () => setMenu(null);
 
   // Los que ya no están (deshacer, sacar) dejan de estar elegidos
@@ -229,9 +321,14 @@ function FightDesk({
     none();
     amountBox.current?.blur();
   };
-  const pass = () => {
+  const pass = (undoName?: string, before?: (f: Fight) => void) => {
     const c = get(fight, fight.turn);
-    commit(did.pass(c ? nameOf(fight, c) : ""), passTurn);
+    commit(undoName ?? did.pass(c ? nameOf(fight, c) : ""), (f) => {
+      addNote(f, draft);
+      before?.(f);
+      passTurn(f);
+    });
+    setDraft("");
     none();
     setTurnOpen(false);
   };
@@ -262,7 +359,7 @@ function FightDesk({
       return;
     }
     if (event.repeat) return;
-    if (key === "n") return run(pass);
+    if (key === "n") return run(() => pass());
     if (key === "z") return run(() => void undo());
     if (key === "d" && picked.length > 0) return run(() => change(-1));
     if (key === "c" && picked.length > 0) return run(() => change(1));
@@ -291,11 +388,11 @@ function FightDesk({
 
   const current = get(fight, fight.turn);
   const showTurn = turnOpen || !!fight.attack;
-  const column = "pane-lg:h-[max(24rem,calc(100dvh-11.75rem))] min-w-0";
+  const column = "pane-desk:h-[max(24rem,calc(100dvh-11.75rem))] min-w-0";
   const next = (className: string) => (
     <button
       type="button"
-      onClick={pass}
+      onClick={() => pass()}
       title={t.nextHint}
       className={`btn btn-lg h-12! w-full text-[17px] font-bold ${fight.attack ? "" : "btn-primary"} ${className}`}
     >
@@ -307,11 +404,11 @@ function FightDesk({
   return (
     <div
       ref={root}
-      className="pane-lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] grid grid-cols-[minmax(0,1fr)] items-start gap-2"
+      className="pane-desk:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)] grid grid-cols-[minmax(0,1fr)] items-start gap-2"
     >
       <aside
         aria-label={t.turnOf}
-        className={`wiki-glass pane-lg:order-last flex flex-col overflow-hidden ${column}`}
+        className={`wiki-glass pane-desk:order-last flex flex-col overflow-hidden ${column}`}
       >
         <button
           type="button"
@@ -320,7 +417,7 @@ function FightDesk({
             if (fight.attack) dropAttack(fight, commit);
             setTurnOpen(!showTurn);
           }}
-          className="pane-lg:hidden flex min-h-14 w-full items-center gap-2.5 px-2.5 py-2 text-left"
+          className="pane-desk:hidden flex min-h-14 w-full items-center gap-2.5 px-2.5 py-2 text-left"
         >
           {current && <Avatar of={current} />}
           <span className="min-w-0 flex-1">
@@ -335,16 +432,19 @@ function FightDesk({
         </button>
         <div
           key={fight.turn}
-          className={`pane-lg:block pane-lg:min-h-0 pane-lg:flex-1 pane-lg:overflow-y-auto p-3 md:p-4 ${showTurn ? "" : "hidden"}`}
+          className={`pane-desk:block pane-desk:min-h-0 pane-desk:flex-1 pane-desk:overflow-y-auto p-3 md:p-4 ${showTurn ? "" : "hidden"}`}
         >
-          <TurnPanel fight={fight} commit={commit} onMenu={setMenu} />
+          <TurnPanel fight={fight} commit={commit} onMenu={setMenu} onPass={pass} />
+          <div className="mt-4">
+            <TurnNotes fight={fight} commit={commit} draft={draft} onDraft={setDraft} />
+          </div>
         </div>
-        <div className="border-wiki-line pane-lg:block hidden border-t p-2.5">{next("")}</div>
+        <div className="border-wiki-line pane-desk:block hidden border-t p-2.5">{next("")}</div>
       </aside>
       <section
-        className={`wiki-glass pane-lg:flex flex-col ${showTurn ? "hidden" : "flex"} ${column}`}
+        className={`wiki-glass pane-desk:flex flex-col ${showTurn ? "hidden" : "flex"} ${column}`}
       >
-        <div className="pane-lg:min-h-0 pane-lg:flex-1 pane-lg:overflow-y-auto p-1 md:p-2">
+        <div className="pane-desk:min-h-0 pane-desk:flex-1 pane-desk:overflow-y-auto p-1 md:p-2">
           <FightList
             fight={fight}
             commit={commit}
@@ -354,7 +454,7 @@ function FightDesk({
             onFinish={() => commit(did.finish, (f) => finish(f))}
           />
         </div>
-        <div className="border-wiki-line bg-wiki-canvas pane-lg:static sticky -bottom-8 z-20 flex flex-col gap-2 rounded-b-[var(--wiki-radius-panel)] border-t p-2">
+        <div className="border-wiki-line bg-wiki-canvas pane-desk:static sticky -bottom-8 z-20 flex flex-col gap-2 rounded-b-[var(--wiki-radius-panel)] border-t p-2">
           {picked.length === 0 ? (
             <p className="text-wiki-muted flex min-h-11 items-center px-1 text-sm">{t.pick}</p>
           ) : (
@@ -398,7 +498,7 @@ function FightDesk({
               </button>
             </div>
           )}
-          {next("pane-lg:hidden")}
+          {next("pane-desk:hidden")}
         </div>
       </section>
 

@@ -11,12 +11,22 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 **Pedido de Tamara al probar la ficha publicada (2026-12-24), en revisión:**
 
 - **Un objeto o una habilidad se abre en otro panel de la página**, al lado de la ficha, con su dirección propia (`/fichas/<id>/objeto/<id>`, `/fichas/<id>/habilidad/<id>`). Cambia lo del PR 152: ya no es una pestaña. Las direcciones viejas (`?objeto=`) llevan a la nueva.
-- **Mazmorras está en Mundo**, y el apartado **Herramientas** junta Combate, Simulador, Música, Ruleta, Solicitudes y Dados. La pantalla Dados es la misma bandeja de la columna, en grande (`components/dice/dice-stage.tsx`).
+- **Mazmorras está en Mundo**, y el apartado **Herramientas** junta Combate, Música, Ruleta, Solicitudes y Dados. La pantalla Dados es la misma bandeja de la columna, en grande (`components/dice/dice-stage.tsx`).
 - **«Linkear páginas»**, en el editor: busca en lo escrito nombres de otras tarjetas y pregunta una por una (`lib/links/suggest.ts`, `editor/link-helper.tsx`).
 - **Carga más corta:** la sesión se averigua una vez por pedido, la ficha no espera al mundo, y la campana y el registro de tiradas ya no hacen fila con los paneles (van por `/avisos` y `/tiradas`). Lleva la migración `20261231239000`: el cuaderno de un diario se lee unas 10 veces más rápido.
 - **Falta saber por qué tardaba 6 o 7 segundos en la web real:** en local no se reproduce. Las lecturas de más de 0,8 s quedan ahora en el registro de Vercel, con la palabra `[lento]` y el nombre de la consulta (`src/server/supabase.ts`).
 
 **Descarga para el GM y abrir al instante (Tamara, 2026-12-24), en revisión:** cambia la decisión de Alejo del 2026-12-23 de dejar afuera al GM. El riesgo que la motivó sigue: en un dispositivo perdido quedan los secretos sin cifrar; la pantalla lo avisa y viene apagado. Lo guardado se muestra enseguida y la página de verdad lo reemplaza. No lleva migración. `OWN_FORMAT` pasó a 7: las fichas y los diarios guardados se bajan de nuevo solos.
+
+**Inventario y combate unificado (Tamara, 2026-12-24), en revisión, sin migración:**
+
+- **Inventario (PR 201):** se elige en qué espacio va cada cosa equipada, desde el espacio o desde el objeto.
+- **Combate es una sola herramienta** con dos mitades, «En la partida» (`/combate`) y «Simulador» (`/simulador`: bandos, comparar, guardadas y lo que manda el Bestiario).
+- **Simular desde la partida**, al armar o a mitad de la pelea: se aplica el final (la vida se puede corregir antes) o se corta al empezar una ronda y se sigue a mano. El puente con el motor es `lib/live-combat/simulate.ts`.
+- **«Que lo juegue la app»** en cada turno: propone, y el GM acepta, corrige, pide otra opción o descarta.
+- **Notas por turno:** privadas; el ojo las muestra a los jugadores. Quedan en el resumen de la pelea.
+- **Vista de jugador:** tapa la pantalla entera (también al recargar, por la cookie `wiki-table-view`). La vida del grupo en números; de los enemigos, solo lo que el GM mostró; sin iniciativas ni ocultos. Lo que muestra sale de `tableView`, en `player-view.ts`.
+- Los estados que cambian los dados («Velocidad −4») los cuenta la app cuando juega sola; al atacar a mano los suma el GM (el menú del estado lo dice).
 
 **Próxima migración:** va después de `20261231239000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
 

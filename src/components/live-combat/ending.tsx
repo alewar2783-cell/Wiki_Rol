@@ -10,6 +10,7 @@ import { esLiveCombat } from "@/i18n/live-combat";
 import { lower } from "@/lib/live-combat/fight";
 import type { Fight, Summary, SummaryRow } from "@/lib/live-combat/types";
 import { restParty } from "@/server/actions/live-combat";
+import { PastNotes } from "./notes";
 import { list, Note, SectionTitle } from "./parts";
 import type { LiveCombat } from "./use-live-combat";
 
@@ -76,6 +77,12 @@ export function Ending({
         <Rows title={esLiveCombat.setup.party} rows={summary.party} />
         <Rows title={esLiveCombat.setup.enemies} rows={summary.enemies} />
       </div>
+      {summary.notes && summary.notes.length > 0 && (
+        <section>
+          <SectionTitle className="mb-1">{esLiveCombat.notes.ofFight}</SectionTitle>
+          <PastNotes notes={summary.notes} />
+        </section>
+      )}
       {lasting.length > 0 && !summary.rested && (
         <Note icon={BandaidsIcon}>
           <span className="min-w-0 flex-1">{t.lasting(list(lasting))}</span>

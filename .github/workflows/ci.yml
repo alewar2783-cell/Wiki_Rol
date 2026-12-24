@@ -151,7 +151,8 @@ jobs:
         if: always()
         run: df -h /
       - uses: actions/upload-artifact@v4
-        if: failure()
+        # En una corrida a pedido, también las capturas de las pruebas que pasan
+        if: failure() || (success() && inputs.archivos != '')
         with:
           name: playwright-resultados
           path: test-results/

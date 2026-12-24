@@ -43,7 +43,10 @@ function signed(value: number, percent: boolean): string {
 }
 
 /** Lo que cambia un efecto, por ejemplo «V −4», «DMG +20 %» o «sangra 3 por turno». */
-function effectParts(modifiers: ActiveEffect["modifiers"], damagePerTurn: string | null): string[] {
+export function effectParts(
+  modifiers: ActiveEffect["modifiers"],
+  damagePerTurn: string | null,
+): string[] {
   const parts = modifiers.map(
     (m) =>
       `${t.statLabel[m.stat]} ${signed(m.value, m.op === "percent")}${t.effectScope[m.appliesTo]}`,

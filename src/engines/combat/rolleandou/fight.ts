@@ -2,7 +2,7 @@ import type { StatRoll } from "../dice";
 import type { CombatEvent } from "../events";
 import { createRng } from "../rng";
 import { maxOf, rollOf } from "../stats";
-import type { CombatSystem, Fight, FightConfig, FightResult } from "../system";
+import type { CombatSystem, Fight, FightConfig, FightResult, FightState } from "../system";
 import type { Combatant } from "../types";
 import { castAbility, readyNow, targetsOf, usableAbilities } from "./abilities";
 import { type TurnAction, wantsToPursue } from "./ai";
@@ -18,7 +18,7 @@ import {
   think,
 } from "./attack";
 import { concentrate } from "./concentration";
-import { type ChoosePart, startTurnEffects } from "./effects";
+import { type ChoosePart, recomputeMods, startTurnEffects } from "./effects";
 
 // La pelea: iniciativa, rondas, turnos (atacar, huir, rendirse) y el final.
 
@@ -82,13 +82,25 @@ function createRolleandouFight(config: FightConfig): Fight {
   const error = validateFight(config.combatants);
   if (error) throw new Error(error);
 
-  const maxRounds = config.maxRounds ?? DEFAULT_MAX_ROUNDS;
+  const { resume } = config;
+  const maxRounds = (config.maxRounds ?? DEFAULT_MAX_ROUNDS) + (resume ? resume.round - 1 : 0);
   const ctx = createContext(config.combatants, createRng(config.seed));
   const standing = ctx.combatants.filter((c) => isActive(ctx, c));
-  const order = rollInitiative(
-    ctx,
-    standing.map((c) => c.id),
-  );
+  const order = resume
+    ? resume.order
+        .filter(({ id }) => standing.some((c) => c.id === id))
+        .map(({ id, init }) => ({
+          id,
+          roll: { notation: "", total: init, detail: String(init) },
+        }))
+    : rollInitiative(
+        ctx,
+        standing.map((c) => c.id),
+      );
+  if (resume) {
+    ctx.effects = structuredClone(resume.effects);
+    for (const c of standing) recomputeMods(ctx, c.id);
+  }
   const rerolls = ctx.events.splice(0);
   emit(ctx, {
     type: "start",
@@ -100,6 +112,8 @@ function createRolleandouFight(config: FightConfig): Fight {
 
   const all: CombatEvent[] = [];
   let ended: Extract<CombatEvent, { type: "end" }> | null = null;
+  // Los turnos de esta ronda: en una pelea retomada, la primera solo tiene a los que faltan
+  let lineup = resume?.pending ?? order.map((one) => one.id);
   let cursor = 0; // a quién le toca dentro de la ronda
   let roundOpen = false;
 
@@ -116,7 +130,7 @@ function createRolleandouFight(config: FightConfig): Fight {
   // Si ya empieza decidida (por ejemplo, un bando entero con 0 HP), termina antes de la ronda 1
   ended = endEvent(ctx);
   if (ended) emit(ctx, ended);
-  else ctx.round = 1;
+  else ctx.round = resume?.round ?? 1;
 
   /** El huir de un combatiente: lo persigue el más veloz de los que quieren; gana si es más veloz. */
   const flee = (self: Combatant) => {
@@ -182,7 +196,7 @@ function createRolleandouFight(config: FightConfig): Fight {
 
   /** Si ya se jugó la última ronda permitida, cierra la pelea por el tope. */
   const reachedCap = (): boolean => {
-    const left = order.slice(cursor).some((o) => isActive(ctx, getCombatant(ctx, o.id)));
+    const left = lineup.slice(cursor).some((id) => isActive(ctx, getCombatant(ctx, id)));
     if (ctx.round < maxRounds || left) return false;
     finish({ type: "end", round: ctx.round, reason: "round-cap", winnerSide: null });
     return true;
@@ -195,18 +209,26 @@ function createRolleandouFight(config: FightConfig): Fight {
         emit(ctx, { type: "round", round: ctx.round });
         roundOpen = true;
       }
-      while (cursor < order.length) {
-        const c = getCombatant(ctx, (order[cursor++] as { id: string }).id);
+      while (cursor < lineup.length) {
+        const c = getCombatant(ctx, lineup[cursor++] as string);
         if (isActive(ctx, c)) return c;
       }
       if (reachedCap()) return null;
       ctx.round += 1;
+      lineup = order.map((one) => one.id);
       cursor = 0;
       roundOpen = false;
     }
   };
 
+  const state = (): FightState => ({
+    final: ctx.combatants.map((c) => structuredClone(c)),
+    status: { ...ctx.status },
+    effects: structuredClone(ctx.effects),
+  });
+
   const fight: Fight = {
+    state,
     get done() {
       // Hasta entregar start y end (aunque ya esté decidida) todavía hay un next() por hacer
       return ended !== null && ctx.events.length === 0;
@@ -247,9 +269,7 @@ function createRolleandouFight(config: FightConfig): Fight {
         events: all,
         end: ended,
         rounds: ctx.round,
-        final: ctx.combatants.map((c) => structuredClone(c)),
-        status: { ...ctx.status },
-        effects: structuredClone(ctx.effects),
+        ...state(),
       };
     },
   };

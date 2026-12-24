@@ -1,7 +1,16 @@
 import { ATTACK_STATS, type BasicAttackKind, type Defense } from "@/engines/combat/types";
 import { type AttackOption, attackOptions, defenseOptions, isTied, targetsFor } from "./attack";
-import { activeEffects, get, isUp, lastSeen, nextTurn, publicName, wordOf } from "./fight";
-import type { Fight, Fighter, Notice } from "./types";
+import {
+  activeEffects,
+  get,
+  isUp,
+  lastSeen,
+  nextTurn,
+  publicName,
+  publicNotes,
+  wordOf,
+} from "./fight";
+import type { Fight, Fighter, Notice, PublicNote } from "./types";
 
 // Lo que ve un jugador. Sale armado de cero: nombres públicos, palabras en vez de números y nada de los ocultos. Es lo
 // ÚNICO que se guarda en su fila de `live_combat_views`: lo que no sale de acá, el jugador no lo puede ver.
@@ -46,6 +55,8 @@ export type PlayerView =
       state: "end";
       rounds: number;
       enemies: { name: string; word: string | null }[];
+      /** (Las vistas guardadas antes de que hubiera notas no lo traen) */
+      notes?: PublicNote[];
     }
   | {
       state: "fight";
@@ -70,9 +81,11 @@ export type PlayerView =
       attacks: ViewAttack[];
       list: ViewRow[];
       notices: string[];
+      notes?: PublicNote[];
     };
 
 const SHOWN_NOTICES = 3;
+const SHOWN_NOTES = 5;
 
 /** Un aviso sobre un enemigo se calla si el GM volvió a taparlo. */
 function stillValid(f: Fight, notice: Notice): boolean {
@@ -91,19 +104,11 @@ function stillValid(f: Fight, notice: Notice): boolean {
   }
 }
 
-/**
- * La vista de un jugador. null: para él no cambió nada (la pelea empezó con el turno de alguien oculto, así que todavía
- * no se enteró): se deja la fila que tenía.
- */
-export function playerView(f: Fight, pj: string): PlayerView | null {
-  if (f.summary) {
-    const pub = f.summary.pub;
-    return pub && { state: "end", rounds: pub.rounds, enemies: pub.enemies };
-  }
+/** Lo que se puede mostrar de cada uno, tal como estaba en el último turno que vieron. null: todavía no vieron ninguno. */
+function sightOf(f: Fight) {
   const last = lastSeen(f);
   const current = get(f, last?.id);
-  const mine = f.people.find((c) => c.pj === pj);
-  if (!last || !current || !mine) return null;
+  if (!last || !current) return null;
   const { round } = last;
   const visible = (c: Fighter | null): c is Fighter => c !== null && !c.hidden;
 
@@ -130,6 +135,93 @@ export function playerView(f: Fight, pj: string): PlayerView | null {
       name: one.name,
       left: one.until === null ? null : Math.min(one.rounds ?? one.until, one.until - round),
     }));
+  const next = (): Fighter | null => {
+    const ok = (c: Fighter | null) => visible(c) && standing(c);
+    const seenNow = f.seen.filter((one) => one.round === round).map((one) => one.id);
+    const acted = f.round === round ? f.acted.filter((id) => visible(get(f, id))) : [];
+    const { id } =
+      f.round > round
+        ? { id: f.order.find((one) => ok(get(f, one))) ?? null }
+        : nextTurn(f, current.id, [...seenNow, ...acted], ok);
+    return id === current.id ? null : get(f, id);
+  };
+  /** El enemigo que ya no pelea sale de la lista sin decir por qué, salvo que el GM muestre su vida. */
+  const listed = (): Fighter[] =>
+    f.order.flatMap((id) => {
+      const c = get(f, id);
+      return visible(c) && (c.pj || standing(c) || c.id === current.id || c.show.hp) ? [c] : [];
+    });
+  return { round, current, visible, face, standing, base, effectsOf, next, listed };
+}
+
+// ── La Vista de jugador del GM ───────────────────────────────────────────────────────────────────────────────────
+
+export type TableRow = Omit<ViewRow, "me">;
+export type TableView =
+  | { state: "none" }
+  | Extract<PlayerView, { state: "end" }>
+  | {
+      state: "fight";
+      round: number;
+      turn: TableRow;
+      next: string | null;
+      list: TableRow[];
+      notes: PublicNote[];
+    };
+
+/**
+ * Lo que se ve con la tablet apoyada en la mesa, para todos a la vez: del grupo, la vida en números; de los demás, solo lo
+ * que el GM mostró. Sin iniciativas, sin ocultos y sin nada que avise que hay alguno.
+ */
+export function tableView(f: Fight): TableView {
+  if (f.summary) {
+    const { pub } = f.summary;
+    return pub ? { state: "end", ...pub } : { state: "none" };
+  }
+  const sight = sightOf(f);
+  if (!sight) return { state: "none" };
+  const { round, current, face, base, effectsOf } = sight;
+  const row = (real: Fighter): TableRow => {
+    const c = face(real);
+    // Una vida que el GM le oculta a su propio jugador tampoco sale acá
+    const numbers = c.pj ? !c.secretHp : c.show.hp === "numbers";
+    const words = c.pj ? !c.secretHp : c.show.hp !== "";
+    return {
+      ...base(c),
+      turn: c.id === current.id,
+      pj: !!c.pj,
+      word: words ? wordOf(c) : null,
+      hp: numbers ? { now: c.hp, max: c.hpMax } : null,
+      effects: c.pj || c.show.effects ? effectsOf(c).map((one) => one.name) : [],
+      out: (c.pj !== null || c.show.hp !== "") && !isUp(c),
+    };
+  };
+  const next = sight.next();
+  return {
+    state: "fight",
+    round,
+    turn: row(current),
+    next: next && publicName(f, next),
+    list: sight.listed().map(row),
+    notes: publicNotes(f).slice(0, SHOWN_NOTES),
+  };
+}
+
+// ── La de cada jugador ───────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * La vista de un jugador. null: para él no cambió nada (la pelea empezó con el turno de alguien oculto, así que todavía
+ * no se enteró): se deja la fila que tenía.
+ */
+export function playerView(f: Fight, pj: string): PlayerView | null {
+  if (f.summary) {
+    const pub = f.summary.pub;
+    return pub && { state: "end", ...pub };
+  }
+  const sight = sightOf(f);
+  const mine = f.people.find((c) => c.pj === pj);
+  if (!sight || !mine) return null;
+  const { round, current, visible, face, standing, base, effectsOf } = sight;
 
   const row = (real: Fighter): ViewRow => {
     const c = face(real);
@@ -192,13 +284,8 @@ export function playerView(f: Fight, pj: string): PlayerView | null {
       damage: formula(option.kind, "damage"),
       affordable: option.cost <= mine.mana || paid(option.abilityId),
     })),
-    list: f.order.flatMap((id) => {
-      const c = get(f, id);
-      // El enemigo que ya no pelea sale de la lista sin decir por qué, salvo que el GM muestre su vida
-      return visible(c) && (c.pj || standing(c) || c.id === current.id || c.show.hp)
-        ? [row(c)]
-        : [];
-    }),
+    list: sight.listed().map(row),
+    notes: publicNotes(f).slice(0, SHOWN_NOTES),
     notices: f.notices
       .filter(
         (one) =>
@@ -212,14 +299,7 @@ export function playerView(f: Fight, pj: string): PlayerView | null {
   };
 
   function nextFor() {
-    const ok = (c: Fighter | null) => visible(c) && standing(c);
-    const seenNow = f.seen.filter((one) => one.round === round).map((one) => one.id);
-    const acted = f.round === round ? f.acted.filter((id) => visible(get(f, id))) : [];
-    const { id } =
-      f.round > round
-        ? { id: f.order.find((one) => ok(get(f, one))) ?? null }
-        : nextTurn(f, current!.id, [...seenNow, ...acted], ok);
-    const c = id === current!.id ? null : get(f, id);
+    const c = sight!.next();
     return c && { name: publicName(f, c), me: c.id === mine!.id };
   }
 

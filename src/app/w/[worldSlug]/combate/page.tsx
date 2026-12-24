@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LiveCombatDesk } from "@/components/live-combat/gm-screen";
+import { CombatModes } from "@/components/live-combat/modes";
 import { PlayerCombatScreen } from "@/components/live-combat/player-screen";
 import { es } from "@/i18n/es";
 import { esLiveCombat } from "@/i18n/live-combat";
+import { TABLE_COOKIE } from "@/lib/live-combat/table-cookie";
 import { getWorldCombatSettings } from "@/server/queries/combat";
 import {
   getCombatDesk,
@@ -45,8 +48,21 @@ async function LiveCombatContent({
   if (world.myRole === "gm" && !viewAs) {
     const { sala } = await searchParams;
     const desk = await getCombatDesk(world, typeof sala === "string" ? sala : null);
-    if (!desk) return <Empty text={esLiveCombat.setup.noPlaythrough} />;
-    return <LiveCombatDesk key={desk.playthrough.id} worldSlug={world.slug} desk={desk} />;
+    if (!desk)
+      return (
+        <div className="flex flex-col gap-3">
+          <Empty text={esLiveCombat.setup.noPlaythrough} />
+          <CombatModes worldSlug={world.slug} now="fight" />
+        </div>
+      );
+    return (
+      <LiveCombatDesk
+        key={desk.playthrough.id}
+        worldSlug={world.slug}
+        desk={desk}
+        onTable={(await cookies()).get(TABLE_COOKIE)?.value === "1"}
+      />
+    );
   }
   const participationId = await getCombatParticipation(world);
   if (!participationId) return <Empty text={esLiveCombat.player.none} />;

@@ -1,7 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+import { newSeed } from "@/components/combat/run-state";
 import { BellIcon } from "@/components/icons/bell";
+import { CheckIcon } from "@/components/icons/check";
 import { DiceFiveIcon } from "@/components/icons/dice-five";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
 import { PersonArmsSpreadIcon } from "@/components/icons/person-arms-spread";
@@ -37,18 +39,26 @@ import {
   nextTurn,
   spend,
 } from "@/lib/live-combat/fight";
+import { applyOutcome, playTurn, type PlayedTurn } from "@/lib/live-combat/simulate";
 import type { Attack, Fight, Fighter } from "@/lib/live-combat/types";
 import type { OpenMenu } from "./fight-list";
 import { ATTACK_ICONS, DEFENSE_ICONS, speedLabel } from "./kinds";
 import { Avatar, DiceBox, list, Note, NumberBox, SectionTitle } from "./parts";
 import { coverers } from "./row-menu";
+import { OutcomeRows, TurnLog, withHp } from "./simulation";
 import type { Commit } from "./use-live-combat";
 
 const { desk: t, did } = esLiveCombat;
 const DEFENSES: Defense[] = ["dodge", "block", "deflect", "counter"];
 const decimal = (value: number) => String(Math.round(value * 100) / 100).replace(".", ",");
 
-type Props = { fight: Fight; commit: Commit; onMenu: (menu: OpenMenu) => void };
+type Props = {
+  fight: Fight;
+  commit: Commit;
+  onMenu: (menu: OpenMenu) => void;
+  /** Pasa el turno; antes, hace ese cambio en el mismo paso de «Deshacer». */
+  onPass: (undo: string, before: (f: Fight) => void) => void;
+};
 
 /** Quién tiene el turno y, si ataca, el ataque paso a paso. */
 export function TurnPanel(props: Props) {
@@ -104,7 +114,69 @@ export function TurnPanel(props: Props) {
 const bigButton =
   "btn h-auto min-h-12 min-w-0 justify-start gap-3 px-3 py-1.5 text-left whitespace-normal";
 
-function TurnOf({ fight, commit, c }: Props & { c: Fighter }) {
+/** Lo que la app haría en este turno: se acepta, se corrige la vida, se pide otra opción o se descarta. */
+function PlayedByApp({
+  fight,
+  commit,
+  onPass,
+  c,
+  played,
+  onAgain,
+  onClose,
+}: Props & { c: Fighter; played: PlayedTurn; onAgain: () => void; onClose: () => void }) {
+  const [hp, setHp] = useState<Record<string, number>>({});
+  const { sim } = esLiveCombat;
+  const outcome = withHp(played.outcome, hp);
+  const label = did.played(nameOf(fight, c));
+  return (
+    <section
+      aria-label={sim.played}
+      className="bg-wiki-control flex flex-col gap-2.5 rounded-xl border border-(--wiki-focus) p-3"
+    >
+      <SectionTitle>{sim.played}</SectionTitle>
+      <TurnLog lines={played.lines} />
+      <OutcomeRows
+        fight={fight}
+        rows={outcome.rows}
+        onlyChanged
+        onHp={(id, value) => setHp((current) => ({ ...current, [id]: value }))}
+      />
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => onPass(label, (f) => applyOutcome(f, outcome))}
+          className="btn btn-primary col-span-2 font-bold"
+        >
+          <CheckIcon size={18} />
+          {sim.accept}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            commit(label, (f) => applyOutcome(f, outcome));
+            onClose();
+          }}
+          className="btn"
+        >
+          {sim.acceptOnly}
+        </button>
+        <button type="button" onClick={onAgain} className="btn">
+          {sim.reroll}
+        </button>
+        <button type="button" onClick={onClose} className="btn btn-quiet col-span-2">
+          {sim.drop}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function TurnOf(props: Props & { c: Fighter }) {
+  const { fight, commit, c } = props;
+  // Lo que propuso la app. El número distingue una opción de la otra
+  const [auto, setAuto] = useState<{ n: number; played: PlayedTurn | string } | null>(null);
+  const play = () =>
+    setAuto((last) => ({ n: (last?.n ?? 0) + 1, played: playTurn(fight, newSeed()) }));
   const next = nextTurn(fight, fight.turn, [...fight.acted, c.id]);
   const follows = get(fight, next.id);
   const attacks = attacksOf(c);
@@ -137,6 +209,33 @@ function TurnOf({ fight, commit, c }: Props & { c: Fighter }) {
           {esLiveCombat.reaction} <b>{reactionOf(c)}</b>
         </p>
       </div>
+      {auto && typeof auto.played !== "string" ? (
+        <PlayedByApp
+          {...props}
+          key={auto.n}
+          played={auto.played}
+          onAgain={play}
+          onClose={() => setAuto(null)}
+        />
+      ) : (
+        <div>
+          <button
+            type="button"
+            disabled={!isUp(c)}
+            title={esLiveCombat.sim.playHint}
+            onClick={play}
+            className="btn h-12 w-full"
+          >
+            <DiceFiveIcon size={20} />
+            {esLiveCombat.sim.play}
+          </button>
+          {auto && (
+            <p role="alert" className="text-wiki-muted mt-1 text-[13px]">
+              {auto.played as string}
+            </p>
+          )}
+        </div>
+      )}
       {attacks.length === 0 && <p className="text-wiki-muted text-[13px]">{t.noAttacks}</p>}
       {attacks.length > 0 && (
         <section>

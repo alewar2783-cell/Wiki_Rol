@@ -110,7 +110,7 @@ const byHand = async (gm: Page, name: string, hp: number) => {
 
 test("el GM lleva la pelea y Ana juega desde su celular sin enterarse de lo oculto", async ({
   browser,
-}) => {
+}, info) => {
   const client = await gmClient();
   const { worldId, lifeId } = await prepare(client);
   // Si una corrida anterior quedó por la mitad, su pelea se cierra
@@ -262,6 +262,46 @@ test("el GM lleva la pelea y Ana juega desde su celular sin enterarse de lo ocul
     await gm.keyboard.press("Escape");
     await expect(inFight).toContainText("Con heridas");
     expect(await leaks()).toEqual([]);
+
+    // Una nota: nace privada, y le llega a Ana cuando el GM la muestra
+    await gm.getByLabel("Escribir una nota de este turno").fill("Cruje una rama");
+    await gm.getByRole("button", { name: "Guardar nota" }).click();
+    await gm.getByRole("button", { name: "Mostrar esta nota a los jugadores" }).click();
+    await expect(ana.getByText("Cruje una rama")).toBeVisible();
+
+    // Que la app juegue el turno: propone, y nada cambia si se descarta
+    await passUntil(gm, "Bandido");
+    await gm.getByRole("button", { name: "Que lo juegue la app" }).click();
+    const proposed = gm.getByRole("region", { name: "Lo que haría" });
+    await expect(proposed.getByRole("button", { name: "Aceptar y pasar el turno" })).toBeVisible();
+    await gm.screenshot({ path: info.outputPath("turno-automatico.png") });
+    await proposed.getByRole("button", { name: "Descartar" }).click();
+    await gm.setViewportSize({ width: 1080, height: 810 });
+    await gm.screenshot({ path: info.outputPath("tablet.png") });
+
+    // La Vista de jugador tapa todo, y sigue puesta si se recarga
+    await gm.getByRole("button", { name: "Vista de jugador", exact: true }).click();
+    const shared = gm.getByRole("dialog", { name: "Vista de jugador" });
+    for (const again of [false, true]) {
+      if (again) await gm.reload();
+      await expect(shared.getByText("Cruje una rama")).toBeVisible();
+      await expect(shared.getByText("Lyra", { exact: true })).toBeVisible();
+      expect(await shared.innerText()).not.toMatch(new RegExp(`${SECRET}|${HP}|87\\d\\d`));
+      await expect(gm.getByRole("button", { name: "Siguiente turno" })).toHaveCount(0);
+    }
+    await gm.screenshot({ path: info.outputPath("vista-de-jugador.png") });
+    await gm.getByRole("button", { name: "Salir de la vista de jugador" }).click();
+
+    // Simular lo que falta y llevarlo a la partida
+    await gm.getByRole("button", { name: "Simular", exact: true }).click();
+    const sim = gm.getByRole("dialog", { name: "Simular la pelea" });
+    await expect(sim.getByRole("status")).toBeVisible();
+    await gm.screenshot({ path: info.outputPath("simular.png") });
+    await sim.getByRole("button", { name: "Aplicar a la partida" }).click();
+    await expect(sim).toHaveCount(0);
+    await expect(gm.getByRole("button", { name: /^Deshacer: simulación/ })).toBeVisible();
+    expect(await leaks()).toEqual([]);
+    await gm.setViewportSize({ width: 1440, height: 900 });
 
     // Terminar, descansar y armar otra
     await gm.getByRole("button", { name: "Terminar la pelea" }).click();

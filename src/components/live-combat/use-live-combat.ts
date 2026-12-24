@@ -193,19 +193,19 @@ export function useLiveCombat({
     }
   }, [flush, show, worldSlug]);
 
-  /** Empieza la pelea. Devuelve si pudo. */
-  const start = useCallback(
-    async (fighters: FighterInput[], origin: FightOrigin | null): Promise<boolean> => {
+  /** Arma la pelea, con la iniciativa ya tirada, sin empezarla. null si no pudo. */
+  const prepare = useCallback(
+    async (fighters: FighterInput[], origin: FightOrigin | null): Promise<Fight | null> => {
       // La vida, la de este momento: la pantalla pudo quedar abierta un rato
       const fresh = await read();
       if (!fresh?.ok) {
         setNotice(fresh?.error ?? t.errors.generic);
-        return false;
+        return null;
       }
       if (fresh.combat) {
         show(fresh.combat);
         setNotice(t.sync.reloaded);
-        return false;
+        return null;
       }
       const fight = startFight(
         fighters.map((input) => {
@@ -218,6 +218,14 @@ export function useLiveCombat({
         }),
       );
       fight.origin = origin;
+      return fight;
+    },
+    [read, show],
+  );
+
+  /** Empieza una pelea ya armada. Devuelve si pudo. */
+  const begin = useCallback(
+    async (fight: Fight): Promise<boolean> => {
       const started = await startCombat({ worldSlug, playthroughId, fight }).catch(() => null);
       if (!started?.ok) {
         setNotice(started?.error ?? t.errors.generic);
@@ -227,7 +235,7 @@ export function useLiveCombat({
       show({ id: started.id, version: 1, fight, undos: [] });
       return true;
     },
-    [playthroughId, read, show, worldSlug],
+    [playthroughId, show, worldSlug],
   );
 
   const close = useCallback(async (): Promise<boolean> => {
@@ -309,7 +317,8 @@ export function useLiveCombat({
     setNotice,
     commit,
     undo,
-    start,
+    prepare,
+    begin,
     close,
     retry: flush,
   };

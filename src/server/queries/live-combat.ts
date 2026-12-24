@@ -9,7 +9,7 @@ import { fromSheet } from "@/lib/live-combat/from-app";
 import type { InboxRow } from "@/lib/live-combat/inputs";
 import type { PlayerView } from "@/lib/live-combat/player-view";
 import { closedSchema, fightSchema } from "@/lib/live-combat/schema";
-import type { Fight, Summary } from "@/lib/live-combat/types";
+import type { Fight, Summary, SummaryNote } from "@/lib/live-combat/types";
 import type { SheetAbility } from "@/lib/sheets/abilities";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
 import { readOrThrow } from "@/server/read";
@@ -198,7 +198,7 @@ export async function getSheetNumbers(
   return numbers;
 }
 
-export type PastFight = { enemies: string[]; rounds: number };
+export type PastFight = { enemies: string[]; rounds: number; notes: SummaryNote[] };
 /** Las últimas peleas terminadas de la partida y los estados que siguen de la última. */
 export async function getPastFights(
   playthroughId: string,
@@ -217,9 +217,9 @@ export async function getPastFights(
   );
   const parsed = closedSchema.safeParse(row?.state);
   if (!parsed.success) return { last: null, lasting: [] };
-  const { enemies, rounds, rested, lasting } = parsed.data.summary;
+  const { enemies, rounds, rested, lasting, notes = [] } = parsed.data.summary;
   return {
-    last: { enemies: enemies.map((one) => one.name), rounds },
+    last: { enemies: enemies.map((one) => one.name), rounds, notes },
     lasting: rested ? [] : lasting,
   };
 }

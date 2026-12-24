@@ -291,7 +291,7 @@ export function Popover({
       aria-label={label}
       data-combat-menu
       style={place}
-      className="wiki-float bg-wiki-canvas text-wiki-text fixed z-[55] max-h-[calc(100dvh-1rem)] w-[min(20.5rem,calc(100vw-1rem))] overflow-y-auto p-1.5 text-[15px]"
+      className="wiki-float touch-form bg-wiki-canvas text-wiki-text fixed z-[55] max-h-[calc(100dvh-1rem)] w-[min(20.5rem,calc(100vw-1rem))] overflow-y-auto p-1.5 text-[15px]"
     >
       {children}
     </div>,

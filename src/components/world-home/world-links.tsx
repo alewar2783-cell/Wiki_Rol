@@ -16,7 +16,6 @@ import { ScrollIcon } from "@/components/icons/scroll";
 import { ShieldChevronIcon } from "@/components/icons/shield-chevron";
 import { SpinnerBallIcon } from "@/components/icons/spinner-ball";
 import { SquaresFourIcon } from "@/components/icons/squares-four";
-import { SwordIcon } from "@/components/icons/sword";
 import { TimelineMenuList } from "@/components/timeline/timeline-menu";
 import { es } from "@/i18n/es";
 import type { TimelineInfo } from "@/lib/timeline/types";
@@ -30,7 +29,6 @@ const ICONS = {
   catalog: PackageIcon,
   dungeons: CastleTurretIcon,
   bestiary: PawPrintIcon,
-  simulator: SwordIcon,
   music: MusicNotesIcon,
   roulette: SpinnerBallIcon,
   requests: ChatTeardropTextIcon,

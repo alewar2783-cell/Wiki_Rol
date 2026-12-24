@@ -16,6 +16,7 @@ import type { PlayerInput } from "@/lib/live-combat/inputs";
 import type { PlayerView, ViewAttack, ViewMe, ViewRow } from "@/lib/live-combat/player-view";
 import type { PlayerCombat } from "@/server/queries/live-combat";
 import { ATTACK_ICONS, DEFENSE_ICONS, speedLabel } from "./kinds";
+import { PublicNotes } from "./notes";
 import { Avatar, Bar, DiceBox, diceInput, digits, Note, SectionTitle, whole } from "./parts";
 import { usePlayerCombat } from "./use-player-combat";
 
@@ -82,6 +83,7 @@ export function PlayerCombatScreen({
               ))}
             </ul>
           )}
+          <PublicNotes notes={view.notes} />
         </>
       )}
       {view.state === "fight" && (
@@ -172,6 +174,7 @@ function InFight({
           ))}
         </ul>
       )}
+      <PublicNotes notes={view.notes} />
       <Me
         me={view.me}
         send={send}

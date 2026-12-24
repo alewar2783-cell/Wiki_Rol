@@ -277,7 +277,7 @@ export const es = {
   toolsHome: {
     title: "Herramientas",
     combatNote: "La pelea en curso y las anteriores",
-    simulatorNote: "Probar una pelea sin tocar las fichas",
+    combatGmNote: "Llevar la pelea, simularla o probar otras",
     musicNote: "Escenas, mezcla y efectos",
     rouletteNote: "Habilidades al azar para los personajes",
     diceNote: "La bandeja grande, con todos los dados y el registro",
@@ -3652,7 +3652,6 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     requests: "Solicitudes",
     maps: "Mapas",
     dungeons: "Mazmorras",
-    simulator: "Simulador",
     liveCombat: "Combate",
     music: "Música",
     roulette: "Ruleta",
