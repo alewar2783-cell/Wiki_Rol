@@ -11,3 +11,8 @@ public/musica/
 
 # La app sin conexión compilada
 public/sin-conexion/
+
+# Datos generados por scripts/mapas/
+scripts/mapas/mapas/
+scripts/mapas/.prueba/
+scripts/mapas/kit/piezas.json

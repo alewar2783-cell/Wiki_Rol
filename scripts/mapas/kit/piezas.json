@@ -1,0 +1,538 @@
+{
+ "monte": {
+  "categoria": "relieve",
+  "archivos": [
+   "monte-1.webp",
+   "monte-2.webp",
+   "monte-3.webp",
+   "monte-4.webp",
+   "monte-5.webp"
+  ]
+ },
+ "monte_nevado": {
+  "categoria": "relieve",
+  "archivos": [
+   "monte_nevado-1.webp",
+   "monte_nevado-2.webp",
+   "monte_nevado-3.webp",
+   "monte_nevado-4.webp",
+   "monte_nevado-5.webp"
+  ]
+ },
+ "monte_arido": {
+  "categoria": "relieve",
+  "archivos": [
+   "monte_arido-1.webp",
+   "monte_arido-2.webp",
+   "monte_arido-3.webp"
+  ]
+ },
+ "volcan": {
+  "categoria": "relieve",
+  "archivos": [
+   "volcan-1.webp"
+  ]
+ },
+ "colina": {
+  "categoria": "relieve",
+  "archivos": [
+   "colina-1.webp",
+   "colina-2.webp",
+   "colina-3.webp"
+  ]
+ },
+ "duna": {
+  "categoria": "relieve",
+  "archivos": [
+   "duna-1.webp",
+   "duna-2.webp",
+   "duna-3.webp"
+  ]
+ },
+ "pino": {
+  "categoria": "arboles",
+  "archivos": [
+   "pino-1.webp",
+   "pino-2.webp",
+   "pino-3.webp",
+   "pino-4.webp"
+  ]
+ },
+ "pino_nevado": {
+  "categoria": "arboles",
+  "archivos": [
+   "pino_nevado-1.webp",
+   "pino_nevado-2.webp",
+   "pino_nevado-3.webp",
+   "pino_nevado-4.webp"
+  ]
+ },
+ "roble": {
+  "categoria": "arboles",
+  "archivos": [
+   "roble-1.webp",
+   "roble-2.webp",
+   "roble-3.webp",
+   "roble-4.webp"
+  ]
+ },
+ "arbol_seco": {
+  "categoria": "arboles",
+  "archivos": [
+   "arbol_seco-1.webp",
+   "arbol_seco-2.webp",
+   "arbol_seco-3.webp",
+   "arbol_seco-4.webp"
+  ]
+ },
+ "bosque_pinos": {
+  "categoria": "arboles",
+  "archivos": [
+   "bosque_pinos-1.webp",
+   "bosque_pinos-2.webp"
+  ]
+ },
+ "bosque_nevado": {
+  "categoria": "arboles",
+  "archivos": [
+   "bosque_nevado-1.webp",
+   "bosque_nevado-2.webp"
+  ]
+ },
+ "bosque_seco": {
+  "categoria": "arboles",
+  "archivos": [
+   "bosque_seco-1.webp",
+   "bosque_seco-2.webp"
+  ]
+ },
+ "bosque_robles": {
+  "categoria": "arboles",
+  "archivos": [
+   "bosque_robles-1.webp",
+   "bosque_robles-2.webp"
+  ]
+ },
+ "aldea": {
+  "categoria": "lugares",
+  "archivos": [
+   "aldea-1.webp",
+   "aldea-2.webp",
+   "aldea-3.webp"
+  ]
+ },
+ "pueblo": {
+  "categoria": "lugares",
+  "archivos": [
+   "pueblo-1.webp",
+   "pueblo-2.webp"
+  ]
+ },
+ "castillo": {
+  "categoria": "lugares",
+  "archivos": [
+   "castillo-1.webp"
+  ]
+ },
+ "fortaleza": {
+  "categoria": "lugares",
+  "archivos": [
+   "fortaleza-1.webp"
+  ]
+ },
+ "ciudad_hielo": {
+  "categoria": "lugares",
+  "archivos": [
+   "ciudad_hielo-1.webp"
+  ]
+ },
+ "ciudad_pantano": {
+  "categoria": "lugares",
+  "archivos": [
+   "ciudad_pantano-1.webp"
+  ]
+ },
+ "ciudad_desierto": {
+  "categoria": "lugares",
+  "archivos": [
+   "ciudad_desierto-1.webp"
+  ]
+ },
+ "torre": {
+  "categoria": "lugares",
+  "archivos": [
+   "torre-1.webp"
+  ]
+ },
+ "templo": {
+  "categoria": "lugares",
+  "archivos": [
+   "templo-1.webp"
+  ]
+ },
+ "ruinas": {
+  "categoria": "lugares",
+  "archivos": [
+   "ruinas-1.webp"
+  ]
+ },
+ "campamento": {
+  "categoria": "lugares",
+  "archivos": [
+   "campamento-1.webp"
+  ]
+ },
+ "faro": {
+  "categoria": "lugares",
+  "archivos": [
+   "faro-1.webp"
+  ]
+ },
+ "cartel": {
+  "categoria": "lugares",
+  "archivos": [
+   "cartel-1.webp"
+  ]
+ },
+ "campos": {
+  "categoria": "campo",
+  "archivos": [
+   "campos-1.webp",
+   "campos-2.webp",
+   "campos-3.webp",
+   "campos-4.webp",
+   "campos-5.webp"
+  ]
+ },
+ "huerta": {
+  "categoria": "campo",
+  "archivos": [
+   "huerta-1.webp",
+   "huerta-2.webp"
+  ]
+ },
+ "molino": {
+  "categoria": "campo",
+  "archivos": [
+   "molino-1.webp",
+   "molino-2.webp"
+  ]
+ },
+ "granja": {
+  "categoria": "campo",
+  "archivos": [
+   "granja-1.webp"
+  ]
+ },
+ "puente": {
+  "categoria": "campo",
+  "archivos": [
+   "puente-1.webp"
+  ]
+ },
+ "puerta": {
+  "categoria": "lugares",
+  "archivos": [
+   "puerta-1.webp"
+  ]
+ },
+ "mercado": {
+  "categoria": "lugares",
+  "archivos": [
+   "mercado-1.webp"
+  ]
+ },
+ "fuente": {
+  "categoria": "lugares",
+  "archivos": [
+   "fuente-1.webp"
+  ]
+ },
+ "taberna": {
+  "categoria": "lugares",
+  "archivos": [
+   "taberna-1.webp"
+  ]
+ },
+ "herreria": {
+  "categoria": "lugares",
+  "archivos": [
+   "herreria-1.webp"
+  ]
+ },
+ "cuartel": {
+  "categoria": "lugares",
+  "archivos": [
+   "cuartel-1.webp"
+  ]
+ },
+ "casa": {
+  "categoria": "ciudad",
+  "archivos": [
+   "casa-1.webp",
+   "casa-2.webp",
+   "casa-3.webp",
+   "casa-4.webp",
+   "casa-5.webp",
+   "casa-6.webp"
+  ]
+ },
+ "manzana": {
+  "categoria": "ciudad",
+  "archivos": [
+   "manzana-1.webp",
+   "manzana-2.webp",
+   "manzana-3.webp",
+   "manzana-4.webp",
+   "manzana-5.webp"
+  ]
+ },
+ "caseron": {
+  "categoria": "ciudad",
+  "archivos": [
+   "caseron-1.webp",
+   "caseron-2.webp",
+   "caseron-3.webp"
+  ]
+ },
+ "torreon": {
+  "categoria": "ciudad",
+  "archivos": [
+   "torreon-1.webp"
+  ]
+ },
+ "plaza": {
+  "categoria": "ciudad",
+  "archivos": [
+   "plaza-1.webp"
+  ]
+ },
+ "jardin": {
+  "categoria": "ciudad",
+  "archivos": [
+   "jardin-1.webp",
+   "jardin-2.webp"
+  ]
+ },
+ "palma": {
+  "categoria": "arboles",
+  "archivos": [
+   "palma-1.webp",
+   "palma-2.webp",
+   "palma-3.webp",
+   "palma-4.webp"
+  ]
+ },
+ "cactus": {
+  "categoria": "arboles",
+  "archivos": [
+   "cactus-1.webp",
+   "cactus-2.webp",
+   "cactus-3.webp",
+   "cactus-4.webp"
+  ]
+ },
+ "sauce": {
+  "categoria": "arboles",
+  "archivos": [
+   "sauce-1.webp",
+   "sauce-2.webp",
+   "sauce-3.webp",
+   "sauce-4.webp"
+  ]
+ },
+ "junco": {
+  "categoria": "arboles",
+  "archivos": [
+   "junco-1.webp",
+   "junco-2.webp",
+   "junco-3.webp"
+  ]
+ },
+ "pasto": {
+  "categoria": "arboles",
+  "archivos": [
+   "pasto-1.webp",
+   "pasto-2.webp",
+   "pasto-3.webp"
+  ]
+ },
+ "flores": {
+  "categoria": "arboles",
+  "archivos": [
+   "flores-1.webp",
+   "flores-2.webp",
+   "flores-3.webp",
+   "flores-4.webp"
+  ]
+ },
+ "roca": {
+  "categoria": "relieve",
+  "archivos": [
+   "roca-1.webp",
+   "roca-2.webp",
+   "roca-3.webp"
+  ]
+ },
+ "roca_nevada": {
+  "categoria": "relieve",
+  "archivos": [
+   "roca_nevada-1.webp",
+   "roca_nevada-2.webp",
+   "roca_nevada-3.webp"
+  ]
+ },
+ "roca_arida": {
+  "categoria": "relieve",
+  "archivos": [
+   "roca_arida-1.webp",
+   "roca_arida-2.webp",
+   "roca_arida-3.webp"
+  ]
+ },
+ "charco": {
+  "categoria": "relieve",
+  "archivos": [
+   "charco-1.webp",
+   "charco-2.webp",
+   "charco-3.webp"
+  ]
+ },
+ "aldea_nieve": {
+  "categoria": "lugares",
+  "archivos": [
+   "aldea_nieve-1.webp",
+   "aldea_nieve-2.webp",
+   "aldea_nieve-3.webp"
+  ]
+ },
+ "aldea_desierto": {
+  "categoria": "lugares",
+  "archivos": [
+   "aldea_desierto-1.webp",
+   "aldea_desierto-2.webp",
+   "aldea_desierto-3.webp"
+  ]
+ },
+ "aldea_pantano": {
+  "categoria": "lugares",
+  "archivos": [
+   "aldea_pantano-1.webp",
+   "aldea_pantano-2.webp",
+   "aldea_pantano-3.webp"
+  ]
+ },
+ "pueblo_nieve": {
+  "categoria": "lugares",
+  "archivos": [
+   "pueblo_nieve-1.webp",
+   "pueblo_nieve-2.webp"
+  ]
+ },
+ "pueblo_desierto": {
+  "categoria": "lugares",
+  "archivos": [
+   "pueblo_desierto-1.webp",
+   "pueblo_desierto-2.webp"
+  ]
+ },
+ "pueblo_pantano": {
+  "categoria": "lugares",
+  "archivos": [
+   "pueblo_pantano-1.webp",
+   "pueblo_pantano-2.webp"
+  ]
+ },
+ "oasis": {
+  "categoria": "lugares",
+  "archivos": [
+   "oasis-1.webp"
+  ]
+ },
+ "cabana": {
+  "categoria": "lugares",
+  "archivos": [
+   "cabana-1.webp"
+  ]
+ },
+ "alcazar": {
+  "categoria": "lugares",
+  "archivos": [
+   "alcazar-1.webp"
+  ]
+ },
+ "puerta_castillo": {
+  "categoria": "lugares",
+  "archivos": [
+   "puerta_castillo-1.webp"
+  ]
+ },
+ "capilla": {
+  "categoria": "lugares",
+  "archivos": [
+   "capilla-1.webp"
+  ]
+ },
+ "caballeriza": {
+  "categoria": "lugares",
+  "archivos": [
+   "caballeriza-1.webp"
+  ]
+ },
+ "barraca": {
+  "categoria": "lugares",
+  "archivos": [
+   "barraca-1.webp"
+  ]
+ },
+ "cocina": {
+  "categoria": "lugares",
+  "archivos": [
+   "cocina-1.webp"
+  ]
+ },
+ "pozo": {
+  "categoria": "lugares",
+  "archivos": [
+   "pozo-1.webp"
+  ]
+ },
+ "torre_castillo": {
+  "categoria": "ciudad",
+  "archivos": [
+   "torre_castillo-1.webp"
+  ]
+ },
+ "practica": {
+  "categoria": "ciudad",
+  "archivos": [
+   "practica-1.webp"
+  ]
+ },
+ "carro": {
+  "categoria": "ciudad",
+  "archivos": [
+   "carro-1.webp"
+  ]
+ },
+ "barriles": {
+  "categoria": "ciudad",
+  "archivos": [
+   "barriles-1.webp"
+  ]
+ },
+ "estandarte": {
+  "categoria": "ciudad",
+  "archivos": [
+   "estandarte-1.webp"
+  ]
+ },
+ "cipres": {
+  "categoria": "arboles",
+  "archivos": [
+   "cipres-1.webp",
+   "cipres-2.webp",
+   "cipres-3.webp"
+  ]
+ }
+}

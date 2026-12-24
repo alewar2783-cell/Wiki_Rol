@@ -1,0 +1,12 @@
+# Este repositorio es público: solo entra el mundo inventado de ejemplo, nunca los mapas de una campaña
+/mapas/*
+!/mapas/atlas.json
+!/mapas/mundo/
+!/mapas/bosque/
+!/mapas/ciudad/
+
+# Se vuelven a generar
+/mapas/*/anteriores/
+/mapas/*/fondo.webp
+/.prueba/
+__pycache__/
