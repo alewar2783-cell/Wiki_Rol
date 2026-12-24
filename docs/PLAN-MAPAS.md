@@ -1,6 +1,6 @@
 # Mapas que se acercan, dentro de la wiki: plan
 
-**Estado:** propuesta del 2026-12-23, solo documentos. **No hay nada programado.** Tamara probó la idea con una herramienta en su PC y quiere que termine dentro de la wiki. Contó que Alejo le delegó el sistema de mapas. Como `maps` y `map_fog` no se tocan sin su permiso expreso, falta que Alejo conteste [las preguntas del final](#preguntas-para-alejo).
+**Estado:** propuesta del 2026-12-23, solo documentos. **No hay nada programado.** Tamara probó la idea con una herramienta de escritorio, que desde el 2026-12-23 está en [scripts/mapas](../scripts/mapas/README.md), y quiere que termine dentro de la wiki. Contó que Alejo le delegó el sistema de mapas. Como `maps` y `map_fog` no se tocan sin su permiso expreso, falta que Alejo conteste [las preguntas del final](#preguntas-para-alejo).
 
 **Qué se logra:** un solo mapa del mundo que se explora como Google Maps. Al acercarse aparece el detalle de cada región, después la ciudad y después un edificio. Cada lugar abre su página de la wiki, y cada jugador ve solo lo que su partida descubrió.
 
@@ -129,7 +129,7 @@ Cada una es un PR y se publica sola.
 3. **¿Autorizás sumar las tablas nuevas a la limpieza de audiencias y a exportar y restaurar?** Son funciones que hoy también usan `maps`. *Recomendado: sí. Va junto con la 1.*
 4. **Niebla: ¿la dejamos afuera hasta la M4, o autorizás desde ahora que el visor nuevo lea y guarde en `map_fog`?** *Recomendado: afuera. Descubrir lugares ya cubre lo secreto.*
 5. **¿El dibujo puede quedar fuera de la auditoría, con sus últimas 20 versiones aparte?** *Recomendado: sí, por espacio.*
-6. **¿Las 161 piezas (árboles, casas, torres) pueden ir en el repositorio?** Son dibujos genéricos hechos por código, sin nada de la campaña. Así no gastan la transferencia de Supabase. También hace falta el OK de Tamara, que las hizo. *Recomendado: sí.*
+6. **¿Las 161 piezas (árboles, casas, torres) pueden ir en el repositorio?** Son dibujos genéricos hechos por código, sin nada de la campaña. Así no gastan la transferencia de Supabase. *Tamara dio su OK el 2026-12-23: están en `scripts/mapas/kit/piezas/`, con el resto de la herramienta. Falta el de Alejo, que es mergear ese PR.*
 7. **¿Cuándo entra?** *Recomendado: después de publicar T6, T9 y T10, y nunca antes del 2027-01-01. La migración toma el primer número libre ese día.*
 
 Aplicar cualquier migración a la base real sigue pidiendo un OK aparte, con respaldo y `--dry-run`.

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Atlas</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23141f30'/><path d='M6 24 13 9l5 9 3-5 5 11z' fill='%23d8b25c'/></svg>"
+    />
+    <link rel="stylesheet" href="/kit/atlas/atlas.css" />
+  </head>
+  <body>
+    <canvas id="c" tabindex="0" aria-label="Mapa"></canvas>
+    <header>
+      <div id="busca">
+        <input
+          id="q"
+          type="search"
+          placeholder="Buscar un lugar o un mapa"
+          autocomplete="off"
+          aria-label="Buscar un lugar o un mapa"
+        />
+        <div id="hallado" role="listbox" hidden></div>
+      </div>
+      <nav id="migas" aria-label="Dónde estás"></nav>
+    </header>
+    <div id="arriba">
+      <span id="estado" role="status"></span
+      ><button id="deshacer" title="Deshacer (Ctrl+Z)">Deshacer</button
+      ><button id="rehacer" title="Rehacer (Ctrl+Y)">Rehacer</button
+      ><button id="jugador" aria-pressed="false">Ver como jugador</button
+      ><button id="imagen">Guardar imagen</button>
+    </div>
+    <div id="tools" role="toolbar" aria-label="Herramientas" aria-orientation="vertical"></div>
+    <aside id="panel" aria-label="Opciones"></aside>
+    <div id="aviso" role="status" hidden></div>
+    <div id="zoom">
+      <button id="mas" aria-label="Acercar">+</button
+      ><button id="menos" aria-label="Alejar">−</button
+      ><button id="mundo" title="Ver todo el mundo (0)">Todo</button>
+    </div>
+    <div id="cartel" role="alert" hidden></div>
+    <dialog id="dlg"></dialog>
+    <input id="archivo" type="file" accept=".json" hidden />
+    <script type="module" src="/kit/atlas/editor.js"></script>
+  </body>
+</html>
