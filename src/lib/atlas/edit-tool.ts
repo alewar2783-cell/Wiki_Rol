@@ -372,6 +372,7 @@ export function createEditTool(
       const others = items.filter((one) => isLoose(atlas, one) && !sameItem(one, item));
       onSelect(isSelected(item) ? others : [...others, item]);
     },
+    double: () => mode.kind !== "select", // dos piezas seguidas no son un doble clic
     hover(at) {
       if (mode.kind !== "select") {
         mouse = at.point;

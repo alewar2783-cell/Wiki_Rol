@@ -34,6 +34,8 @@ export type AtlasTool = {
   cancel: () => void;
   /** Tocó sin arrastrar. */
   tap: (at: Gesture) => void;
+  /** ¿Usó el doble clic? Si no, el mapa se acerca. */
+  double: (at: Gesture) => boolean;
   hover: (at: Gesture) => string;
   leave: () => void;
   /** ¿Usó la tecla? */
@@ -245,7 +247,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
   const startDrag = ([px, py]: Point, moved: boolean) => {
     drag = { px, py, x: camera.x, y: camera.y, moved };
   };
-  const gesture = (event: PointerEvent): Gesture => {
+  const gesture = (event: MouseEvent): Gesture => {
     const point = local(event);
     return { point, world: toWorld(...point), shift: event.shiftKey };
   };
@@ -336,6 +338,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     zoomAt(Math.exp(-delta * (event.ctrlKey ? 0.01 : 0.0021)), ...local(event));
   };
   const doubleClick = (event: MouseEvent) => {
+    if (tool?.double(gesture(event))) return;
     if (hit(local(event))?.k !== "lugares") zoomAt(1.9, ...local(event));
   };
   const leave = () => tool?.leave();
