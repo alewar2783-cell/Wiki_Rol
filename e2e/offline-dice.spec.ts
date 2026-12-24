@@ -52,7 +52,7 @@ test("Los dados se tiran en modo avión y llegan una sola vez, con la marca", as
   const page = await context.newPage();
   await signIn(page, "ana@wiki.local");
   await page.goto("/sin-internet");
-  const toggle = page.getByRole("switch", { name: "Mi ficha" });
+  const toggle = page.getByRole("switch", { name: "Mi ficha", exact: true });
   await toggle.click();
   await expect(toggle).toBeEnabled({ timeout: 60_000 });
   await expect(toggle).toHaveAttribute("aria-checked", "true");

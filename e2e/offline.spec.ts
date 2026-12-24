@@ -178,9 +178,9 @@ test("Wiki por secciones: guarda lo tildado, no lo oculto, y no deja nada al cer
   expect(await stored(ana)).toEqual(EMPTY);
   expect(asked).toEqual([]);
 
-  // La pantalla: todo apagado, sin rastro de lo oculto, y mirar los tamaños no guarda nada
+  // La pantalla: todo apagado (la ficha, si se guarda, viene con imágenes), sin rastro de lo oculto, y mirar los tamaños no guarda nada
   await openOffline(ana);
-  for (const toggle of await ana.getByRole("switch").all())
+  for (const toggle of await ana.getByRole("switch", { name: /^(?!Con imágenes: Mi ficha)/ }).all())
     await expect(toggle).toHaveAttribute("aria-checked", "false");
   await expect(ana.getByRole("switch", { name: "Páginas visitadas" })).toHaveCount(0);
   await expect(ana.getByRole("switch", { name: new RegExp(SECRET) })).toHaveCount(0);
@@ -508,7 +508,7 @@ test("El GM descarga su wiki y las fichas: se abren al instante, y con «Ver com
   await expect(gm.getByText(/incluye los secretos/)).toBeVisible();
   await expect(gm.getByRole("switch", { name: "Mi diario" })).toHaveCount(0);
   await flip(gm.getByRole("switch", { name: names.section, exact: true }), true);
-  await flip(gm.getByRole("switch", { name: "Fichas de los personajes" }), true);
+  await flip(gm.getByRole("switch", { name: "Fichas de los personajes", exact: true }), true);
   expect((await stored(gm)).own).toContain("sheet");
   const sheets = (await (await gm.request.get("/sin-internet/ficha")).json()) as {
     copies: { name: string; path: string; readOnly?: boolean }[];
@@ -644,7 +644,7 @@ test("Mi ficha y mi diario: se abren en modo avión, y apagarlos borra lo suyo",
   expect(words.error).toBeNull();
 
   await ana.goto("/sin-internet");
-  await flip(ana.getByRole("switch", { name: "Mi ficha" }), true);
+  await flip(ana.getByRole("switch", { name: "Mi ficha", exact: true }), true);
   await flip(ana.getByRole("switch", { name: "Mi diario" }), true);
   expect(await stored(ana)).toMatchObject({ on: true, copies: [], own: ["journal", "sheet"] });
   expect((await stored(ana)).images).toBeGreaterThan(0);
@@ -675,7 +675,7 @@ test("Mi ficha y mi diario: se abren en modo avión, y apagarlos borra lo suyo",
 
   // Apagar un interruptor borra lo suyo y deja lo otro
   await ana.goto("/sin-internet");
-  await flip(ana.getByRole("switch", { name: "Mi ficha" }), false);
+  await flip(ana.getByRole("switch", { name: "Mi ficha", exact: true }), false);
   expect(await stored(ana)).toMatchObject({ on: true, own: ["journal"], images: 0 });
   await flip(ana.getByRole("switch", { name: "Mi diario" }), false);
   expect(await stored(ana)).toEqual(EMPTY);

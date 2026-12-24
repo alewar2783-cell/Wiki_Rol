@@ -166,7 +166,7 @@ test("El GM escribe y la app sin conexión también pasan la revisión", async (
 
   const ana = await enter(browser, "ana@wiki.local", PHONE);
   await ana.goto("/sin-internet");
-  const toggle = ana.getByRole("switch", { name: "Mi ficha" });
+  const toggle = ana.getByRole("switch", { name: "Mi ficha", exact: true });
   await toggle.click();
   await expect(toggle).toBeEnabled({ timeout: 60_000 });
   await expect

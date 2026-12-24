@@ -20,13 +20,7 @@ import { sendRolls } from "./roll-send";
 import { sendUnsent } from "./send";
 import { editChanges, listChanges, pendingChanges, withChangesLock } from "./sheet-changes";
 import { sendChanges } from "./sheet-send";
-import {
-  type OfflineStore,
-  type OwnKind,
-  type SavedCopy,
-  type Tx,
-  wipe,
-} from "./store";
+import { type OfflineStore, type OwnKind, type SavedCopy, type Tx, wipe } from "./store";
 import { isWhole } from "./wiki-sections";
 
 // Guardar y comprobar lo que se usa sin internet (T4 y T6a). Dos reglas mandan:
