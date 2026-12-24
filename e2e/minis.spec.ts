@@ -7,6 +7,7 @@ import {
   openNow,
   openPart,
   showMinisTab,
+  closePart,
 } from "./helpers";
 
 // Las mini-fichas (FM parte 5) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork y el GM
@@ -77,7 +78,7 @@ async function openSheet(page: Page, href: string, tabName: Tab = "Estadísticas
 }
 
 async function saved(page: Page) {
-  await expect(page.locator("[data-sheet-saving=no]")).toBeAttached();
+  await expect(page.locator("[data-sheet-saving=yes]")).toHaveCount(0);
 }
 
 const minisTab = (page: Page) => page.getByRole("tabpanel", { name: "Mini-fichas" });
@@ -222,8 +223,7 @@ test("Mini-fichas 3. una habilidad de la mini-ficha cobra de su propia vida: Usa
   const panel = await createAbility(ana, name);
   await addCost(panel, "Vida", "2");
   await saved(ana);
-  await ana.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
-  await expect(panel).toHaveCount(0);
+  await closePart(ana, name);
 
   await showTab(ana, "Estadísticas");
   await expect(life(ana)).toHaveValue("9");

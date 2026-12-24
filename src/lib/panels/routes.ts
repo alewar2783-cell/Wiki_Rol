@@ -8,9 +8,13 @@ export type PanelKind =
   | "wiki"
   | "people"
   | "world"
+  | "tools"
+  | "dice"
   | "page"
   | "sheet"
   | "sheets"
+  | "item"
+  | "ability"
   | "map"
   | "maps"
   | "dungeon"
@@ -42,6 +46,8 @@ export type PanelRoute = {
   href: string;
   /** El tramo variable de la dirección (la página, la ficha, el mapa…). */
   id: string | null;
+  /** Un objeto o una habilidad (`id` es su ficha): su código. */
+  part?: string;
   /** Una dirección linda («/fichas/los-lobos/lyra», «/p/la-cueva»): sus tramos. La base dice a qué lleva; no sirve para comparar paneles. */
   named?: [name: string] | [scope: string, name: string];
   query: Record<string, string>;
@@ -52,6 +58,8 @@ const STATIC: Record<string, PanelKind> = {
   wiki: "wiki",
   personajes: "people",
   mundo: "world",
+  herramientas: "tools",
+  dados: "dice",
   fichas: "sheets",
   mapas: "maps",
   mazmorras: "dungeons",
@@ -82,6 +90,9 @@ const WITH_ID: Record<string, PanelKind> = {
   sesiones: "session",
 };
 
+/** Lo que se abre de una ficha en su propio panel: /fichas/<id>/objeto/<id>. */
+const SHEET_PARTS: Record<string, PanelKind> = { objeto: "item", habilidad: "ability" };
+
 /** La pantalla de una dirección del mundo, o null si no es una que vaya en un panel (una imagen, otro mundo, otro sitio). */
 export function parsePanelHref(worldSlug: string, href: string): PanelRoute | null {
   let url: URL;
@@ -106,6 +117,11 @@ export function parsePanelHref(worldSlug: string, href: string): PanelRoute | nu
   const [section = "", id = "", ...rest] = path.split("/");
   const kind = Object.hasOwn(WITH_ID, section) ? WITH_ID[section] : undefined;
   if (!kind || !id) return null;
+  const [piece = "", part = ""] = rest;
+  const partKind = Object.hasOwn(SHEET_PARTS, piece) ? SHEET_PARTS[piece] : undefined;
+  if (kind === "sheet" && rest.length === 2 && partKind && part) {
+    return { ...base, kind: partKind, key: path, id, part };
+  }
   if (rest.length > 0) {
     const [name] = rest;
     if ((kind !== "sheet" && kind !== "page") || rest.length > 1 || !name) return null;
@@ -124,6 +140,32 @@ export function parsePanelHref(worldSlug: string, href: string): PanelRoute | nu
 export function samePanel(worldSlug: string, a: string, b: string): boolean {
   const left = parsePanelHref(worldSlug, a);
   return left !== null && left.key === parsePanelHref(worldSlug, b)?.key;
+}
+
+/** Lo abierto de una ficha: un objeto o una habilidad. */
+export const isSheetPart = (route: PanelRoute | null) =>
+  route?.kind === "item" || route?.kind === "ability";
+
+/**
+ * En qué panel va lo que se abre «al lado»: el objeto o la habilidad toma el lugar del que ya estaba abierto de esa misma
+ * ficha, así no se amontonan; y nunca tapa el panel desde donde se tocó. `panels`: el principal y los laterales.
+ */
+export function besideSlot(
+  worldSlug: string,
+  panels: readonly string[],
+  from: number,
+  href: string,
+  max: number,
+): number | "beside" {
+  const route = parsePanelHref(worldSlug, href);
+  if (isSheetPart(route)) {
+    const taken = panels.findIndex((open) => {
+      const other = parsePanelHref(worldSlug, open);
+      return isSheetPart(other) && other?.id === route?.id;
+    });
+    if (taken >= 0) return taken;
+  }
+  return panels.length > max && from === max ? max - 1 : "beside";
 }
 
 /** El inicio aparece solo cuando no hay nada abierto: no es un panel que se ponga al lado de otro. */

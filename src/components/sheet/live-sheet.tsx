@@ -18,7 +18,8 @@ const RECENT_MS = 60_000;
  * mira cuál fue el último: si se perdió alguno, recarga.
  */
 export function useSheetEvents(
-  pageId: string,
+  /** Nulo: no escucha (otra pantalla abierta ya lo hace). */
+  pageId: string | null,
   onChange: () => void,
   onLive?: (live: boolean) => void,
 ) {
@@ -28,6 +29,7 @@ export function useSheetEvents(
     handlers.current = { onChange, onLive };
   });
   useEffect(() => {
+    if (!pageId) return;
     let stop = false;
     let unsubscribe = () => {};
     // Varios avisos seguidos (p. ej. − − −) se juntan en una sola recarga

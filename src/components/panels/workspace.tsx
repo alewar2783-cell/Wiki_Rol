@@ -14,12 +14,19 @@ import {
 } from "react";
 import type { Card, Section, SectionId } from "@/lib/panels/cards";
 import { type WorldMenu, withMenu } from "@/lib/panels/menu";
-import { canSitBeside, parsePanelHref, samePanel } from "@/lib/panels/routes";
+import {
+  besideSlot,
+  canSitBeside,
+  isSheetPart,
+  parsePanelHref,
+  samePanel,
+} from "@/lib/panels/routes";
 import { belongsTo, screenSection, sectionHref, startSection } from "@/lib/panels/sections";
 import {
   addRecent,
   addShortcut,
   closePanel,
+  MAX_SIDE,
   emptyWorkspace,
   openPanel,
   pinTab,
@@ -28,6 +35,7 @@ import {
   restoreSection,
   type Workspace,
 } from "@/lib/panels/workspace";
+import { sheetPath } from "@/lib/sheet-path";
 import { useWorldMenu } from "./use-world-menu";
 
 type WorkspaceApi = {
@@ -46,6 +54,8 @@ type WorkspaceApi = {
   update: (change: (state: Workspace) => Workspace) => void;
   /** Abrir en el panel activo, en uno dado, o al lado. */
   open: (href: string, at?: number | "beside") => void;
+  /** Abrir al lado del panel `from`. */
+  openBeside: (href: string, from: number) => void;
   close: (index: number) => void;
   goHome: () => void;
   pin: (href: string) => void;
@@ -78,6 +88,9 @@ export function useWorkspace(): WorkspaceApi {
   if (!value) throw new Error("useWorkspace fuera de WorkspaceProvider");
   return value;
 }
+
+/** Para lo que también se dibuja fuera de un mundo: null si no hay mesa. */
+export const useOptionalWorkspace = () => useContext(Context);
 
 const CHANGED = "wiki:workspace";
 
@@ -225,12 +238,21 @@ export function WorkspaceProvider({
         const result = openPanel(before, current, route.href, wanted, same);
         go = result.go;
         // Una dirección linda sigue enseguida en la del código: esa es la que se recuerda
-        if (route.named) return result.state;
+        // Un objeto suelto tampoco: lo reciente es su ficha
+        if (route.named || isSheetPart(route)) return result.state;
         return addRecent(result.state, route.href, Date.now(), same);
       });
       if (go) router.push(go);
     },
     [router, same, update, worldSlug],
+  );
+
+  const openBeside = useCallback(
+    (href: string, from: number) => {
+      const { side } = readWorkspace(readRaw(key));
+      open(href, besideSlot(worldSlug, [mainRef.current, ...side], from, href, MAX_SIDE));
+    },
+    [key, open, worldSlug],
   );
 
   const close = useCallback(
@@ -308,7 +330,7 @@ export function WorkspaceProvider({
   // Lo que se abre por un enlace cualquiera también cuenta como reciente; en el inicio no queda nada abierto al lado
   useEffect(() => {
     const route = parsePanelHref(worldSlug, main);
-    if (!route || route.named) return;
+    if (!route || route.named || isSheetPart(route)) return;
     update((before) => {
       if (route.kind === "home") {
         return before.side.length || before.active || before.currentTab
@@ -332,7 +354,7 @@ export function WorkspaceProvider({
   }, [card]);
 
   // Tocar un apartado abre su pantalla. En PC, al cambiar de uno a otro, se guardan las ventanas y vuelven las que tenía;
-  // tocarlo de nuevo lleva a su pantalla. En el celular, la Wiki y las solicitudes abren su lista, y los demás también si
+  // tocarlo de nuevo lleva a su pantalla. En el celular, la Wiki abre su lista, y los demás también si
   // su pantalla ya está a la vista.
   const setSection = useCallback(
     (id: SectionId) => {
@@ -342,7 +364,7 @@ export function WorkspaceProvider({
       const screen = sectionHref(worldSlug, id);
       setSectionState(id);
       if (!window.matchMedia("(min-width: 768px)").matches) {
-        const listed = id === "wiki" || id === "requests" || same(current, screen);
+        const listed = id === "wiki" || same(current, screen);
         if (listed) setSheet("list");
         else open(screen, 0);
         return;
@@ -355,11 +377,12 @@ export function WorkspaceProvider({
       update((before) => {
         const shown = atHome ? null : current;
         const saved = rememberSection(before, previous, shown, shown ? before.side : []);
-        const back = restoreSection(
-          saved,
-          id,
-          (href) => cardRef.current(href) !== null && belongsTo(worldSlug, id, href),
-        );
+        const back = restoreSection(saved, id, (href) => {
+          // Un objeto no está en la lista del servidor: vale mientras esté su ficha
+          const route = parsePanelHref(worldSlug, href);
+          const listed = isSheetPart(route) ? sheetPath(worldSlug, route?.id ?? "") : href;
+          return cardRef.current(listed) !== null && belongsTo(worldSlug, id, href);
+        });
         if (!back) {
           go = screen;
           return { ...saved, side: [], active: 0, focus: false, currentTab: null, empty: false };
@@ -392,6 +415,7 @@ export function WorkspaceProvider({
       state,
       update,
       open,
+      openBeside,
       close,
       goHome,
       pin,
@@ -422,6 +446,7 @@ export function WorkspaceProvider({
       state,
       update,
       open,
+      openBeside,
       close,
       goHome,
       pin,

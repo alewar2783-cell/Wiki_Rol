@@ -1,5 +1,5 @@
 import { type Browser, devices, expect, type Page, test } from "@playwright/test";
-import { editData, lobosSheetHref, person } from "./helpers";
+import { editData, lobosSheetHref, person, closePart } from "./helpers";
 
 // La categoría de 1 a 10 de los objetos: el GM marca en el molde qué tipos la llevan, Ana la pone en
 // su ficha, y se lee en la tabla, en el panel y en el celular. Todo inventado.
@@ -9,7 +9,7 @@ const unused = `Orbe ${run}`;
 const name = `Colgante ${run}`;
 
 const tab = (page: Page) => page.getByRole("tabpanel", { name: "Inventario" });
-const saved = (page: Page) => expect(page.locator("[data-sheet-saving=no]")).toBeAttached();
+const saved = (page: Page) => expect(page.locator("[data-sheet-saving=yes]")).toHaveCount(0);
 
 async function openInventory(page: Page, href: string) {
   await page.goto(href);
@@ -75,7 +75,8 @@ test("el GM marca un tipo con categoría y Ana le pone 3,5 a su reliquia", async
   await grade.blur();
   await expect(panel.getByRole("alert")).toContainText("La categoría va de 1 a 10");
 
-  // Al recargar queda la buena, y se lee junto al tipo
+  // Al recargar queda la buena, y se lee junto al tipo (con la ficha a lo ancho, la tabla muestra esa columna)
+  await closePart(ana, name);
   await openInventory(ana, lyra);
   const line = tab(ana)
     .getByRole("row")

@@ -160,6 +160,8 @@ export async function getWorkspaceCards({
   const wikiHome = tool("wiki", "wiki", es.wikiHome.card);
   const combat = tool("combate", "combat", es.nav.liveCombat);
   const roulette = tool("ruleta", "roulette", es.nav.roulette);
+  const toolsHome = tool("herramientas", "tools", text.sections.tools);
+  const dice = tool("dados", "dice", es.nav.dice);
   const group = (title: string, cards: (Card | false)[]): CardGroup => ({
     title,
     cards: cards.filter((card) => card !== false),
@@ -197,6 +199,8 @@ export async function getWorkspaceCards({
         wikiHome,
         people,
         worldHome,
+        toolsHome,
+        dice,
         allMaps,
         quests,
         ...time,
@@ -248,31 +252,26 @@ export async function getWorkspaceCards({
           groups: [
             group(text.groups.quests, [quests]),
             group(text.groups.time, [...time, calendarsCard]),
+            group(text.groups.dungeons, [...dungeonCards, allDungeons]),
             group(text.groups.creatures, [bestiary]),
             // mockup v3: los mapas van al final
             group(text.groups.maps, [...mapCards, allMaps]),
           ],
         },
         {
-          id: "dungeons",
-          title: text.sections.dungeons,
+          id: "tools",
+          title: text.sections.tools,
+          count: pending.length,
           groups: [
-            group(text.groups.dungeons, [...dungeonCards, allDungeons]),
-            group(text.groups.tools, [
+            group(text.groups.table, [
               hasCombat && combat,
               hasSimulator && simulator,
+              dice,
               music,
               roulette,
             ]),
-          ],
-        },
-        {
-          id: "requests",
-          title: text.sections.requests,
-          count: pending.length,
-          groups: [
-            group(text.groups.pending, pending.map(requestCard)),
-            group(text.groups.answered, [
+            group(es.nav.requests, [
+              ...pending.map(requestCard),
               ...answered.slice(0, ANSWERED_SHOWN).map(requestCard),
               inbox,
             ]),
@@ -303,6 +302,8 @@ export async function getWorkspaceCards({
       wikiHome,
       people,
       worldHome,
+      toolsHome,
+      dice,
       allMaps,
       quests,
       ...time,
@@ -335,22 +336,20 @@ export async function getWorkspaceCards({
         id: "world",
         title: text.sections.world,
         groups: [
-          group(text.groups.combat, [hasCombat && combat, roulette]),
-          group(text.groups.quests, [quests, inbox]),
+          group(text.groups.quests, [quests]),
           group(text.groups.time, time),
+          // Solo si la base le mostró alguna: sin mazmorras visibles, no aparece ni el título
+          ...(dungeonCards.length > 0
+            ? [group(text.groups.dungeons, [...dungeonCards, allDungeons])]
+            : []),
           group(text.groups.maps, [...mapCards, allMaps]),
         ],
       },
-      // Solo si la base le mostró alguna: sin mazmorras visibles, ni el apartado aparece
-      ...(dungeonCards.length > 0
-        ? [
-            {
-              id: "dungeons" as const,
-              title: text.sections.dungeons,
-              groups: [group(text.groups.dungeons, [...dungeonCards, allDungeons])],
-            },
-          ]
-        : []),
+      {
+        id: "tools",
+        title: text.sections.tools,
+        groups: [group(text.groups.table, [hasCombat && combat, dice, roulette, inbox])],
+      },
     ],
   };
 }

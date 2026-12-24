@@ -262,7 +262,7 @@ test("el secreto nunca viaja: Ana no recibe ningún CANARIO", async ({ page }) =
   await expect(life).toHaveValue("8");
   await resources.getByRole("button", { name: "Sumar a Vida" }).click();
   await expect(life).toHaveValue("9");
-  await expect(page.locator('[data-sheet-saving="no"]')).toBeAttached();
+  await expect(page.locator("[data-sheet-saving=yes]")).toHaveCount(0);
   // A10: el historial se ve y las notas secretas del GM sobre Lyra no llegan: ni la sección, ni un aviso
   await page.getByRole("button", { name: "Historial de vida y maná" }).click();
   const history = page.getByRole("dialog", { name: "Historial de vida y maná" });
@@ -654,7 +654,7 @@ test("Ana usa su ficha y Bruno lo ve en directo; el GM crea la ficha de Tork", a
   await expect(brunoVida).toContainText("8/10", { timeout: 15_000 });
   await anaVida.getByRole("button", { name: "Sumar a Vida" }).click();
   await expect(brunoVida).toContainText("9/10", { timeout: 15_000 });
-  await expect(ana.locator('[data-sheet-saving="no"]')).toBeAttached();
+  await expect(ana.locator("[data-sheet-saving=yes]")).toHaveCount(0);
 
   // El GM crea la ficha de Tork en Los Lobos desde Ajustes (si un intento anterior no lo hizo)
   await lobosSheetHref(gm, "Tork");

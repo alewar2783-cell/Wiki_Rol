@@ -12,9 +12,10 @@ import { UsersThreeIcon } from "@/components/icons/users-three";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { es } from "@/i18n/es";
+import { useSheetLinks } from "./sheet-links";
 import type { IconComponent } from "@/components/icons/icon";
 import { equipmentRows, shortText } from "@/lib/sheets/equipment";
-import { openItemHref, type SheetItem } from "@/lib/sheets/inventory";
+import { type SheetItem } from "@/lib/sheets/inventory";
 import { isCustomTab, type SheetTabKey } from "@/lib/sheets/tabs";
 import { FoldCard } from "./fold-card";
 import { sheetCard } from "./look";
@@ -160,6 +161,7 @@ export function SheetSummary({
       />
     </button>
   ));
+  const { itemHref } = useSheetLinks();
   const allRows = context.effects ? equipmentRows(equipped, context.liveLines) : [];
   const rows = allGear ? allRows : allRows.slice(0, QUICK_GEAR);
   return (
@@ -234,7 +236,7 @@ export function SheetSummary({
                             className="w-[38%] truncate py-1 pr-2 text-left font-bold pointer-coarse:py-3"
                           >
                             <Link
-                              href={openItemHref(row.itemId)}
+                              href={itemHref(row.itemId)}
                               scroll={false}
                               className="hover:underline"
                             >

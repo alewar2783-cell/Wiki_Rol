@@ -7,8 +7,7 @@ const SCREENS: Record<SectionId, { path: string; kind: PanelKind }> = {
   wiki: { path: "wiki", kind: "wiki" },
   people: { path: "personajes", kind: "people" },
   world: { path: "mundo", kind: "world" },
-  dungeons: { path: "mazmorras", kind: "dungeons" },
-  requests: { path: "solicitudes", kind: "requests" },
+  tools: { path: "herramientas", kind: "tools" },
 };
 
 /** La dirección de la pantalla de un apartado. */
@@ -25,6 +24,8 @@ export function screenSection(worldSlug: string, href: string): SectionId | null
 const HOME_OF: Partial<Record<PanelKind, SectionId>> = {
   sheet: "people",
   sheets: "people",
+  item: "people",
+  ability: "people",
   journal: "people",
   map: "world",
   maps: "world",
@@ -33,13 +34,16 @@ const HOME_OF: Partial<Record<PanelKind, SectionId>> = {
   quests: "world",
   graph: "world",
   catalog: "world",
-  simulator: "world",
-  combat: "world",
-  music: "world",
-  roulette: "world",
   bestiary: "world",
-  dungeon: "dungeons",
-  request: "requests",
+  dungeon: "world",
+  dungeons: "world",
+  combat: "tools",
+  simulator: "tools",
+  music: "tools",
+  roulette: "tools",
+  dice: "tools",
+  request: "tools",
+  requests: "tools",
 };
 
 /** Con qué apartado se arranca al entrar directo a una dirección. */
@@ -61,8 +65,8 @@ export function belongsTo(worldSlug: string, id: SectionId, href: string): boole
   return own === null || own === id;
 }
 
-/** Las pantallas de apartado que van a lo ancho: con ellas la lista arranca achicada. */
+/** Las pantallas que van a lo ancho: con ellas la lista arranca achicada. */
 export function isWideScreen(worldSlug: string, href: string): boolean {
-  const id = screenSection(worldSlug, href);
-  return id === "people" || id === "world" || id === "dungeons";
+  const kind = parsePanelHref(worldSlug, href)?.kind;
+  return kind === "people" || kind === "world" || kind === "tools" || kind === "dungeons";
 }

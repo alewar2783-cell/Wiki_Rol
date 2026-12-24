@@ -1,5 +1,6 @@
 import "server-only";
 import { UUID } from "@/lib/theme/schema";
+import { getSessionUser } from "@/server/session";
 import { createSupabaseServerClient } from "@/server/supabase";
 import { readOrThrow } from "@/server/read";
 
@@ -29,9 +30,7 @@ const imageOf = (slug: string, assetId: unknown) =>
 
 export async function listHubWorlds(): Promise<HubWorld[]> {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return [];
 
   const members = await readOrThrow(

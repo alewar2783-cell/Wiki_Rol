@@ -68,7 +68,7 @@ describe("AbilityGroups", () => {
     const html = render();
     expect(html).toContain("Primera línea\nSegunda línea");
     expect(html).toContain(`aria-label="${es.abilities.look.collapse("Chispa")}"`);
-    expect(html).toContain("?habilidad=Chispa");
+    expect(html).toContain("/habilidad/Chispa");
   });
 
   test("en lista arrancan cerradas", () => {

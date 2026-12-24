@@ -14,7 +14,7 @@ const MAX_RECENTS = 12;
 
 const tab = z.object({ href: z.string(), side: z.array(z.string()).max(MAX_SIDE) });
 
-const SECTIONS = ["wiki", "people", "world", "dungeons", "requests"] as const;
+const SECTIONS = ["wiki", "people", "world", "tools"] as const;
 /** Las ventanas que tenía abiertas un apartado: son solo direcciones, nunca títulos ni textos. */
 const remembered = z.object({
   main: z.string().nullable(),

@@ -1,4 +1,5 @@
 import type { IconComponent } from "@/components/icons/icon";
+import { BackpackIcon } from "@/components/icons/backpack";
 import { BookOpenTextIcon } from "@/components/icons/book-open-text";
 import { CalendarBlankIcon } from "@/components/icons/calendar-blank";
 import { CalendarDotsIcon } from "@/components/icons/calendar-dots";
@@ -6,11 +7,13 @@ import { CastleTurretIcon } from "@/components/icons/castle-turret";
 import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
 import { ClipboardTextIcon } from "@/components/icons/clipboard-text";
 import { ClockCounterClockwiseIcon } from "@/components/icons/clock-counter-clockwise";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
 import { FileTextIcon } from "@/components/icons/file-text";
 import { FilmSlateIcon } from "@/components/icons/film-slate";
 import { FolderIcon } from "@/components/icons/folder";
 import { GearSixIcon } from "@/components/icons/gear-six";
 import { GraphIcon } from "@/components/icons/graph";
+import { HammerIcon } from "@/components/icons/hammer";
 import { IdentificationCardIcon } from "@/components/icons/identification-card";
 import { MapTrifoldIcon } from "@/components/icons/map-trifold";
 import { MusicNotesIcon } from "@/components/icons/music-notes";
@@ -19,6 +22,7 @@ import { PackageIcon } from "@/components/icons/package";
 import { PawPrintIcon } from "@/components/icons/paw-print";
 import { ScrollIcon } from "@/components/icons/scroll";
 import { ShieldChevronIcon } from "@/components/icons/shield-chevron";
+import { SparkleIcon } from "@/components/icons/sparkle";
 import { SpinnerBallIcon } from "@/components/icons/spinner-ball";
 import { SwordIcon } from "@/components/icons/sword";
 import { TableIcon } from "@/components/icons/table";
@@ -33,11 +37,15 @@ export const KIND_ICONS: Record<Card["kind"], IconComponent> = {
   wiki: BookOpenTextIcon,
   people: UsersThreeIcon,
   world: MapTrifoldIcon,
+  tools: HammerIcon,
+  dice: DiceFiveIcon,
   page: FileTextIcon,
   folder: FolderIcon,
   collection: TableIcon,
   sheet: IdentificationCardIcon,
   sheets: ClipboardTextIcon,
+  item: BackpackIcon,
+  ability: SparkleIcon,
   map: MapTrifoldIcon,
   maps: MapTrifoldIcon,
   dungeon: CastleTurretIcon,

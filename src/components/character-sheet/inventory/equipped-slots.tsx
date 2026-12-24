@@ -3,13 +3,8 @@
 import { PersonArmsSpreadIcon } from "@/components/icons/person-arms-spread";
 import Link from "next/link";
 import { es } from "@/i18n/es";
-import {
-  atLeastZero,
-  openItemHref,
-  type SheetItem,
-  slotUsage,
-  unslottedEquipped,
-} from "@/lib/sheets/inventory";
+import { useSheetLinks } from "../sheet-links";
+import { atLeastZero, type SheetItem, slotUsage, unslottedEquipped } from "@/lib/sheets/inventory";
 import type { SheetField, SheetModule } from "@/lib/sheets/variables";
 import { type EquipmentZone, itemZone, ZONES, zoneOf } from "@/lib/sheets/equipment-zones";
 import { CrownIcon } from "@/components/icons/crown";
@@ -39,12 +34,13 @@ const ZONE_ICONS: Record<EquipmentZone, IconComponent> = {
 // se desequipa nada: se ve en rojo y no entra nada más.
 
 function ItemLinks({ items }: { items: SheetItem[] }) {
+  const { itemHref } = useSheetLinks();
   return items.length > 0 ? (
     <ul className="flex flex-col">
       {items.map((item) => (
         <li key={item.id} className="min-w-0 truncate">
           <Link
-            href={openItemHref(item.id)}
+            href={itemHref(item.id)}
             scroll={false}
             className="text-wiki-link text-sm hover:underline"
           >

@@ -99,7 +99,7 @@ wiki-rol/
     └── proxy.ts           # Antes `middleware` (Next 16): refresca la sesión
 ```
 
-**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `menu` (el árbol, que se pide después de la página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `combate`, `bestiario`, `catalogo`, `solicitudes`, `auditoria`, `papelera`, `propuestas` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `sin-internet`, `auth`, `conectar-ia`, `oauth/consent`, `api/mcp` y `demo`.
+**Rutas de un mundo** (`src/app/w/[worldSlug]/`, en español): `p/[pageId]` (página), `menu`, `avisos` y `tiradas` (datos que se piden después de la página), `fichas`, `diario`, `sesiones`, `mapas`, `mapa`, `imagen`, `audio`, `grafo`, `calendario`, `linea`, `misiones`, `mazmorras`, `simulador`, `combate`, `bestiario`, `catalogo`, `solicitudes`, `herramientas`, `dados`, `auditoria`, `papelera`, `propuestas` y `ajustes`. Otras rutas raíz: `mundos`, `panel`, `unirse/[code]`, `sin-internet`, `auth`, `conectar-ia`, `oauth/consent`, `api/mcp` y `demo`.
 
 **Capas** (convención, hoy sin vigilancia automática; ver «Pendiente» de [CODESTYLE.md](CODESTYLE.md)): `app` → `components` → `lib`/`engines`/`stores`; `components` y `app` llaman al servidor solo mediante `server/queries` y `server/actions`; `engines` no importa nada del proyecto. Hay dos cruces conocidos que la rompen.
 

@@ -452,10 +452,10 @@ test("Vista de jugador: Bruno con Tork ve lo mismo que Ana, con Kael (otra parti
     await bruno.goto("/w/eldoria");
     await playAs(bruno, "Tork · Los Lobos");
     await bruno.goto("/w/eldoria");
-    // (el apartado sale solo porque su partida ya tiene algo revelado)
+    // (el grupo, dentro de Mundo, sale solo porque su partida ya tiene algo revelado)
     const list = bruno.getByRole("complementary", { name: "Navegación" });
     await bruno.waitForLoadState("networkidle");
-    await openSection(bruno, "Mazmorras");
+    await openSection(bruno, "Mundo");
     await expect(list.getByRole("link", { name: /^Cripta de prueba/ })).toBeVisible();
     await expect(list.locator('a[href*="/mazmorras/"]')).toHaveCount(1);
     await bruno.goto(SEED_DUNGEON);

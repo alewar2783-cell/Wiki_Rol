@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   closeTab,
   DEFAULT_TABS,
-  DETAIL_TAB,
   onlyAvailable,
   openTab,
   readTabs,
@@ -10,7 +9,6 @@ import {
   type SheetTabsState,
   tabsStorageKey,
   unsplit,
-  withoutDetail,
 } from "./tabs";
 
 const state2: SheetTabsState = { open: ["stats", "notas"], panes: ["stats"] };
@@ -122,22 +120,5 @@ describe("pestañas propias en las guardadas", () => {
     expect(readTabs(JSON.stringify(saved))).toEqual(saved);
     const fake = { open: ["stats", "custom:x"], panes: ["stats"] };
     expect(readTabs(JSON.stringify(fake))).toEqual(DEFAULT_TABS);
-  });
-});
-
-describe("la habilidad u objeto abierto", () => {
-  const before: SheetTabsState = { open: ["stats", "notas"], panes: ["notas"] };
-
-  it("nunca se guarda: al cerrarla queda lo que había antes", () => {
-    const shown = openTab(before, DETAIL_TAB);
-    expect(shown.panes).toEqual([DETAIL_TAB]);
-    expect(withoutDetail(shown, before)).toEqual(before);
-    expect(readTabs(JSON.stringify(shown))).toEqual(DEFAULT_TABS);
-  });
-
-  it("elegir otra pestaña se guarda, y al lado queda la otra", () => {
-    const shown = openTab(before, DETAIL_TAB);
-    expect(withoutDetail(openTab(shown, "stats"), before).panes).toEqual(["stats"]);
-    expect(withoutDetail(splitTab(before, DETAIL_TAB), before).panes).toEqual(["notas"]);
   });
 });

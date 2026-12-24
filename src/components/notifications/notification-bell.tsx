@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
 import {
   getNotifications,
-  getUnreadCount,
   markNotificationsRead,
   type Notification,
 } from "@/server/actions/notifications";
@@ -73,7 +72,12 @@ export function NotificationBell({ worldSlug }: { worldSlug: string }) {
   const [, startTransition] = useTransition();
 
   const refresh = useCallback(() => {
-    startTransition(async () => setCount(await getUnreadCount(worldSlug)));
+    // Si falla, queda el número que había
+    void fetch(`/w/${worldSlug}/avisos`)
+      .then(async (response) => {
+        if (response.ok) setCount(await response.json());
+      })
+      .catch(() => {});
   }, [worldSlug]);
 
   useEffect(() => {

@@ -8,6 +8,7 @@ import {
   openZone,
   lobosSheetHref,
   openNow,
+  closePart,
 } from "./helpers";
 
 // El Inventario de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork y el GM
@@ -47,7 +48,7 @@ function tab(page: Page) {
 }
 
 async function saved(page: Page) {
-  await expect(page.locator("[data-sheet-saving=no]")).toBeAttached();
+  await expect(page.locator("[data-sheet-saving=yes]")).toHaveCount(0);
 }
 
 async function addItem(page: Page, name: string) {
@@ -83,9 +84,7 @@ async function openPanel(page: Page, name: string) {
 }
 
 async function closePanel(page: Page, name: string) {
-  const panel = page.getByRole("article", { name, exact: true });
-  await page.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
-  await expect(panel).toHaveCount(0);
+  await closePart(page, name);
 }
 
 /** Le asigna un espacio a un objeto desde su panel. */
@@ -640,7 +639,9 @@ test("escribir en la cantidad no se pisa con un aviso en tiempo real del GM", as
   await ana.context().close();
 });
 
-test("en móvil: el objeto se abre en su pestaña, y sumar cantidad en la fila", async ({ page }) => {
+test("en móvil: el objeto se abre en su pantalla, y sumar cantidad en la fila", async ({
+  page,
+}) => {
   const name = `Vendas ${run}`;
   await signIn(page, "ana@wiki.local");
   await openInventory(page, lyra);
@@ -656,11 +657,7 @@ test("en móvil: el objeto se abre en su pestaña, y sumar cantidad en la fila",
   await row.getByRole("link", { name, exact: true }).click();
   const panel = page.getByRole("article", { name, exact: true });
   await expect(panel).toBeVisible({ timeout: 15_000 });
-  // Ocupa el ancho de la pestaña, sin salirse de la pantalla
-  await expect(page.getByRole("tab", { name, exact: true })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  // Ocupa el ancho, sin salirse de la pantalla
   const box = await panel.boundingBox();
   expect(box && box.width).toBeGreaterThan(300);
   const overflow = await page.evaluate(

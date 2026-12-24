@@ -8,7 +8,15 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Todo lo programado está en la web** desde el 2026-12-23 a la noche, con el [PR 194](https://github.com/alewar2783-cell/Wiki_Rol/pull/194), que incluye del 173 al 193 salvo los dos planes. Las catorce migraciones, de `20261231190000` a `20261231238000`, se aplicaron con respaldo del momento.
 
-**Próxima migración:** va después de `20261231238000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
+**Pedido de Tamara al probar la ficha publicada (2026-12-24), en revisión:**
+
+- **Un objeto o una habilidad se abre en otro panel de la página**, al lado de la ficha, con su dirección propia (`/fichas/<id>/objeto/<id>`, `/fichas/<id>/habilidad/<id>`). Cambia lo del PR 152: ya no es una pestaña. Las direcciones viejas (`?objeto=`) llevan a la nueva.
+- **Mazmorras está en Mundo**, y el apartado **Herramientas** junta Combate, Simulador, Música, Ruleta, Solicitudes y Dados. La pantalla Dados es la misma bandeja de la columna, en grande (`components/dice/dice-stage.tsx`).
+- **«Linkear páginas»**, en el editor: busca en lo escrito nombres de otras tarjetas y pregunta una por una (`lib/links/suggest.ts`, `editor/link-helper.tsx`).
+- **Carga más corta:** la sesión se averigua una vez por pedido, la ficha no espera al mundo, y la campana y el registro de tiradas ya no hacen fila con los paneles (van por `/avisos` y `/tiradas`). Lleva la migración `20261231239000`: el cuaderno de un diario se lee unas 10 veces más rápido.
+- **Falta saber por qué tardaba 6 o 7 segundos en la web real:** en local no se reproduce. Las lecturas de más de 0,8 s quedan ahora en el registro de Vercel, con la palabra `[lento]` y el nombre de la consulta (`src/server/supabase.ts`).
+
+**Próxima migración:** va después de `20261231239000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
 
 **Cambió la pantalla (A10, 2026-12-23), para tener en cuenta al programar:**
 
@@ -61,7 +69,7 @@ T1 y T2 se probaron unidas a la ficha nueva: base completa y los e2e de mazmorra
 
 Lo hizo Alejo, con las migraciones `20261231125500`, `20261231125600` y `20261231125700`.
 
-- **Una habilidad o un objeto se abre como pestaña** dentro de la ventana, ya no en un panel lateral. En los e2e se busca como `article`, no como `complementary`.
+- **Una habilidad o un objeto se abre en otro panel, al lado de la ficha** (así quedó después del pedido de Tamara del 2026-12-24; en el PR 152 era una pestaña). En los e2e se busca como `article`, no como `complementary`.
 - **Categorías de habilidades anidadas** con « / » (`src/lib/sheets/abilities.ts`). «X por aprender» se muestra dentro de X.
 - **Pestañas propias** con bloques de página, habilidades, objetos y módulos.
 - **Diario** por capítulo y por día de la historia. Los días salen de los títulos que empiezan con «Día» (`src/lib/journal-days.ts`). La plantilla de resumen de la T3 es de sesiones: no debería cruzarse, pero conviene saberlo.

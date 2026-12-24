@@ -32,7 +32,7 @@ export type CardGroup = {
   fill?: "diaries";
 };
 
-export type SectionId = "wiki" | "people" | "world" | "dungeons" | "requests";
+export type SectionId = "wiki" | "people" | "world" | "tools";
 
 /** Un apartado de la barra: la misma lista con distinto recorte. */
 export type Section = {

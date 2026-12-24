@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pageAddressHref, pageHref } from "@/lib/page-path";
-import { sheetImportPath, sheetPath } from "@/lib/sheet-path";
-import { parsePanelHref, samePanel } from "./routes";
+import { sheetAbilityPath, sheetImportPath, sheetItemPath, sheetPath } from "@/lib/sheet-path";
+import { besideSlot, parsePanelHref, samePanel } from "./routes";
 
 const ID = "d03cf18b-de26-46b7-8089-fbdaf5270756";
 const sheet = (href: string) => parsePanelHref("eldoria", href);
@@ -67,5 +67,36 @@ describe("parsePanelHref: páginas", () => {
       named: ["los-lobos", "la-cueva"],
     });
     expect(page("/w/eldoria/p/los-lobos/la-cueva/otra")).toBeNull();
+  });
+});
+
+describe("los objetos y las habilidades de una ficha, en su panel", () => {
+  const item = (id: string, owner = ID) => sheetItemPath("eldoria", owner, id);
+  const own = sheetPath("eldoria", ID);
+
+  it("cada uno es un panel distinto del de la ficha", () => {
+    expect(sheet(item("a"))).toMatchObject({ kind: "item", id: ID, part: "a" });
+    expect(sheet(sheetAbilityPath("eldoria", ID, "b"))).toMatchObject({
+      kind: "ability",
+      id: ID,
+      part: "b",
+    });
+    expect(samePanel("eldoria", own, item("a"))).toBe(false);
+    expect(samePanel("eldoria", item("a"), item("b"))).toBe(false);
+  });
+
+  it("el primero va al lado, y el siguiente de la misma ficha toma su lugar", () => {
+    const slot = (panels: string[], from: number, href: string) =>
+      besideSlot("eldoria", panels, from, href, 2);
+    expect(slot([own], 0, item("a"))).toBe("beside");
+    expect(slot([own, item("a")], 0, item("b"))).toBe(1);
+    expect(slot([own, item("a", "00000000-0000-4000-8000-000000000001")], 0, item("b"))).toBe(
+      "beside",
+    );
+  });
+
+  it("con todo ocupado no tapa la ficha desde donde se tocó", () => {
+    const panels = ["/w/eldoria/wiki", "/w/eldoria/mapas", own];
+    expect(besideSlot("eldoria", panels, 2, item("a"), 2)).toBe(1);
   });
 });

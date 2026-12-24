@@ -1,4 +1,5 @@
 import "server-only";
+import { getSessionUser } from "@/server/session";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 export type CurrentProfile = {
@@ -12,14 +13,12 @@ const SIGNED_URL_SECONDS = 60 * 60; // las URLs firmadas caducan en 1 h (PERMISS
 
 /**
  * El perfil del usuario con sesión iniciada, o null si no hay sesión.
- * getUser() valida la sesión contra Supabase (no se fía solo de la cookie).
+ * getSessionUser() verifica la sesión (no se fía solo de la cookie).
  * Devuelve solo los campos que la interfaz necesita.
  */
 export async function getCurrentProfile(): Promise<CurrentProfile | null> {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) {
     return null;
   }

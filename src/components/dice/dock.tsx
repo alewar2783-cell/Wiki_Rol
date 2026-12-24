@@ -17,6 +17,7 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
+import { createPortal } from "react-dom";
 import { Shortcuts, ShortcutStrip } from "@/components/panels/shortcuts";
 import { useWorkspace } from "@/components/panels/workspace";
 import { Die, SHAPED_DICE, type ShapedDie } from "@/components/shell/die";
@@ -24,7 +25,13 @@ import { IconButton } from "@/components/shell/ui";
 import { es } from "@/i18n/es";
 import { isSheet } from "@/lib/panels/sections";
 import { type Pool, poolFormula, withModifier } from "@/lib/dice/pool";
-import { groupBySession, type RollEntry, type SessionRef, sessionName } from "@/lib/dice/log";
+import {
+  groupBySession,
+  type RollEntry,
+  type RollLog,
+  type SessionRef,
+  sessionName,
+} from "@/lib/dice/log";
 import {
   defaultVisibility,
   type Modifier,
@@ -34,8 +41,9 @@ import {
 import { ROLLS_EVENT } from "@/lib/offline/policy";
 import { getRealtimeClient } from "@/lib/supabase-browser";
 import { ConfirmButton, SessionControls } from "@/components/sessions/session-controls";
-import { fetchRollLog, type RolledResult, rollDice } from "@/server/actions/dice";
+import { type RolledResult, rollDice } from "@/server/actions/dice";
 import { clearRollLog } from "@/server/actions/sessions";
+import { useDiceStage } from "./dice-stage";
 import { DiceFaces, RollItem } from "./roll-item";
 
 // La columna derecha: los dados de la mesa (F5.3) y los accesos de cada uno. En el celular es una hoja que sube desde abajo.
@@ -106,7 +114,7 @@ const segments =
 const segment =
   "text-wiki-muted hover:text-wiki-text flex h-[26px] min-w-[30px] items-center justify-center rounded-[calc(var(--wiki-radius)-3px)] px-2.5 text-[12.5px] font-bold max-md:h-11";
 const key =
-  "bg-wiki-control hover:bg-wiki-hover text-wiki-soft hover:text-wiki-text relative flex h-[52px] flex-col items-center justify-center gap-px rounded-[10px] border text-[12.5px] leading-tight font-bold tabular-nums";
+  "bg-wiki-control hover:bg-wiki-hover text-wiki-soft hover:text-wiki-text relative flex flex-col items-center justify-center gap-px rounded-[10px] border text-[12.5px] leading-tight font-bold tabular-nums";
 const step =
   "border-wiki-glass-line bg-wiki-control hover:bg-wiki-hover grid size-[26px] place-items-center rounded-lg border max-md:size-11";
 const field = "flex flex-col gap-1.5 text-[12.5px] font-semibold";
@@ -114,6 +122,17 @@ const control =
   "border-wiki-glass-line bg-[color-mix(in_srgb,var(--wiki-bg)_45%,transparent)] h-9 w-full min-w-0 rounded-[var(--wiki-radius)] border px-3 text-[15px] font-normal max-md:h-11 max-md:text-base";
 const resultBox =
   "border-wiki-glass-line flex min-h-[84px] items-center gap-3 rounded-xl border bg-[color-mix(in_srgb,var(--wiki-bg)_40%,transparent)] p-3";
+
+/** Una página del registro (`before`: las anteriores a esa hora), o null si no se pudo leer. */
+async function fetchRollLog(worldSlug: string, before?: string): Promise<RollLog | null> {
+  try {
+    const query = before ? `?antes=${encodeURIComponent(before)}` : "";
+    const response = await fetch(`/w/${worldSlug}/tiradas${query}`);
+    return response.ok ? ((await response.json()) as RollLog) : null;
+  } catch {
+    return null;
+  }
+}
 
 export function Dock({
   worldSlug,
@@ -132,6 +151,7 @@ export function Dock({
   blockedReason: string | null;
 }) {
   const { state, update, sheet, setSheet, main } = useWorkspace();
+  const stage = useDiceStage();
   const onSheet = isSheet(worldSlug, main);
   const docked = onSheet ? state.sheetDock : state.dock;
   const wide = useSyncExternalStore(
@@ -145,7 +165,8 @@ export function Dock({
     () => false,
   );
   /** La bandeja está a la vista. */
-  const open = state.dockTab === "dice" && (phone ? sheet === "dock" : (docked ?? wide));
+  const open =
+    stage !== null || (state.dockTab === "dice" && (phone ? sheet === "dock" : (docked ?? wide)));
   /**
    * Las tiradas del GM nacen secretas. Lo que elija vale mientras la bandeja está a la vista: al cerrarla vuelve a secreta,
    * para que un botón de tirada del texto nunca muestre un resultado sin que la casilla esté a la vista.
@@ -182,6 +203,7 @@ export function Dock({
   const openRef = useRef(open);
   const reload = useCallback(async () => {
     const log = await fetchRollLog(worldSlug);
+    if (!log) return;
     setEntries(log.entries);
     setPortraits(log.portraits);
     setHasMore(log.hasMore);
@@ -194,6 +216,7 @@ export function Dock({
       const oldest = entries.at(-1);
       if (!oldest) return;
       const log = await fetchRollLog(worldSlug, oldest.createdAt);
+      if (!log) return;
       setEntries((current) => [...current, ...log.entries]);
       setPortraits((current) => ({ ...current, ...log.portraits }));
       setHasMore(log.hasMore);
@@ -212,13 +235,14 @@ export function Dock({
   const manages = isGm && !blockedReason && !!session.playthroughId;
 
   const show = useCallback(() => {
+    if (stage) return; // la pantalla Dados ya la muestra
     update((before) => ({
       ...before,
       dockTab: "dice",
       ...(onSheet ? { sheetDock: true } : { dock: true }),
     }));
     if (window.matchMedia(PHONE).matches) setSheet("dock");
-  }, [onSheet, setSheet, update]);
+  }, [onSheet, setSheet, stage, update]);
   // El registro se pide al abrir, y cada vez que llega un aviso de tirada nueva de la partida
   useEffect(() => {
     openRef.current = open;
@@ -370,8 +394,325 @@ export function Dock({
   );
   const visibilities: RollVisibility[] = isGm ? ["all", "gm"] : ["all", "private"];
 
+  const result = error ? (
+    <p role="alert" className={`${resultBox} text-wiki-danger text-sm`}>
+      {error}
+    </p>
+  ) : (
+    <LastRoll last={last} idle={rollingAs ? `${rollingAs}.` : es.dice.pickDice} />
+  );
+  // La misma bandeja se dibuja en la columna y, si está abierta, en la pantalla Dados
+  const tray = (where: "dock" | "stage") => {
+    const big = where === "stage";
+    return (
+      <form onSubmit={submit} className="flex flex-col gap-2.5">
+        {pending ? (
+          <div className="border-wiki-accent bg-wiki-control flex items-center gap-2 rounded-[10px] border px-3 py-2 text-sm">
+            <span className="min-w-0 flex-1">
+              <span className="text-wiki-muted block text-xs">{es.dice.fromButton}</span>
+              <strong>{pending.label}</strong>{" "}
+              <code className="text-wiki-muted break-words">{pending.formula}</code>
+            </span>
+            <button type="button" onClick={() => setPending(null)} className="btn btn-sm btn-quiet">
+              {es.dice.clearButton}
+            </button>
+          </div>
+        ) : (
+          <div className={`grid grid-cols-4 ${big ? "gap-2.5" : "gap-[5px]"}`}>
+            {SHAPED_DICE.map((sides) => (
+              <DieButton
+                key={sides}
+                sides={sides}
+                count={typed ? 0 : (pool[sides] ?? 0)}
+                onAdd={() => addDie(sides)}
+                big={big}
+              />
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setPool({});
+                setFormula("");
+                setModifier(0);
+              }}
+              className={`${key} ${big ? "h-24" : "h-[52px]"} border-wiki-glass-line`}
+            >
+              <span className="grid h-[26px] place-items-center">
+                <TrashIcon size={18} />
+              </span>
+              {es.dice.empty}
+            </button>
+          </div>
+        )}
+
+        <div role="group" aria-label={es.dice.modifier} className="flex items-center">
+          <span className="t-label flex-1">{es.dice.modifier}</span>
+          <button
+            type="button"
+            aria-label={es.dice.minusOne}
+            title={es.dice.minusOne}
+            onClick={() => setModifier((current) => Math.max(-99, current - 1))}
+            className={step}
+          >
+            <MinusIcon size={13} />
+          </button>
+          <b
+            aria-live="polite"
+            title={es.dice.modifierValue(modifier)}
+            className="min-w-[4.125rem] text-center text-sm font-bold tabular-nums"
+          >
+            {modifier > 0 ? `+${modifier}` : modifier}
+          </b>
+          <button
+            type="button"
+            aria-label={es.dice.plusOne}
+            title={es.dice.plusOne}
+            onClick={() => setModifier((current) => Math.min(99, current + 1))}
+            className={step}
+          >
+            <PlusIcon size={13} />
+          </button>
+        </div>
+
+        <fieldset className={segments}>
+          <legend className="sr-only">{es.dice.advantage}</legend>
+          {(["dis", "none", "adv"] as const).map((mode) => (
+            <label
+              key={mode}
+              className={`${segment} has-checked:bg-wiki-selected has-checked:text-wiki-text has-focus-visible:outline-wiki-focus relative flex-1 cursor-pointer has-focus-visible:outline-2`}
+            >
+              <input
+                type="radio"
+                name={`advantage-${where}`}
+                className="absolute inset-0 cursor-pointer opacity-0"
+                checked={extras.advantage === mode}
+                onChange={() => setExtras({ ...extras, advantage: mode })}
+              />
+              {mode === "none"
+                ? es.dice.normal
+                : mode === "adv"
+                  ? es.dice.advantage
+                  : es.dice.disadvantage}
+            </label>
+          ))}
+        </fieldset>
+
+        {!pending && (
+          <label className={field}>
+            {es.dice.formula}
+            <input
+              aria-label={es.dice.formulaLabel}
+              value={formula}
+              onChange={(event) => setFormula(event.target.value)}
+              placeholder={es.dice.formulaPlaceholder}
+              className={control}
+              spellCheck={false}
+              autoComplete="off"
+            />
+          </label>
+        )}
+        {!pending && (
+          <label className={field}>
+            {es.dice.rollName}
+            <input
+              aria-label={es.dice.rollNameLabel}
+              value={rollName}
+              onChange={(event) => setRollName(event.target.value)}
+              placeholder={es.dice.rollNamePlaceholder}
+              maxLength={100}
+              className={control}
+              autoComplete="off"
+            />
+          </label>
+        )}
+        {/* Un jugador, como mucho en privado con el GM (D-03, D-04); para el GM, privada y secreta son lo mismo */}
+        <label className={field}>
+          {es.dice.visibility}
+          <select
+            value={visibility}
+            onChange={(event) => setVisibility(event.target.value as RollVisibility)}
+            className={control}
+          >
+            {visibilities.map((one) => (
+              <option key={one} value={one}>
+                {es.dice.visibilities[one]}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <button
+          type="submit"
+          aria-label={rolling ? undefined : `${es.dice.roll} ${pending ? "" : chosen}`.trim()}
+          title={pending ? undefined : chosen || undefined}
+          disabled={rolling || !!blockedReason || (!pending && !chosen)}
+          className="btn btn-primary w-full max-md:h-11"
+        >
+          <DiceFiveIcon size={18} />
+          {rolling ? es.dice.rolling : es.dice.roll}
+        </button>
+        {blockedReason && <p className="text-wiki-warning text-sm">{blockedReason}</p>}
+
+        <details
+          // Con clic derecho en un botón de tirada, los modificadores salen ya abiertos
+          key={pending ? `button:${pending.formula}` : "tray"}
+          open={big || !!pending}
+          className="group"
+        >
+          <summary className="text-wiki-muted hover:text-wiki-text flex min-h-7 cursor-pointer list-none items-center gap-1.5 text-[12.5px] font-semibold max-md:min-h-11">
+            <CaretRightIcon size={12} className="group-open:rotate-90" />
+            {es.dice.advanced}
+          </summary>
+          {!pending && (
+            <>
+              <p className="text-wiki-muted mt-1 text-xs">{es.dice.others}</p>
+              <div className="mt-1 flex flex-wrap gap-1">
+                {quickDice
+                  .filter((sides) => !(SHAPED_DICE as readonly number[]).includes(sides))
+                  .map((sides) => (
+                    <button
+                      key={sides}
+                      type="button"
+                      aria-label={es.dice.addDie(sides)}
+                      onClick={() => addDie(sides)}
+                      className={`bg-wiki-control hover:bg-wiki-hover min-h-8 min-w-11 rounded-[10px] border px-1.5 text-xs font-bold max-md:min-h-11 ${
+                        pool[sides] && !typed ? "border-wiki-accent" : "border-wiki-glass-line"
+                      }`}
+                    >
+                      {pool[sides] && !typed ? pool[sides] : ""}d{sides}
+                    </button>
+                  ))}
+              </div>
+            </>
+          )}
+          <Modifiers extras={extras} onChange={setExtras} />
+        </details>
+      </form>
+    );
+  };
+  const log = (
+    <section
+      aria-label={es.dice.log}
+      data-live={live ? "true" : undefined}
+      className="flex flex-col gap-1.5"
+    >
+      <div className="flex min-h-6 items-center gap-2">
+        <h2 className="t-label flex-1">{es.dice.log}</h2>
+        {live && (
+          <span className="text-wiki-success rounded-full bg-[color-mix(in_srgb,var(--wiki-success)_8%,transparent)] px-2.5 py-0.5 text-[11.5px] font-bold">
+            {es.dice.live}
+          </span>
+        )}
+      </div>
+      {/* La sesión de juego en curso (F5.4) */}
+      {session.loaded && (
+        <div
+          data-session={session.active ? session.active.number : "none"}
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"
+        >
+          <p className="flex min-w-0 flex-1 items-center gap-1.5">
+            <FilmSlateIcon size={14} aria-hidden className="text-wiki-decor shrink-0" />
+            <span
+              title={session.active ? sessionName(session.active) : undefined}
+              className={`truncate ${session.active ? "font-bold" : "text-wiki-muted"}`}
+            >
+              {session.active
+                ? es.sessions.activeNow(sessionName(session.active))
+                : es.sessions.noneActive}
+            </span>
+          </p>
+          {manages && session.playthroughId && (
+            <div className={session.active ? "shrink-0" : "w-full"}>
+              <SessionControls
+                worldSlug={worldSlug}
+                playthroughId={session.playthroughId}
+                active={!!session.active}
+                compact
+                onChange={() => void reload()}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {entries.length === 0 ? (
+        <p className="text-wiki-muted text-sm">{es.dice.logEmpty}</p>
+      ) : (
+        groupBySession(entries).map((group) => {
+          const title = group.session ? sessionName(group.session) : es.sessions.outside;
+          return (
+            <section
+              key={`${group.session?.id ?? "none"}:${group.entries[0]?.id}`}
+              aria-label={title}
+              className="flex flex-col gap-0.5"
+            >
+              <div className="border-wiki-line flex min-h-7 flex-wrap items-center gap-x-2 border-b">
+                <h3
+                  title={title}
+                  className="text-wiki-muted min-w-0 flex-1 truncate text-[11.5px] font-semibold"
+                >
+                  {title}
+                </h3>
+                {manages && (
+                  <ConfirmButton
+                    label={es.sessions.clearGroup}
+                    icon={TrashIcon}
+                    disabled={rolling}
+                    onConfirm={() => clear(group.session?.id ?? null)}
+                  />
+                )}
+              </div>
+              <ol className="flex flex-col gap-0.5">
+                {group.entries.map((entry) => (
+                  <RollItem
+                    key={entry.id}
+                    entry={entry}
+                    portraitUrl={
+                      entry.who.character && !entry.who.gm
+                        ? portraits[entry.who.character]
+                        : undefined
+                    }
+                  />
+                ))}
+              </ol>
+            </section>
+          );
+        })
+      )}
+      {hasMore && (
+        <button
+          type="button"
+          disabled={loadingMore}
+          onClick={loadMore}
+          className="text-wiki-link min-h-7 self-start text-xs hover:underline disabled:opacity-50 max-md:min-h-11"
+        >
+          {loadingMore ? es.sessions.loading : es.sessions.loadMore}
+        </button>
+      )}
+      {manages && entries.length > 0 && (
+        <ConfirmButton
+          label={es.sessions.clearAll}
+          disabled={rolling}
+          onConfirm={() => clear("all")}
+        />
+      )}
+      <p className="text-wiki-muted text-[11px]">{es.dice.hintButtons}</p>
+    </section>
+  );
+
   return (
     <>
+      {stage &&
+        createPortal(
+          <div className="grid items-start gap-6 pane-md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <div className="dice-stage flex flex-col gap-4">
+              {result}
+              {tray("stage")}
+            </div>
+            {log}
+          </div>,
+          stage,
+        )}
       {sheet === "dock" && (
         <div
           aria-hidden
@@ -419,312 +760,9 @@ export function Dock({
             <Shortcuts />
           ) : (
             <>
-              {error ? (
-                <p role="alert" className={`${resultBox} text-wiki-danger text-sm`}>
-                  {error}
-                </p>
-              ) : (
-                <LastRoll last={last} idle={rollingAs ? `${rollingAs}.` : es.dice.pickDice} />
-              )}
-
-              <form onSubmit={submit} className="flex flex-col gap-2.5">
-                {pending ? (
-                  <div className="border-wiki-accent bg-wiki-control flex items-center gap-2 rounded-[10px] border px-3 py-2 text-sm">
-                    <span className="min-w-0 flex-1">
-                      <span className="text-wiki-muted block text-xs">{es.dice.fromButton}</span>
-                      <strong>{pending.label}</strong>{" "}
-                      <code className="text-wiki-muted break-words">{pending.formula}</code>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPending(null)}
-                      className="btn btn-sm btn-quiet"
-                    >
-                      {es.dice.clearButton}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-4 gap-[5px]">
-                    {SHAPED_DICE.map((sides) => (
-                      <DieButton
-                        key={sides}
-                        sides={sides}
-                        count={typed ? 0 : (pool[sides] ?? 0)}
-                        onAdd={() => addDie(sides)}
-                      />
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPool({});
-                        setFormula("");
-                        setModifier(0);
-                      }}
-                      className={`${key} border-wiki-glass-line`}
-                    >
-                      <span className="grid h-[26px] place-items-center">
-                        <TrashIcon size={18} />
-                      </span>
-                      {es.dice.empty}
-                    </button>
-                  </div>
-                )}
-
-                <div role="group" aria-label={es.dice.modifier} className="flex items-center">
-                  <span className="t-label flex-1">{es.dice.modifier}</span>
-                  <button
-                    type="button"
-                    aria-label={es.dice.minusOne}
-                    title={es.dice.minusOne}
-                    onClick={() => setModifier((current) => Math.max(-99, current - 1))}
-                    className={step}
-                  >
-                    <MinusIcon size={13} />
-                  </button>
-                  <b
-                    aria-live="polite"
-                    title={es.dice.modifierValue(modifier)}
-                    className="min-w-[4.125rem] text-center text-sm font-bold tabular-nums"
-                  >
-                    {modifier > 0 ? `+${modifier}` : modifier}
-                  </b>
-                  <button
-                    type="button"
-                    aria-label={es.dice.plusOne}
-                    title={es.dice.plusOne}
-                    onClick={() => setModifier((current) => Math.min(99, current + 1))}
-                    className={step}
-                  >
-                    <PlusIcon size={13} />
-                  </button>
-                </div>
-
-                <fieldset className={segments}>
-                  <legend className="sr-only">{es.dice.advantage}</legend>
-                  {(["dis", "none", "adv"] as const).map((mode) => (
-                    <label
-                      key={mode}
-                      className={`${segment} has-checked:bg-wiki-selected has-checked:text-wiki-text has-focus-visible:outline-wiki-focus relative flex-1 cursor-pointer has-focus-visible:outline-2`}
-                    >
-                      <input
-                        type="radio"
-                        name="advantage"
-                        className="absolute inset-0 cursor-pointer opacity-0"
-                        checked={extras.advantage === mode}
-                        onChange={() => setExtras({ ...extras, advantage: mode })}
-                      />
-                      {mode === "none"
-                        ? es.dice.normal
-                        : mode === "adv"
-                          ? es.dice.advantage
-                          : es.dice.disadvantage}
-                    </label>
-                  ))}
-                </fieldset>
-
-                {!pending && (
-                  <label className={field}>
-                    {es.dice.formula}
-                    <input
-                      aria-label={es.dice.formulaLabel}
-                      value={formula}
-                      onChange={(event) => setFormula(event.target.value)}
-                      placeholder={es.dice.formulaPlaceholder}
-                      className={control}
-                      spellCheck={false}
-                      autoComplete="off"
-                    />
-                  </label>
-                )}
-                {!pending && (
-                  <label className={field}>
-                    {es.dice.rollName}
-                    <input
-                      aria-label={es.dice.rollNameLabel}
-                      value={rollName}
-                      onChange={(event) => setRollName(event.target.value)}
-                      placeholder={es.dice.rollNamePlaceholder}
-                      maxLength={100}
-                      className={control}
-                      autoComplete="off"
-                    />
-                  </label>
-                )}
-                {/* Un jugador, como mucho en privado con el GM (D-03, D-04); para el GM, privada y secreta son lo mismo */}
-                <label className={field}>
-                  {es.dice.visibility}
-                  <select
-                    value={visibility}
-                    onChange={(event) => setVisibility(event.target.value as RollVisibility)}
-                    className={control}
-                  >
-                    {visibilities.map((one) => (
-                      <option key={one} value={one}>
-                        {es.dice.visibilities[one]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <button
-                  type="submit"
-                  aria-label={
-                    rolling ? undefined : `${es.dice.roll} ${pending ? "" : chosen}`.trim()
-                  }
-                  title={pending ? undefined : chosen || undefined}
-                  disabled={rolling || !!blockedReason || (!pending && !chosen)}
-                  className="btn btn-primary w-full max-md:h-11"
-                >
-                  <DiceFiveIcon size={18} />
-                  {rolling ? es.dice.rolling : es.dice.roll}
-                </button>
-                {blockedReason && <p className="text-wiki-warning text-sm">{blockedReason}</p>}
-
-                <details
-                  // Con clic derecho en un botón de tirada, los modificadores salen ya abiertos
-                  key={pending ? `button:${pending.formula}` : "tray"}
-                  open={!!pending}
-                  className="group"
-                >
-                  <summary className="text-wiki-muted hover:text-wiki-text flex min-h-7 cursor-pointer list-none items-center gap-1.5 text-[12.5px] font-semibold max-md:min-h-11">
-                    <CaretRightIcon size={12} className="group-open:rotate-90" />
-                    {es.dice.advanced}
-                  </summary>
-                  {!pending && (
-                    <>
-                      <p className="text-wiki-muted mt-1 text-xs">{es.dice.others}</p>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {quickDice
-                          .filter((sides) => !(SHAPED_DICE as readonly number[]).includes(sides))
-                          .map((sides) => (
-                            <button
-                              key={sides}
-                              type="button"
-                              aria-label={es.dice.addDie(sides)}
-                              onClick={() => addDie(sides)}
-                              className={`bg-wiki-control hover:bg-wiki-hover min-h-8 min-w-11 rounded-[10px] border px-1.5 text-xs font-bold max-md:min-h-11 ${
-                                pool[sides] && !typed
-                                  ? "border-wiki-accent"
-                                  : "border-wiki-glass-line"
-                              }`}
-                            >
-                              {pool[sides] && !typed ? pool[sides] : ""}d{sides}
-                            </button>
-                          ))}
-                      </div>
-                    </>
-                  )}
-                  <Modifiers extras={extras} onChange={setExtras} />
-                </details>
-              </form>
-
-              <section
-                aria-label={es.dice.log}
-                data-live={live ? "true" : undefined}
-                className="flex flex-col gap-1.5"
-              >
-                <div className="flex min-h-6 items-center gap-2">
-                  <h2 className="t-label flex-1">{es.dice.log}</h2>
-                  {live && (
-                    <span className="text-wiki-success rounded-full bg-[color-mix(in_srgb,var(--wiki-success)_8%,transparent)] px-2.5 py-0.5 text-[11.5px] font-bold">
-                      {es.dice.live}
-                    </span>
-                  )}
-                </div>
-                {/* La sesión de juego en curso (F5.4) */}
-                {session.loaded && (
-                  <div
-                    data-session={session.active ? session.active.number : "none"}
-                    className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs"
-                  >
-                    <p className="flex min-w-0 flex-1 items-center gap-1.5">
-                      <FilmSlateIcon size={14} aria-hidden className="text-wiki-decor shrink-0" />
-                      <span
-                        title={session.active ? sessionName(session.active) : undefined}
-                        className={`truncate ${session.active ? "font-bold" : "text-wiki-muted"}`}
-                      >
-                        {session.active
-                          ? es.sessions.activeNow(sessionName(session.active))
-                          : es.sessions.noneActive}
-                      </span>
-                    </p>
-                    {manages && session.playthroughId && (
-                      <div className={session.active ? "shrink-0" : "w-full"}>
-                        <SessionControls
-                          worldSlug={worldSlug}
-                          playthroughId={session.playthroughId}
-                          active={!!session.active}
-                          compact
-                          onChange={() => void reload()}
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {entries.length === 0 ? (
-                  <p className="text-wiki-muted text-sm">{es.dice.logEmpty}</p>
-                ) : (
-                  groupBySession(entries).map((group) => {
-                    const title = group.session ? sessionName(group.session) : es.sessions.outside;
-                    return (
-                      <section
-                        key={`${group.session?.id ?? "none"}:${group.entries[0]?.id}`}
-                        aria-label={title}
-                        className="flex flex-col gap-0.5"
-                      >
-                        <div className="border-wiki-line flex min-h-7 flex-wrap items-center gap-x-2 border-b">
-                          <h3
-                            title={title}
-                            className="text-wiki-muted min-w-0 flex-1 truncate text-[11.5px] font-semibold"
-                          >
-                            {title}
-                          </h3>
-                          {manages && (
-                            <ConfirmButton
-                              label={es.sessions.clearGroup}
-                              icon={TrashIcon}
-                              disabled={rolling}
-                              onConfirm={() => clear(group.session?.id ?? null)}
-                            />
-                          )}
-                        </div>
-                        <ol className="flex flex-col gap-0.5">
-                          {group.entries.map((entry) => (
-                            <RollItem
-                              key={entry.id}
-                              entry={entry}
-                              portraitUrl={
-                                entry.who.character && !entry.who.gm
-                                  ? portraits[entry.who.character]
-                                  : undefined
-                              }
-                            />
-                          ))}
-                        </ol>
-                      </section>
-                    );
-                  })
-                )}
-                {hasMore && (
-                  <button
-                    type="button"
-                    disabled={loadingMore}
-                    onClick={loadMore}
-                    className="text-wiki-link min-h-7 self-start text-xs hover:underline disabled:opacity-50 max-md:min-h-11"
-                  >
-                    {loadingMore ? es.sessions.loading : es.sessions.loadMore}
-                  </button>
-                )}
-                {manages && entries.length > 0 && (
-                  <ConfirmButton
-                    label={es.sessions.clearAll}
-                    disabled={rolling}
-                    onConfirm={() => clear("all")}
-                  />
-                )}
-                <p className="text-wiki-muted text-[11px]">{es.dice.hintButtons}</p>
-              </section>
+              {result}
+              {tray("dock")}
+              {log}
             </>
           )}
         </div>
@@ -760,10 +798,13 @@ function DieButton({
   sides,
   count,
   onAdd,
+  big,
 }: {
   sides: ShapedDie;
   count: number;
   onAdd: () => void;
+  /** En la pantalla Dados. */
+  big: boolean;
 }) {
   return (
     <button
@@ -771,9 +812,9 @@ function DieButton({
       aria-label={count > 0 ? es.dice.addDieCount(sides, count) : es.dice.addDie(sides)}
       title={es.dice.addDie(sides)}
       onClick={onAdd}
-      className={`${key} ${count > 0 ? "border-wiki-accent text-wiki-text" : "border-wiki-glass-line"}`}
+      className={`${key} ${big ? "h-24 text-sm" : "h-[52px]"} ${count > 0 ? "border-wiki-accent text-wiki-text" : "border-wiki-glass-line"}`}
     >
-      <Die sides={sides} tone="line" number={false} className="size-[26px]" />
+      <Die sides={sides} tone="line" number={false} className={big ? "size-14" : "size-[26px]"} />
       <span aria-hidden>d{sides}</span>
       {count > 0 && (
         <span

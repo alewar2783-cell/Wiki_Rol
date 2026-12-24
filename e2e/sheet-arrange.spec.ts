@@ -23,7 +23,7 @@ async function openLive(page: Page) {
   await openNow(page);
 }
 
-const saved = (page: Page) => expect(page.locator("[data-sheet-saving=no]")).toBeAttached();
+const saved = (page: Page) => expect(page.locator("[data-sheet-saving=yes]")).toHaveCount(0);
 
 test("Vida pasa de barra a puntitos y sigue así al recargar", async ({ browser }) => {
   const ana = await person(browser, "ana@wiki.local");

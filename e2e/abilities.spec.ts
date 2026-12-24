@@ -7,6 +7,7 @@ import {
   openPart,
   removeTemp,
   tempChip,
+  closePart,
 } from "./helpers";
 
 // Las habilidades (FM parte 4) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork
@@ -75,7 +76,7 @@ const active = (page: Page) => page.getByRole("region", { name: "Efectos de esta
 const mana = (page: Page) => page.getByRole("progressbar", { name: "Maná" }).first();
 
 async function saved(page: Page) {
-  await expect(page.locator("[data-sheet-saving=no]")).toBeAttached();
+  await expect(page.locator("[data-sheet-saving=yes]")).toHaveCount(0);
 }
 
 function abilityLink(page: Page, name: string) {
@@ -102,9 +103,7 @@ async function openAbility(page: Page, name: string) {
 }
 
 async function closePanel(page: Page, name: string) {
-  const panel = page.getByRole("article", { name, exact: true });
-  await page.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
-  await expect(panel).toHaveCount(0);
+  await closePart(page, name);
 }
 
 /** Crea una habilidad desde la pestaña (que ya debe estar a la vista) y deja su panel abierto. */

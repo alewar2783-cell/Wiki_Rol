@@ -2,6 +2,7 @@ import "server-only";
 import { diffAgainst } from "@/lib/theme/merge";
 import { resolveTheme } from "@/lib/theme/resolve";
 import type { Theme, ThemeDiff } from "@/lib/theme/schema";
+import { getSessionUser } from "@/server/session";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { WorldContext } from "@/server/queries/worlds";
 
@@ -107,9 +108,7 @@ export async function getThemePrefs(): Promise<{
   personalTheme: string | null;
 }> {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return { useWorldThemes: true, personalTheme: null };
   const { data } = await supabase
     .from("profiles")

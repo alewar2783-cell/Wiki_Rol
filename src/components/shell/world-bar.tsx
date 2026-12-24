@@ -6,11 +6,9 @@ import { DownloadSimpleIcon } from "@/components/icons/download-simple";
 import { BookOpenTextIcon } from "@/components/icons/book-open-text";
 import { BookOpenTextFillIcon } from "@/components/icons/book-open-text-fill";
 import { CaretDownIcon } from "@/components/icons/caret-down";
-import { CastleTurretIcon } from "@/components/icons/castle-turret";
-import { CastleTurretFillIcon } from "@/components/icons/castle-turret-fill";
-import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
-import { ChatTeardropTextFillIcon } from "@/components/icons/chat-teardrop-text-fill";
 import { EyeIcon } from "@/components/icons/eye";
+import { HammerIcon } from "@/components/icons/hammer";
+import { HammerFillIcon } from "@/components/icons/hammer-fill";
 import { HouseSimpleIcon } from "@/components/icons/house-simple";
 import { HouseSimpleFillIcon } from "@/components/icons/house-simple-fill";
 import type { IconComponent } from "@/components/icons/icon";
@@ -74,10 +72,8 @@ export function sectionIcon(id: SectionId, isCurrent: boolean): IconComponent {
       return isCurrent ? UsersThreeFillIcon : UsersThreeIcon;
     case "world":
       return isCurrent ? MapTrifoldFillIcon : MapTrifoldIcon;
-    case "dungeons":
-      return isCurrent ? CastleTurretFillIcon : CastleTurretIcon;
-    case "requests":
-      return isCurrent ? ChatTeardropTextFillIcon : ChatTeardropTextIcon;
+    case "tools":
+      return isCurrent ? HammerFillIcon : HammerIcon;
   }
 }
 

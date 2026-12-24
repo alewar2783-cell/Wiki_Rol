@@ -107,7 +107,7 @@ describe("AbilitiesTab", () => {
     expect(at("Hechizos")).toBeGreaterThan(-1);
     expect(at("Hechizos")).toBeLessThan(at("Técnicas"));
     expect(at("Técnicas")).toBeLessThan(at("Sin categoría"));
-    expect(html).toContain("?habilidad=Rayo");
+    expect(html).toContain("/habilidad/Rayo");
   });
 
   test("la búsqueda filtra por nombre", () => {

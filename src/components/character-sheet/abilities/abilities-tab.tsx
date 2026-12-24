@@ -11,6 +11,7 @@ import { SquaresFourIcon } from "@/components/icons/squares-four";
 import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
+import { useOpenPart } from "../sheet-links";
 import {
   abilityCategories,
   abilityFoldKey,
@@ -37,7 +38,7 @@ import { AbilityGroups } from "./ability-groups";
 import type { AbilityUse } from "./use-ability";
 
 // La pestaña Habilidades: tarjetas (o lista) agrupadas por categoría, con búsqueda. Tocar una abre su
-// panel (?habilidad=<id>). Las que llegaron como notas «Habilidad: X» también se ven como tarjetas.
+// panel (/habilidad/<id>). Las que llegaron como notas «Habilidad: X» también se ven como tarjetas.
 
 const input = "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5 py-0.5 text-sm";
 
@@ -55,6 +56,7 @@ function NewAbilityForm({
   sheetHref: string;
 }) {
   const router = useRouter();
+  const openPart = useOpenPart();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +83,7 @@ function NewAbilityForm({
           setName("");
           setOpen(false);
           // La habilidad nueva se abre para completarla
-          router.push(`${sheetHref}?habilidad=${outcome.id}`, { scroll: false });
+          openPart(`${sheetHref}/habilidad/${outcome.id}`);
           router.refresh();
         });
       }}

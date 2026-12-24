@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { lobosSheetHref, openNow, openPart, tempChip } from "./helpers";
+import { lobosSheetHref, openNow, openPart, tempChip, closePart } from "./helpers";
 
 // Los efectos (FM parte 3) de punta a punta, con los usuarios del seed: Ana juega a Lyra, Bruno a Tork
 // y el GM administra. Cada corrida usa nombres propios y borra lo suyo; si una queda a medias,
@@ -68,7 +68,7 @@ const attributes = (page: Page) => page.getByRole("region", { name: "Atributos" 
 const active = (page: Page) => page.getByRole("region", { name: "Efectos de estado" });
 
 async function saved(page: Page) {
-  await expect(page.locator("[data-sheet-saving=no]")).toBeAttached();
+  await expect(page.locator("[data-sheet-saving=yes]")).toHaveCount(0);
 }
 
 function itemLink(page: Page, name: string) {
@@ -87,9 +87,7 @@ async function openPanel(page: Page, name: string) {
 }
 
 async function closePanel(page: Page, name: string) {
-  const panel = page.getByRole("article", { name, exact: true });
-  await page.getByRole("link", { name: `Cerrar ${name}`, exact: true }).click();
-  await expect(panel).toHaveCount(0);
+  await closePart(page, name);
 }
 
 async function deleteItem(page: Page, name: string) {
