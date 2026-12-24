@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { offlineText as t } from "@/i18n/offline";
 import {
   emptyState,
@@ -14,12 +14,16 @@ import {
   type OfflineUsage,
   readOffline,
   type Saved,
-  sectionBytes,
+  type SectionWeight,
+  sectionWeight,
+  setImages,
   setOwn,
   setSection,
+  sheetWeight,
   stopVisits,
   syncOffline,
 } from "@/lib/offline/sync";
+import { type ImageWeight, totalWeight } from "@/lib/offline/copy-images";
 import { wholeId } from "@/lib/offline/wiki-sections";
 
 type World = {
@@ -31,7 +35,9 @@ type World = {
 };
 type Section = { id: string; title: string | null; pages: number };
 /** Lo que se está guardando, y el aviso que dejó cada cosa: por «sheet», «journal» o el id de la sección. */
-type Busy = { key: string; done?: number };
+type Busy = { key: string; done?: number; images?: [done: number, total: number] };
+/** Las dos llaves «Con imágenes». */
+type Part = "sheet" | "wiki";
 
 const number = new Intl.NumberFormat("es");
 const decimal = new Intl.NumberFormat("es", { maximumFractionDigits: 1 });
@@ -55,7 +61,9 @@ export function OfflineScreen({ account, worlds }: { account: string; worlds: Wo
   const [busy, setBusy] = useState<Busy | null>(null);
   const [notices, setNotices] = useState<Record<string, string | null>>({});
   const [updated, setUpdated] = useState(false);
-  const sizes = useSectionSizes(account, worlds);
+  // Lo que se eligió antes de prender esa parte: todavía no hay nada guardado donde anotarlo
+  const [early, setEarly] = useState<Partial<Record<Part, boolean>>>({});
+  const { sizes, sheetImages } = useSizes(account, worlds);
 
   const reload = useCallback(
     () => readOffline(account).then(setSaved, () => setBroken(true)),
@@ -83,17 +91,77 @@ export function OfflineScreen({ account, worlds }: { account: string; worlds: Wo
   const usage = saved?.usage ?? { pages: 0, text: 0, images: 0 };
   const locked = saved === null || busy !== null;
 
+  const saving = (key: string) =>
+    busy?.key !== key
+      ? (notices[key] ?? null)
+      : busy.images
+        ? t.downloadingImages(...busy.images)
+        : t.saving;
+  const partOn = { sheet: state.sheet, wiki: state.sections.length > 0 || state.visits };
+  const withImages = {
+    sheet: partOn.sheet ? state.sheetImages : (early.sheet ?? state.sheetImages),
+    wiki: partOn.wiki ? state.wikiImages : (early.wiki ?? state.wikiImages),
+  };
+  const progress = (key: string) => ({
+    onProgress: (done: number) => setBusy({ key, done }),
+    onImages: (...images: [number, number]) => setBusy({ key, images }),
+  });
+  const toggleImages = (part: Part) => {
+    const on = !withImages[part];
+    const key = `${part}-images`;
+    if (partOn[part]) void act(key, () => setImages(account, part, on, progress(key)));
+    else setEarly((all) => ({ ...all, [part]: on }));
+  };
+  // Con nada elegido se muestra cuánto sería todo
+  const chosen = worlds.flatMap((world) => {
+    const all = state.sections.some((one) => one.id === wholeId(world.id));
+    return world.sections.filter((one) => all || state.sections.some(({ id }) => id === one.id));
+  });
+  const wikiImages = total(
+    chosen.length > 0 ? chosen : worlds.flatMap((world) => world.sections),
+    sizes,
+  ).images;
+  const imagesHint = (part: Part) => {
+    const images = part === "sheet" ? sheetImages : wikiImages;
+    if (images === undefined) return t.measuring;
+    if (images === null) return t.sizeUnknown;
+    if (images.length === 0) return t.noImages;
+    const count = new Set(images.map((one) => one.id)).size;
+    const text = t.imagesCount(count, size(totalWeight(images)));
+    return part === "wiki" && chosen.length === 0 ? t.imagesAll(text) : text;
+  };
+  const tooMany =
+    withImages.wiki &&
+    totalWeight([...(withImages.sheet ? (sheetImages ?? []) : []), ...(wikiImages ?? [])]) >
+      MAX_IMAGE_BYTES;
+  const imagesRow = (part: Part, of: string) => (
+    <Row
+      title={t.images}
+      hint={imagesHint(part)}
+      notice={
+        saving(`${part}-images`) ??
+        (part === "wiki" && tooMany ? t.imagesOver(size(MAX_IMAGE_BYTES)) : null)
+      }
+    >
+      <Switch
+        label={t.imagesOf(of)}
+        on={withImages[part]}
+        disabled={locked}
+        onToggle={() => toggleImages(part)}
+      />
+    </Row>
+  );
   const isOn = (id: string) => state.sections.some((one) => one.id === id);
-  /** `saved`: lo que ya está guardado de eso mismo, que no vuelve a ocupar. */
-  const tick = (section: SavedSection, on: boolean, need: Size, saved: Size) => {
-    const pages = usage.pages + need.pages - saved.pages;
-    const bytes = usage.text + (need.bytes ?? 0) - (saved.bytes ?? 0);
+  /** `had`: lo que ya está guardado de eso mismo, que no vuelve a ocupar. */
+  const tick = (section: SavedSection, on: boolean, need: Size, had: Size) => {
+    const pages = usage.pages + need.pages - had.pages;
+    const bytes = usage.text + (need.bytes ?? 0) - (had.bytes ?? 0);
     if (on && (pages > MAX_COPIES || bytes > MAX_BYTES)) {
       setNotices((all) => ({ ...all, [section.id]: t.noRoom }));
       return;
     }
     void act(section.id, () =>
-      setSection(account, section, on, (done) => setBusy({ key: section.id, done })),
+      setSection(account, section, on, { images: withImages.wiki, ...progress(section.id) }),
     );
   };
   const plays = worlds.some((world) => !world.gm);
@@ -108,7 +176,6 @@ export function OfflineScreen({ account, worlds }: { account: string; worlds: Wo
   };
   // Un diario lo guarda su autor: quien solo dirige no tiene
   const kinds = plays || state.journal ? (["sheet", "journal"] as const) : (["sheet"] as const);
-  const saving = (key: string) => (busy?.key === key ? t.saving : (notices[key] ?? null));
 
   return (
     <div className="flex flex-col gap-4">
@@ -116,18 +183,26 @@ export function OfflineScreen({ account, worlds }: { account: string; worlds: Wo
       {directs && <p className="text-wiki-warning text-sm">{t.gmWarning}</p>}
       <div className="wiki-glass divide-wiki-line divide-y px-4">
         {kinds.map((kind) => (
-          <Row key={kind} title={label[kind]} hint={hint[kind]} notice={saving(kind)}>
-            <Switch
-              label={label[kind]}
-              on={state[kind]}
-              disabled={locked}
-              onToggle={() => {
-                // Que el navegador no borre lo guardado cuando le falte lugar; si no quiere, funciona igual
-                if (!state[kind]) void navigator.storage?.persist?.().catch(() => false);
-                void act(kind, () => setOwn(account, kind, !state[kind]));
-              }}
-            />
-          </Row>
+          <Fragment key={kind}>
+            <Row title={label[kind]} hint={hint[kind]} notice={saving(kind)}>
+              <Switch
+                label={label[kind]}
+                on={state[kind]}
+                disabled={locked}
+                onToggle={() => {
+                  // Que el navegador no borre lo guardado cuando le falte lugar; si no quiere, funciona igual
+                  if (!state[kind]) void navigator.storage?.persist?.().catch(() => false);
+                  void act(kind, () =>
+                    setOwn(account, kind, !state[kind], {
+                      images: withImages.sheet,
+                      ...progress(kind),
+                    }),
+                  );
+                }}
+              />
+            </Row>
+            {kind === "sheet" && imagesRow("sheet", label.sheet)}
+          </Fragment>
         ))}
         {state.visits && (
           <Row title={t.visits} hint={t.visitsHint} notice={saving("visits")}>
@@ -146,11 +221,14 @@ export function OfflineScreen({ account, worlds }: { account: string; worlds: Wo
           {t.wiki}
         </h2>
         <p className="text-wiki-muted text-sm">{t.wikiHint}</p>
+        {worlds.some((world) => world.sections.length > 0) && (
+          <div className="wiki-glass px-4">{imagesRow("wiki", t.wiki)}</div>
+        )}
         {worlds.map((world) => {
           const sizeOf = (sections: readonly Section[]) => total(sections, sizes);
           const whole = wholeId(world.id);
           const all = isOn(whole);
-          const row = (id: string, title: string, need: Size, saved: Size = NONE) => {
+          const row = (id: string, title: string, need: Size, had: Size = NONE) => {
             const included = all && id !== whole;
             const on = all || isOn(id);
             const downloading =
@@ -162,14 +240,14 @@ export function OfflineScreen({ account, worlds }: { account: string; worlds: Wo
               <Row
                 key={id}
                 title={title}
-                hint={`${t.pages(need.pages)} · ${included ? t.included : sizeText(need.bytes)}`}
+                hint={`${t.pages(need.pages)} · ${included ? t.included : sizeText(need, withImages.wiki)}`}
                 notice={downloading ?? saving(id)}
               >
                 <Switch
                   label={title}
                   on={on}
                   disabled={locked || included}
-                  onToggle={() => tick(section, !on, need, saved)}
+                  onToggle={() => tick(section, !on, need, had)}
                 />
               </Row>
             );
@@ -203,6 +281,7 @@ export function OfflineScreen({ account, worlds }: { account: string; worlds: Wo
         <p>{t.usageText(size(usage.text), size(MAX_BYTES))}</p>
         <p>{t.usageImages(size(usage.images), size(MAX_IMAGE_BYTES))}</p>
         {state.partial && <p className="text-wiki-warning">{t.partial}</p>}
+        {state.imagesLeft && <p className="text-wiki-warning">{t.imagesLeft}</p>}
         <p className="text-wiki-muted">{t.expires}</p>
         <div className="flex items-center gap-3 pt-1">
           <button
@@ -226,43 +305,58 @@ export function OfflineScreen({ account, worlds }: { account: string; worlds: Wo
   );
 }
 
-const sizeText = (bytes: number | null | undefined) =>
-  bytes === undefined ? t.measuring : bytes === null ? t.sizeUnknown : size(bytes);
+const sizeText = ({ bytes, images }: Size, withImages: boolean) => {
+  if (bytes === undefined) return t.measuring;
+  if (bytes === null) return t.sizeUnknown;
+  const extra = withImages ? totalWeight(images ?? []) : 0;
+  return extra > 0 ? `${size(bytes)} · ${t.imagesSize(size(extra))}` : size(bytes);
+};
 
-/** Cuántas páginas y cuánto ocupa: `undefined`, todavía se calcula; null, no se pudo. */
-type Size = { pages: number; bytes: number | null | undefined };
-const NONE: Size = { pages: 0, bytes: 0 };
+type Sizes = Record<string, SectionWeight | null>;
+/** Cuántas páginas y cuánto ocupan: `undefined`, todavía se calcula; null, no se pudo. */
+type Size = {
+  pages: number;
+  bytes: number | null | undefined;
+  images: ImageWeight[] | null | undefined;
+};
+const NONE: Size = { pages: 0, bytes: 0, images: [] };
 
-/** Lo de varias secciones junto. Ninguna página está en dos. */
-const total = (sections: readonly Section[], sizes: Record<string, number | null>): Size =>
-  sections.reduce<Size>((sum, one) => {
-    const bytes = sizes[one.id];
-    return {
-      pages: sum.pages + one.pages,
-      bytes: sum.bytes == null ? sum.bytes : bytes == null ? bytes : sum.bytes + bytes,
-    };
-  }, NONE);
+/** Lo de varias secciones junto. Ninguna página está en dos; una imagen puede estar en varias. */
+function total(sections: readonly Section[], sizes: Sizes): Size {
+  const pages = sections.reduce((sum, one) => sum + one.pages, 0);
+  const weights = sections.map((one) => sizes[one.id]);
+  if (weights.includes(null)) return { pages, bytes: null, images: null };
+  if (weights.includes(undefined)) return { pages, bytes: undefined, images: undefined };
+  const known = weights.flatMap((one) => one ?? []);
+  return {
+    pages,
+    bytes: known.reduce((sum, one) => sum + one.bytes, 0),
+    images: known.flatMap((one) => one.images),
+  };
+}
 
-/** Cuánto ocupa cada sección: se calcula después de mostrar la pantalla, de a una, porque el servidor las arma enteras. */
-function useSectionSizes(account: string, worlds: World[]): Record<string, number | null> {
-  const [sizes, setSizes] = useState<Record<string, number | null>>({});
+/** Cuánto ocupa cada cosa: se calcula después de mostrar la pantalla, de a una, porque el servidor las arma enteras. */
+function useSizes(account: string, worlds: World[]) {
+  const [sizes, setSizes] = useState<Sizes>({});
+  const [sheetImages, setSheetImages] = useState<ImageWeight[] | null>();
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
     started.current = true;
     void (async () => {
+      setSheetImages(await sheetWeight(account).catch(() => null));
       for (const world of worlds) {
         for (const section of world.sections) {
-          const bytes = await sectionBytes(account, {
+          const weight = await sectionWeight(account, {
             id: section.id,
             worldSlug: world.slug,
           }).catch(() => null);
-          setSizes((all) => ({ ...all, [section.id]: bytes }));
+          setSizes((all) => ({ ...all, [section.id]: weight }));
         }
       }
     })();
   }, [account, worlds]);
-  return sizes;
+  return { sizes, sheetImages };
 }
 
 function Row({

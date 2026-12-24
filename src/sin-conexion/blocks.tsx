@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { offlineAppText as t } from "@/i18n/sin-conexion";
 import { textRolls } from "@/lib/dice/text-rolls";
-import type { CopyBlock, CopyFact } from "@/lib/offline/reading-copy-shape";
+import type { CopyBlock, CopyFact, CopyPicture } from "@/lib/offline/reading-copy-shape";
 import { readImage } from "./data";
 
 // Los bloques de una copia. Todo entra como texto de React, nunca como HTML: nada de lo guardado puede ejecutarse.
@@ -30,15 +30,18 @@ export function SavedPicture({
   id,
   caption,
   portrait = false,
+  quiet = portrait,
 }: {
   id: string;
   caption: string;
   portrait?: boolean;
+  /** Si no está guardada, no dice nada. */
+  quiet?: boolean;
 }) {
   const url = useImage(id);
   if (url === undefined) return null;
   if (url === null)
-    return portrait ? null : <p className="nota">{`${t.image}: ${caption || t.imageOnline}`}</p>;
+    return quiet ? null : <p className="nota">{`${t.image}: ${caption || t.imageOnline}`}</p>;
   return (
     <figure className={portrait ? "retrato" : undefined}>
       <img src={url} alt={caption} />
@@ -191,6 +194,19 @@ function Table({ rows, header }: { rows: string[][]; header: boolean }) {
     </div>
   );
 }
+
+/** Las imágenes de la ficha de datos de una página. */
+export const Pictures = ({ pictures }: { pictures: readonly CopyPicture[] }) =>
+  pictures.map((one, index) => {
+    const picture = <SavedPicture key={index} id={one.asset} caption={one.text} quiet />;
+    return one.unknown || one.secret ? (
+      <Marked key={index} text={one.secret ? t.secret : t.unknown}>
+        {picture}
+      </Marked>
+    ) : (
+      picture
+    );
+  });
 
 export function Facts({ facts }: { facts: readonly CopyFact[] }) {
   if (facts.length === 0) return null;

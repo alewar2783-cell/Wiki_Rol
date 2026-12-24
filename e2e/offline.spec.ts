@@ -32,8 +32,14 @@ const rich = (text: string) => ({
 });
 
 type Saved = { id: string; version: string; title: string; bytes: number; visited?: boolean };
-type Device = { on: boolean; copies: Saved[]; own: string[]; images: number };
-const EMPTY: Device = { on: false, copies: [], own: [], images: 0 };
+type Device = {
+  on: boolean;
+  copies: Saved[];
+  own: string[];
+  images: number;
+  pictures: string[];
+};
+const EMPTY: Device = { on: false, copies: [], own: [], images: 0, pictures: [] };
 
 /** Lo que hay guardado en el dispositivo (sin crear la base si no existe). */
 const stored = (page: Page) =>
@@ -57,7 +63,8 @@ const stored = (page: Page) =>
     ]);
     db.close();
     const kinds = own.map((row: { kind: string }) => row.kind).sort();
-    return { on: state !== undefined, copies, own: kinds, images: images.length };
+    const pictures = images.map((row: { id: string }) => row.id);
+    return { on: state !== undefined, copies, own: kinds, images: images.length, pictures };
   }, EMPTY) as Promise<Device>;
 
 const titles = async (page: Page) => (await stored(page)).copies.map((copy) => copy.title).sort();
@@ -347,8 +354,40 @@ test("Una wiki armada con páginas se guarda, y lo oculto no se nombra ni suma",
     { ...page, id: ids.altar, title: names.altar, parent_id: ids.temple },
   ]);
 
+  // Una imagen que ven todos y otra que solo ve el GM, en la misma página
+  const picture = async (visibility: string) => {
+    const id = randomUUID();
+    const path = `${WORLD}/${id}.webp`;
+    const file = mapFile().buffer;
+    const upload = await client.storage
+      .from("world-assets")
+      .upload(path, file, { contentType: "image/webp" });
+    expect(upload.error).toBeNull();
+    const asset = await client.from("assets").insert({
+      id,
+      world_id: WORLD,
+      storage_path: path,
+      mime: "image/webp",
+      size_bytes: file.length,
+      width: 1200,
+      height: 800,
+    });
+    expect(asset.error).toBeNull();
+    const block = await client.from("blocks").insert({
+      world_id: WORLD,
+      page_id: ids.crane,
+      type: "image",
+      content: { asset_id: id, caption: visibility === "gm" ? SECRET : `Postal ${run}` },
+      position: visibility === "gm" ? "a1" : "a0",
+      visibility,
+    });
+    expect(block.error).toBeNull();
+    return id;
+  };
+  const [postcard, secretPicture] = [await picture("all"), await picture("gm")];
+
   const ana = await person(browser, "ana@wiki.local");
-  const leaks = watchLeaks(ana, ["CANARIO-", SECRET, ids.secretTop]);
+  const leaks = watchLeaks(ana, ["CANARIO-", SECRET, ids.secretTop, secretPicture]);
   type Part = {
     pages: { id: string; group?: { id: string; title: string } }[];
     next: string | null;
@@ -389,6 +428,11 @@ test("Una wiki armada con páginas se guarda, y lo oculto no se nombra ni suma",
   for (const id of [ids.secretTop, randomUUID(), `sueltas-${randomUUID()}`])
     expect((await ana.request.get(`/w/eldoria/copia/seccion/${id}`)).status()).toBe(404);
 
+  // Antes de bajar, cuánto van a ocupar las imágenes: la oculta no está
+  const measured = await ana.request.get(`/w/eldoria/copia/seccion/${ids.port}?medir=1`);
+  const weighed = ((await measured.json()) as { pages: { images: { id: string }[] }[] }).pages;
+  expect(weighed.flatMap((one) => one.images.map(({ id }) => id))).toEqual([postcard]);
+
   // Agregar páginas ocultas, sueltas o dentro de una sección, no cambia ni una cuenta ni un tamaño
   await add([
     { ...page, id: randomUUID(), title: `${SECRET} suelta`, visibility: "gm" },
@@ -416,6 +460,14 @@ test("Una wiki armada con páginas se guarda, y lo oculto no se nombra ni suma",
 
   await flip(toggle(names.port), true);
   expect(await titles(ana)).toEqual([names.port, names.dock, names.crane].sort());
+  // Sin imágenes, hasta que se prende la llave; y solo la que ve
+  expect((await stored(ana)).pictures).toEqual([]);
+  const withImages = toggle("Con imágenes: Wiki");
+  await expect(withImages.locator("xpath=..")).toContainText(/1 imagen, unos [\d.,]+ KB/, {
+    timeout: 120_000,
+  });
+  await flip(withImages, true);
+  expect((await stored(ana)).pictures).toEqual([postcard]);
   // «Toda la wiki» suma lo que falta, y las demás quedan incluidas
   await toggle("Toda la wiki").click();
   await expect(toggle("Toda la wiki")).toBeEnabled({ timeout: 180_000 });
@@ -426,13 +478,15 @@ test("Una wiki armada con páginas se guarda, y lo oculto no se nombra ni suma",
     expect.arrayContaining([names.crane, names.altar, names.lonely, names.orphan]),
   );
   expect(JSON.stringify(await stored(ana))).not.toMatch(
-    new RegExp(`CANARIO-|${SECRET}|${ids.secretTop}`),
+    new RegExp(`CANARIO-|${SECRET}|${ids.secretTop}|${secretPicture}`),
   );
 
   // Modo avión: se abre una página de la wiki, y la lista las agrupa por sección
   await ana.context().setOffline(true);
   await ana.goto(`/w/eldoria/p/${ids.crane}`);
   await expect(ana.getByRole("heading", { name: names.crane, level: 1 })).toBeVisible();
+  await expect(ana.getByRole("img", { name: `Postal ${run}` })).toBeVisible();
+  await expect(ana.getByRole("img")).toHaveCount(1);
   await ana.getByRole("button", { name: "Páginas guardadas" }).click();
   const group = (name: string) => ana.getByRole("region", { name, exact: true });
   await expect(group(names.port).getByRole("listitem")).toHaveCount(3);

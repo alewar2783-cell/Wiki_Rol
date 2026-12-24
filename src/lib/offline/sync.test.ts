@@ -18,7 +18,8 @@ import {
   claimDevice,
   OWN_EVERY_MS,
   saveVisit,
-  sectionBytes,
+  sectionWeight,
+  setImages,
   setOwn,
   setSection,
   stopVisits,
@@ -291,7 +292,9 @@ describe("secciones", () => {
     });
     const progress: number[] = [];
     const deps = { store, now, unsent, changes, rolls, shrink, fetch: web.fetch };
-    expect(await setSection(ANA, SECTION, true, (done) => progress.push(done), deps)).toBe("ok");
+    expect(
+      await setSection(ANA, SECTION, true, { onProgress: (done) => progress.push(done) }, deps),
+    ).toBe("ok");
     expect(ids()).toEqual(["a", "b"]);
     expect(progress).toEqual([1, 2]);
     expect(data.copies.get("a")).toMatchObject({ path: "/w/eldoria/p/faro", section: "sec" });
@@ -425,11 +428,15 @@ describe("secciones", () => {
   it("calcula cuánto ocupa sin guardar nada", async () => {
     const { store, data, ids } = memoryStore(null);
     const web = server({
-      [SECTION_URL]: { account: ANA, pages: [listed("a")], next: "a" },
-      [`${SECTION_URL}?desde=a`]: { account: ANA, pages: [listed("b")], next: null },
+      [`${SECTION_URL}?medir=1`]: {
+        account: ANA,
+        pages: [{ ...listed("a"), images: [{ id: "foto", bytes: 7 }] }],
+        next: "a",
+      },
+      [`${SECTION_URL}?medir=1&desde=a`]: { account: ANA, pages: [listed("b")], next: null },
     });
     expect(
-      await sectionBytes(ANA, SECTION, {
+      await sectionWeight(ANA, SECTION, {
         store,
         now,
         unsent,
@@ -438,7 +445,7 @@ describe("secciones", () => {
         shrink,
         fetch: web.fetch,
       }),
-    ).toBe(400);
+    ).toEqual({ bytes: 400, images: [{ id: "foto", bytes: 7 }] });
     expect(ids()).toEqual([]);
     expect(data.state).toBeNull();
   });
@@ -481,12 +488,12 @@ describe("mi ficha", () => {
     const { store, data } = memoryStore(null);
     const web = server({ [SHEET_URL]: sheets("s1", "s"), [PHOTO_URL]: {} });
     const deps = { store, now, unsent, changes, rolls, shrink, fetch: web.fetch };
-    expect(await setOwn(ANA, "sheet", true, deps)).toBe("ok");
+    expect(await setOwn(ANA, "sheet", true, {}, deps)).toBe("ok");
     expect([...data.own.keys()]).toEqual(["sheet:s"]);
     expect([...data.images.keys()]).toEqual(["foto"]);
     expect(data.state).toMatchObject({ sheet: true, journal: false, tags: { sheet: "s1" } });
 
-    expect(await setOwn(ANA, "sheet", false, deps)).toBe("ok");
+    expect(await setOwn(ANA, "sheet", false, {}, deps)).toBe("ok");
     expect([data.own.size, data.images.size, data.state]).toEqual([0, 0, null]);
   });
 
@@ -495,15 +502,21 @@ describe("mi ficha", () => {
     const web = server({ [SHEET_URL]: sheets("s1", "s"), [PHOTO_URL]: {} });
     imageSize = MAX_IMAGE_BYTES + 1;
     try {
-      await setOwn(ANA, "sheet", true, {
-        store,
-        now,
-        unsent,
-        changes,
-        rolls,
-        shrink,
-        fetch: web.fetch,
-      });
+      await setOwn(
+        ANA,
+        "sheet",
+        true,
+        {},
+        {
+          store,
+          now,
+          unsent,
+          changes,
+          rolls,
+          shrink,
+          fetch: web.fetch,
+        },
+      );
     } finally {
       imageSize = 100;
     }
@@ -539,6 +552,74 @@ describe("mi ficha", () => {
       await syncOffline(false, { ...lost, now, unsent, changes, rolls, shrink, fetch: none.fetch }),
     ).toBe(true);
     expect(lost.data.own.size).toBe(0);
+  });
+});
+
+describe("con imágenes", () => {
+  const imageUrl = (id: string) => `/w/eldoria/imagen/${id}`;
+  const picture = (id: string) => ({ id, blob: { size: 10 } as Blob, bytes: 10 });
+  const pageWith = (id: string, asset: string, over: object = {}) =>
+    inSection(id, { blocks: [{ kind: "image", asset }], ...over });
+  const setup = (state: Partial<OfflineState>, rows: Partial<Rows>, answers = {}) => {
+    const { store, data } = memoryStore(state, rows);
+    const web = server({
+      [PHOTO_URL]: {},
+      [imageUrl("mapa")]: {},
+      [imageUrl("vista")]: {},
+      ...answers,
+    });
+    const deps = { store, now, unsent, changes, rolls, shrink, fetch: web.fetch };
+    return { deps, web, data, images: () => [...data.images.keys()] };
+  };
+
+  it("la wiki las trae solo si se prende; al apagarla quedan las de la ficha", async () => {
+    const { deps, data, images } = setup(
+      { sheet: true, sections: [SECTION] },
+      { own: [ownRow("sheet:s")], copies: [pageWith("a", "mapa")], images: [picture("foto")] },
+    );
+    const seen: number[][] = [];
+    const onImages = (...progress: number[]) => seen.push(progress);
+    await setImages(ANA, "wiki", true, { onImages }, deps);
+    expect(images()).toEqual(["foto", "mapa"]);
+    expect(seen).toEqual([[1, 1]]);
+    await setImages(ANA, "wiki", false, {}, deps);
+    expect(images()).toEqual(["foto"]);
+    await setImages(ANA, "sheet", false, {}, deps);
+    expect(images()).toEqual([]);
+    expect(data.state).toMatchObject({ sheet: true, sheetImages: false, wikiImages: false });
+  });
+
+  it("si ya no puede ver una página, su imagen se borra con ella", async () => {
+    const { deps, images } = setup(
+      { sections: [SECTION], wikiImages: true, wikiAt: NOW },
+      {
+        copies: [pageWith("a", "mapa"), pageWith("b", "vista")],
+        images: [picture("mapa"), picture("vista")],
+      },
+      { [CHECK]: { account: ANA, gone: ["a"] } },
+    );
+    await syncOffline(false, deps);
+    expect(images()).toEqual(["vista"]);
+  });
+
+  it("el tope suma las dos: sin lugar, las de la wiki le dejan el suyo a las de la ficha", async () => {
+    const big = MAX_IMAGE_BYTES * 0.6;
+    const { deps, data, images } = setup(
+      { sheet: true, sheetImages: false, sections: [SECTION], wikiImages: true },
+      {
+        own: [ownRow("sheet:s")],
+        copies: [pageWith("a", "mapa")],
+        images: [{ ...picture("mapa"), bytes: big }],
+      },
+    );
+    imageSize = big;
+    try {
+      await setImages(ANA, "sheet", true, {}, deps);
+      expect(images()).toEqual(["foto"]);
+      expect(data.state!.imagesLeft).toBe(true);
+    } finally {
+      imageSize = 100;
+    }
   });
 });
 

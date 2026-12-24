@@ -10,7 +10,7 @@ export const META = "estado";
 export const META_KEY = "state";
 /** Mi ficha y mi diario (T6a). */
 export const OWN = "propio";
-/** Las imágenes de la ficha y el diario, achicadas (T6a). */
+/** Las imágenes de la ficha, el diario y la wiki, achicadas (T6a y T6e). */
 export const IMAGES = "imagenes";
 
 /** Lo escrito sin conexión y sin enviar (T6b), en otra base: ver unsent.ts. */
@@ -30,8 +30,6 @@ export const ROLLS_EVENT = "wiki:tiradas";
 export const MAX_COPIES = 1000;
 export const MAX_BYTES = 20 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
-/** El lado más largo de una imagen guardada. */
-export const MAX_IMAGE_SIDE = 1000;
 /** Cuántas páginas se arman por pedido, al bajar una sección y al comprobar. */
 export const SECTION_BATCH = 50;
 export const CHECK_BATCH = 200;
@@ -52,6 +50,11 @@ export type OfflineState = {
   sheet: boolean;
   journal: boolean;
   sections: SavedSection[];
+  /** Con imágenes, la ficha y la wiki (T6e). Las del diario van siempre con él. */
+  sheetImages: boolean;
+  wikiImages: boolean;
+  /** Alguna imagen no entró por el tope. */
+  imagesLeft?: boolean;
   /** Una sección no entró entera por los topes. */
   partial: boolean;
   /** Cuándo se comprobó por última vez toda la wiki guardada, y la ficha y el diario. */
@@ -71,6 +74,9 @@ export const emptyState = (account: string): OfflineState => ({
   sheet: false,
   journal: false,
   sections: [],
+  // La ficha siempre las trajo; la wiki, nunca
+  sheetImages: true,
+  wikiImages: false,
   partial: false,
   wikiAt: 0,
   ownAt: 0,

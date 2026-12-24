@@ -42,7 +42,6 @@ export function ownBlocks(
     properties: [],
     locked,
     ...(variables ? { variables } : {}),
-    withImages: true,
     editable,
   }).blocks;
 }

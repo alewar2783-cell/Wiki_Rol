@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { type Answer, ask, type Deps, device, type Outcome, post } from "./ask";
+import { type ImageWeight, journalImages, pageImages, sheetImages } from "./copy-images";
 import type { JournalCopy, SheetCopy } from "./own-copy";
 import {
   anythingOn,
@@ -14,7 +15,7 @@ import {
   sizeOf,
   toEvict,
 } from "./policy";
-import { copyImages, type ReadingCopy } from "./reading-copy-shape";
+import type { ReadingCopy } from "./reading-copy-shape";
 import { sendRolls } from "./roll-send";
 import { sendUnsent } from "./send";
 import { editChanges, listChanges, pendingChanges, withChangesLock } from "./sheet-changes";
@@ -23,7 +24,6 @@ import {
   type OfflineStore,
   type OwnKind,
   type SavedCopy,
-  type SavedOwn,
   type Tx,
   wipe,
 } from "./store";
@@ -36,6 +36,8 @@ import { isWhole } from "./wiki-sections";
 /** Cada cuánto se vuelve a comprobar toda la wiki guardada, y la ficha y el diario, si no se usó sin conexión. */
 export const WIKI_EVERY_MS = 60 * 60 * 1000;
 export const OWN_EVERY_MS = 5 * 60 * 1000;
+/** Desde acá no hay lugar para otra imagen: se deja de probar, o cada comprobación bajaría una para tirarla. */
+const FULL_BYTES = MAX_IMAGE_BYTES * 0.97;
 
 // Lo mínimo para confiar en la respuesta; el resto lo arma el servidor y la app sin conexión lo dibuja como texto
 const copySchema = z.looseObject({
@@ -56,6 +58,8 @@ const checkSchema = z.object({
   gone: z.array(z.string()),
 });
 const lostSchema = z.object({ account: z.string(), gone: z.array(z.string()) });
+const imagesSchema = z.array(z.object({ id: z.string(), bytes: z.number() }));
+const weighSchema = z.object({ account: z.string(), images: imagesSchema });
 const sectionSchema = z.object({
   account: z.string(),
   pages: z.array(
@@ -64,6 +68,7 @@ const sectionSchema = z.object({
       version: z.string(),
       bytes: z.number(),
       group: z.object({ id: z.string(), title: z.string() }).optional(),
+      images: imagesSchema.optional(),
     }),
   ),
   copies: z.array(copySchema).optional(),
@@ -153,11 +158,12 @@ async function saveCopies(
 const evict = ({ store }: Deps, now: number) =>
   store.run("readwrite", async (tx) => {
     const taken = await ownBytes(tx);
-    for (const id of toEvict(await tx.copies.all(), now, taken)) await tx.copies.delete(id);
+    const drop = toEvict(await tx.copies.all(), now, taken);
+    for (const id of drop) await tx.copies.delete(id);
     const old = (await tx.own.all()).filter((row) => isExpired(row, now));
-    if (old.length === 0) return;
     for (const row of old) await tx.own.delete(row.id);
-    await pruneImages(tx);
+    if (drop.length > 0 || old.length > 0) await pruneImages(tx);
+    if (old.length === 0) return;
     // Sin la versión anterior el servidor las manda de nuevo, aunque no hayan cambiado
     const state = await tx.state();
     if (state) await tx.setState({ ...state, ownAt: 0, tags: {} });
@@ -166,6 +172,8 @@ const evict = ({ store }: Deps, now: number) =>
 const removeCopies = (ids: readonly string[], { store }: Deps) =>
   store.run("readwrite", async (tx) => {
     for (const id of ids) await tx.copies.delete(id);
+    // Lo que ya no puede ver, tampoco en imágenes
+    if (ids.length > 0) await pruneImages(tx);
   });
 
 const confirmCopies = (
@@ -304,6 +312,7 @@ const dropSection = (section: string, leaves: (id: string) => boolean, { store }
         await tx.copies.put(kept);
       } else await tx.copies.delete(copy.id);
     }
+    await pruneImages(tx);
   });
 
 /** Las visitadas que no son de una sección: se borran las que ya no se pueden ver y se vuelven a bajar las que cambiaron. */
@@ -369,21 +378,6 @@ const OWN_URL: Record<OwnKind, string> = {
   sheet: "/sin-internet/ficha",
   journal: "/sin-internet/diario",
 };
-
-function sheetImages(copy: SheetCopy): string[] {
-  return [
-    ...(copy.portrait ? [copy.portrait] : []),
-    ...copyImages(copy.notes),
-    ...copy.tabs.flatMap((tab) =>
-      tab.blocks.flatMap((block) => (block.kind === "page" ? copyImages(block.blocks) : [])),
-    ),
-    ...copy.items.flatMap((item) => copyImages(item.notes)),
-    ...copy.abilities.flatMap((ability) => copyImages(ability.notes)),
-  ];
-}
-/** Lo último del diario, primero: si no entran todas, faltan las viejas. */
-const journalImages = (copy: JournalCopy) =>
-  [...copy.chapters].reverse().flatMap((chapter) => copyImages(chapter.blocks));
 
 /** Los cambios de la ficha que ya llegaron dejan de sumarse a la copia vieja: la nueva los trae (T6c). */
 const dropDone = (account: string, deps: Deps) =>
@@ -463,48 +457,99 @@ const hasReadOnly = ({ store }: Deps) =>
     (await tx.own.all()).some((row) => row.kind === "sheet" && row.copy.readOnly),
   );
 
-const wantedImages = (rows: readonly SavedOwn[]) =>
-  new Map(
-    // El retrato y las notas de las fichas antes que el diario
-    [...rows]
-      .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "sheet" ? -1 : 1))
-      .flatMap((row) => row.images.map((id) => [id, row.copy.worldSlug] as const)),
-  );
+/** Las que hay que tener, de la más a la menos importante: la ficha, el diario y la wiki (de lo último que se abrió). */
+async function wantedImages(tx: Tx): Promise<Map<string, string>> {
+  const state = await tx.state();
+  if (!state) return new Map();
+  const own = await tx.own.all();
+  const of = (kind: OwnKind) => own.filter((row) => row.kind === kind);
+  const pages = state.wikiImages ? await tx.copies.all() : [];
+  const wanted = new Map<string, string>();
+  const add = (ids: readonly string[], worldSlug: string) => {
+    for (const id of ids) if (!wanted.has(id)) wanted.set(id, worldSlug);
+  };
+  for (const row of [...(state.sheetImages ? of("sheet") : []), ...of("journal")])
+    add(row.images, row.copy.worldSlug);
+  for (const copy of pages.sort((a, b) => b.openedAt - a.openedAt))
+    add(pageImages(copy), copy.worldSlug);
+  return wanted;
+}
 
 const pruneImages = async (tx: Tx) => {
-  const wanted = wantedImages(await tx.own.all());
+  const wanted = await wantedImages(tx);
   for (const image of await tx.images.all())
     if (!wanted.has(image.id)) await tx.images.delete(image.id);
 };
 
-/** Baja las imágenes que faltan, achicadas, hasta el tope; y borra las que ya no nombra nada. */
-async function pullImages(account: string, deps: Deps): Promise<void> {
-  const { wanted, have, used } = await deps.store.run("readwrite", async (tx) => {
+/** `total`: cuántas faltaban al empezar. */
+type ImageProgress = (done: number, total: number) => void;
+
+/**
+ * Baja las imágenes que faltan, achicadas, hasta el tope; y borra las que ya no nombra nada. Si no hay lugar, las de menos
+ * importancia le dejan el suyo a las de más. Devuelve false si alguna quedó afuera por el tope.
+ */
+async function pullImages(
+  account: string,
+  deps: Deps,
+  onProgress?: ImageProgress,
+): Promise<boolean> {
+  const { wanted, sizes } = await deps.store.run("readwrite", async (tx) => {
     await pruneImages(tx);
     const images = await tx.images.all();
     return {
-      wanted: wantedImages(await tx.own.all()),
-      have: new Set(images.map((image) => image.id)),
-      used: images.reduce((sum, image) => sum + image.bytes, 0),
+      wanted: [...(await wantedImages(tx))],
+      sizes: new Map(images.map((image) => [image.id, image.bytes])),
     };
   });
-  let bytes = used;
-  for (const [id, worldSlug] of wanted) {
-    if (have.has(id)) continue;
+  let bytes = [...sizes.values()].reduce((sum, size) => sum + size, 0);
+  const missing = wanted.filter(([id]) => !sizes.has(id)).length;
+  let done = 0;
+  let fits = true;
+  for (const [index, [id, worldSlug]] of wanted.entries()) {
+    if (sizes.has(id)) continue;
+    const later = wanted.slice(index + 1).flatMap(([other]) => (sizes.has(other) ? [other] : []));
+    // Lleno, y nadie que le deje el lugar: no se baja para tirarla
+    if (bytes > FULL_BYTES && later.length === 0) {
+      fits = false;
+      break;
+    }
     const blob = await deps
       .fetch(`/w/${encodeURIComponent(worldSlug)}/imagen/${id}`, { credentials: "same-origin" })
       .then((response) => (response.ok ? response.blob() : null))
       .catch(() => null);
     const small = blob && (await deps.shrink(blob));
-    if (!small || bytes + small.size > MAX_IMAGE_BYTES) continue;
+    onProgress?.((done += 1), missing);
+    if (!small) continue;
+    const leave: string[] = [];
+    let after = bytes + small.size;
+    while (after > MAX_IMAGE_BYTES && later.length > 0) {
+      const last = later.pop()!;
+      after -= sizes.get(last) ?? 0;
+      leave.push(last);
+    }
+    if (after > MAX_IMAGE_BYTES) {
+      fits = false;
+      break;
+    }
     const saved = await deps.store.run("readwrite", async (tx) => {
       if ((await tx.state())?.account !== account) return false;
-      if (!wantedImages(await tx.own.all()).has(id)) return false;
+      if (!(await wantedImages(tx)).has(id)) return false;
+      for (const other of leave) await tx.images.delete(other);
       await tx.images.put({ id, blob: small, bytes: small.size });
       return true;
     });
-    if (saved) bytes += small.size;
+    if (!saved) continue;
+    for (const other of leave) sizes.delete(other);
+    sizes.set(id, small.size);
+    bytes = after;
+    if (leave.length > 0) fits = false;
   }
+  await deps.store.run("readwrite", async (tx) => {
+    const state = await tx.state();
+    if (state?.account === account && (state.imagesLeft ?? false) === fits)
+      await tx.setState({ ...state, imagesLeft: !fits });
+  });
+  return fits;
 }
 
 // ——— Todo junto ———
@@ -538,6 +583,7 @@ async function syncAll(force: boolean, deps: Deps): Promise<boolean> {
   if (resent === "stop") return true;
   if (resent === "failed") complete = false;
 
+  let images = false;
   if (state.sheet || state.journal) {
     // Las del GM son todas las del mundo: armarlas cuesta más, y van con el ritmo de la wiki
     const every = (await hasReadOnly(deps)) ? WIKI_EVERY_MS : OWN_EVERY_MS;
@@ -554,7 +600,7 @@ async function syncAll(force: boolean, deps: Deps): Promise<boolean> {
         if (outcome === "failed") complete = pulled = false;
       }
       if (pulled) await change(account, deps.store, (one) => ({ ...one, ownAt: now }));
-      await pullImages(account, deps);
+      images = true;
     }
   }
 
@@ -574,12 +620,15 @@ async function syncAll(force: boolean, deps: Deps): Promise<boolean> {
       }
       if (done) await change(account, deps.store, (one) => ({ ...one, wikiAt: now, partial }));
       else complete = false;
+      images = true;
     } else {
       const lost = await dropLost(state, deps);
       if (lost === "stop") return true;
       if (lost === "failed") complete = false;
     }
   }
+  // Al final: primero el texto de todo
+  if (images) await pullImages(account, deps);
   if (complete && state.used) await change(account, deps.store, (one) => ({ ...one, used: false }));
   return complete;
 }
@@ -604,10 +653,19 @@ const turnOn = async (
   );
 };
 
+type Options = {
+  /** Si va con imágenes (la ficha o la wiki), cuando se elige antes de prenderla. */
+  images?: boolean;
+  /** Cuántas páginas y cuántas imágenes van. */
+  onProgress?: (done: number) => void;
+  onImages?: ImageProgress;
+};
+
 export async function setOwn(
   account: string,
   kind: OwnKind,
   on: boolean,
+  { images, onImages }: Options = {},
   deps: Deps = device,
 ): Promise<Saved> {
   if (!on) {
@@ -618,9 +676,14 @@ export async function setOwn(
     });
     return "ok";
   }
-  await turnOn(account, deps, (state) => ({ ...state, [kind]: true, ownAt: 0 }));
+  await turnOn(account, deps, (state) => ({
+    ...state,
+    [kind]: true,
+    ownAt: 0,
+    ...(kind === "sheet" && images !== undefined ? { sheetImages: images } : {}),
+  }));
   const pulled = await pullOwn(account, kind, deps.now(), deps);
-  if (pulled.outcome === "ok") await pullImages(account, deps);
+  if (pulled.outcome === "ok") await pullImages(account, deps, onImages);
   return result(pulled);
 }
 
@@ -636,7 +699,7 @@ export async function setSection(
   account: string,
   section: SavedSection,
   on: boolean,
-  onProgress?: (done: number) => void,
+  { images, onProgress, onImages }: Options = {},
   deps: Deps = device,
 ): Promise<Saved> {
   if (!on) {
@@ -656,6 +719,7 @@ export async function setSection(
           await tx.copies.put({ ...copy, section: section.id });
     return {
       ...state,
+      ...(images === undefined ? {} : { wikiImages: images }),
       wikiAt: 0,
       sections: [
         ...state.sections.filter((one) => one.id !== section.id && !replaced.has(one.id)),
@@ -666,7 +730,26 @@ export async function setSection(
   const pulled = await pullSection(account, section, deps.now(), deps, onProgress);
   if (pulled.outcome === "gone") await untick(account, section.id, deps);
   if (!pulled.fits) await change(account, deps.store, (state) => ({ ...state, partial: true }));
+  if (pulled.outcome === "ok") await pullImages(account, deps, onImages);
   return result(pulled);
+}
+
+/** Prende o apaga las imágenes de la ficha o de la wiki, con esa parte ya guardada. */
+export async function setImages(
+  account: string,
+  part: "sheet" | "wiki",
+  on: boolean,
+  { onImages }: Options = {},
+  deps: Deps = device,
+): Promise<Saved> {
+  await change(account, deps.store, async (state, tx) => {
+    const next = { ...state, [part === "sheet" ? "sheetImages" : "wikiImages"]: on };
+    await tx.setState(next);
+    await pruneImages(tx);
+    return next;
+  });
+  await pullImages(account, deps, onImages);
+  return "ok";
 }
 
 /** Apaga «Páginas visitadas» y borra las que no son de una sección tildada. */
@@ -676,19 +759,32 @@ export const stopVisits = (account: string, { store }: Deps = device) =>
       if (copy.section === undefined) await tx.copies.delete(copy.id);
       else await tx.copies.put({ ...copy, visited: false });
     }
+    await pruneImages(tx);
     return { ...state, visits: false };
   });
 
-/** Cuánto ocupa una sección, sin guardar nada. Null si no se pudo calcular. */
-export async function sectionBytes(
+export type SectionWeight = { bytes: number; images: ImageWeight[] };
+
+/** Cuánto ocupan las imágenes de la ficha, más o menos, sin guardar nada. Null si no se pudo calcular. */
+export async function sheetWeight(
+  account: string,
+  deps: Deps = device,
+): Promise<ImageWeight[] | null> {
+  const answer = await ask(`${OWN_URL.sheet}?medir=1`, weighSchema, account, deps);
+  return answer.kind === "ok" ? answer.data.images : null;
+}
+
+/** Cuánto ocupa una sección y, más o menos, sus imágenes, sin guardar nada. Null si no se pudo calcular. */
+export async function sectionWeight(
   account: string,
   section: Pick<SavedSection, "id" | "worldSlug">,
   deps: Deps = device,
-): Promise<number | null> {
+): Promise<SectionWeight | null> {
   let after: string | null = null;
   let bytes = 0;
+  const images: ImageWeight[] = [];
   do {
-    const query: string = after ? `?${new URLSearchParams({ desde: after })}` : "";
+    const query: string = `?${new URLSearchParams({ medir: "1", ...(after ? { desde: after } : {}) })}`;
     const answer: Answer<z.infer<typeof sectionSchema>> = await ask(
       `/w/${encodeURIComponent(section.worldSlug)}/copia/seccion/${section.id}${query}`,
       sectionSchema,
@@ -697,9 +793,10 @@ export async function sectionBytes(
     );
     if (answer.kind !== "ok") return null;
     bytes += answer.data.pages.reduce((sum, page) => sum + page.bytes, 0);
+    images.push(...answer.data.pages.flatMap((page) => page.images ?? []));
     after = answer.data.next;
   } while (after);
-  return bytes;
+  return { bytes, images };
 }
 
 export type OfflineUsage = { pages: number; text: number; images: number };

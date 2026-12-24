@@ -3,7 +3,7 @@ import { offlineAppText as t } from "@/i18n/sin-conexion";
 import type { JournalChapterCopy } from "@/lib/offline/own-copy";
 import type { SavedCopy } from "@/lib/offline/store";
 import { isWhole } from "@/lib/offline/wiki-sections";
-import { Blocks, Facts } from "./blocks";
+import { Blocks, Facts, Pictures } from "./blocks";
 import { LostChanges, useChangeCount } from "./changing";
 import { markOpened, type Saved } from "./data";
 import { DiceTab, rollersOf } from "./dice-tray";
@@ -95,6 +95,7 @@ export function App({ saved }: { saved: Saved }) {
       >
         {page.unknown && <p className="nota">{t.unknown}</p>}
         {page.secret && <p className="nota">{t.secret}</p>}
+        <Pictures pictures={page.pictures ?? []} />
         <Facts facts={page.facts} />
         <Blocks blocks={page.blocks} />
       </Reading>

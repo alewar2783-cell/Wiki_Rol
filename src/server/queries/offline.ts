@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { chunks } from "@/lib/chunks";
+import { type ImageWeight, pageImages, savedWeight } from "@/lib/offline/copy-images";
 import { buildCopyContent, type ReadingCopy, usesFormulas } from "@/lib/offline/reading-copy";
 import { getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
 import { getPageInfobox } from "@/server/queries/infobox";
@@ -25,7 +26,7 @@ import { createSupabaseServerClient } from "@/server/supabase";
 // marca en lo que no ven todos.
 
 /** Sube cuando cambia la forma de la copia: así las guardadas se vuelven a bajar. */
-const FORMAT = "1";
+const FORMAT = "2";
 
 /** Cuántas páginas se arman a la vez al comprobar (cada una son tres lecturas o más). */
 const AT_ONCE = 8;
@@ -172,6 +173,7 @@ async function buildCopies(
       ...(world?.gm ? { gm: true, visibility: page.visibility } : {}),
       blocks,
       properties: infobox.properties,
+      pictures: infobox.images,
       locked: usesFormulas(blocks) ? await getLockedVariables(page.id) : [],
     });
     // La versión sale de la copia ya filtrada: si cambia algo que esta persona no ve, no se mueve
@@ -234,10 +236,42 @@ const pageIdsIn = (nodes: readonly TreeNode[]): string[] =>
     ...pageIdsIn(node.children),
   ]);
 
+/** Cuánto van a ocupar esas imágenes, más o menos. La que esta persona no puede leer (RLS) no está. */
+export async function weighImages(ids: readonly string[]): Promise<Map<string, ImageWeight>> {
+  const supabase = await createSupabaseServerClient();
+  const found = await Promise.all(
+    chunks([...new Set(ids)]).map((part) =>
+      readOrThrow(
+        supabase
+          .from("assets")
+          .select("id, size_bytes, width, height")
+          .in("id", part)
+          .is("deleted_at", null),
+        "offline.imagenes",
+      ),
+    ),
+  );
+  return new Map(
+    found
+      .flatMap((rows) => rows ?? [])
+      .map(({ id, size_bytes, width, height }) => [
+        id,
+        { id, bytes: savedWeight({ bytes: size_bytes, width, height }) },
+      ]),
+  );
+}
+
 export type SectionPart = {
   account: string;
   /** Cuánto ocupa cada una y su versión (en «Toda la wiki», también de qué sección es); con `withCopies`, también las copias. */
-  pages: { id: string; version: string; bytes: number; group?: { id: string; title: string } }[];
+  pages: {
+    id: string;
+    version: string;
+    bytes: number;
+    group?: { id: string; title: string };
+    /** Sus imágenes y cuánto van a ocupar, solo si se pidió medir. */
+    images?: ImageWeight[];
+  }[];
   copies?: PlacedCopy[];
   /** Desde dónde seguir (el último id mirado); null si no hay más. */
   next: string | null;
@@ -252,7 +286,7 @@ export async function getSectionPart(
   worldSlug: string,
   sectionId: string,
   after: string | null,
-  withCopies: boolean,
+  { withCopies = false, weigh = false }: { withCopies?: boolean; weigh?: boolean } = {},
 ): Promise<SectionPart | null> {
   const world = [...(await myWorlds(account)).values()].find((one) => one.slug === worldSlug);
   if (!world) return null;
@@ -271,6 +305,7 @@ export async function getSectionPart(
     .filter((id) => after === null || id > after);
   const ids = rest.slice(0, SECTION_BATCH);
   const copies = await buildCopies(account, ids, worldSlug);
+  const weights = weigh ? await weighImages(copies.flatMap(pageImages)) : null;
   return {
     account,
     pages: copies.map((copy) => {
@@ -280,6 +315,7 @@ export async function getSectionPart(
         version: copy.version,
         bytes: sizeOf(copy),
         ...(group ? { group } : {}),
+        ...(weights ? { images: pageImages(copy).flatMap((id) => weights.get(id) ?? []) } : {}),
       };
     }),
     ...(withCopies ? { copies: await mapLimited(copies, placed) } : {}),
