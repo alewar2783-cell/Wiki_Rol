@@ -41,6 +41,9 @@ async function WorldFrame({
   children: ReactNode;
 }) {
   const { worldSlug } = await params;
+  // Lo de la persona no depende del mundo: se pide a la vez
+  const mine = Promise.all([getThemePrefs(), listMyWorlds(), getCurrentProfile()]);
+  mine.catch(() => {}); // si falla, lo informa quien lo espera
   const world = await getWorldContext(worldSlug);
   // No existe o no eres miembro: misma respuesta (PERMISSIONS F-20)
   if (!world) notFound();
@@ -69,27 +72,27 @@ async function WorldFrame({
   // Filtro de vista por partida (solo GM): las tarjetas y los recientes salen ya recortados. El árbol viaja aparte, después
   // de la página (T8): ver la ruta /menu
   const scope = await getPlaythroughScope(world, viewAs);
-  const [viewAsTree, templates, themePrefs, combat, worlds, profile] = await Promise.all([
+  const look = Promise.all([
     // Solo para recortar las fichas a las que ve ese personaje
     viewAs ? getWorldTree(world.id, viewAs.id) : Promise.resolve(null),
-    editing ? getTemplates(world.id) : Promise.resolve([]),
-    getThemePrefs(),
     // Con qué sistema se pelea: de eso dependen «Combate» (todos) y el Simulador (solo el GM)
     // Si la lectura falla solo se esconde el enlace: no se rompe ninguna página del mundo
     getWorldCombatSettings(world.id).catch(() => null),
-    listMyWorlds(),
-    getCurrentProfile(),
-  ]);
-  const { cards, sections } = await getWorkspaceCards({
-    world,
-    viewAs,
-    scope,
-    seen: viewAsTree && treeIds(viewAsTree),
+  ]).then(([tree, combat]) => ({
+    seen: tree && treeIds(tree),
     hasCombat: combat?.system === "rolleandou",
-  });
-  // El tema (F7): el del mundo con lo que cambia la campaña del contexto. Si la persona prefiere el aspecto estándar,
-  // no se escribe ninguno. El CSS sale solo de buildThemeCss, que verifica cada valor: nada del tema entra como texto libre.
-  const resolvedTheme = await getResolvedTheme(world.id, await getThemeCampaignId(world, viewAs));
+  }));
+  // Todo a la vez: la página se muestra recién cuando llega el marco
+  const [{ cards, sections }, templates, resolvedTheme, [themePrefs, worlds, profile]] =
+    await Promise.all([
+      getWorkspaceCards({ world, viewAs, scope, look }),
+      editing ? getTemplates(world.id) : Promise.resolve([]),
+      // El tema (F7): el del mundo con lo que cambia la campaña del contexto
+      getThemeCampaignId(world, viewAs).then((id) => getResolvedTheme(world.id, id)),
+      mine,
+    ]);
+  // Si la persona prefiere el aspecto estándar, no se escribe ninguno. El CSS sale solo de buildThemeCss, que verifica cada
+  // valor: nada del tema entra como texto libre.
   // Quien apaga «Usar el tema de cada mundo» ve todo con su tema (un estilo listo, sin imagen) o con el estándar
   const personal = THEME_PRESETS.find((preset) => preset.id === themePrefs.personalTheme);
   const themeCss = themePrefs.useWorldThemes

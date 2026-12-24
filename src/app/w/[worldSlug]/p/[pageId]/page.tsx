@@ -144,6 +144,18 @@ async function getColumnExpansions(collectionId: string): Promise<Record<string,
   return Object.fromEntries((data ?? []).map((row) => [row.id, row.expansion_id as string]));
 }
 
+type CollectionRead = [
+  Awaited<ReturnType<typeof getCollection>>,
+  Awaited<ReturnType<typeof getImageUrls>>,
+];
+const NO_COLLECTION: CollectionRead = [null, {}];
+
+/** Una colección con sus imágenes. */
+async function readCollection(id: string, viewAs: string | undefined): Promise<CollectionRead> {
+  const collection = await getCollection(id, viewAs);
+  return [collection, collection ? await getImageUrls(collectionAssetIds(collection)) : {}];
+}
+
 /** Las colecciones del mundo (sus carpetas), para restringir una relación. */
 function collectionsOf(nodes: TreeNode[]): { id: string; title: string }[] {
   return nodes.flatMap((node) => [
@@ -210,6 +222,21 @@ async function PageContent({
   const namedCrumbs = page.breadcrumbs.filter((crumb) => "id" in crumb);
   const wholeTree = getWorldTree(world.id, viewAs?.id);
   wholeTree.catch(() => {}); // si falla, lo informa quien lo espera
+  // Lo que solo necesita saber qué página es: se pide junto con el texto, no después
+  const alongside = Promise.all([
+    editing ? getTemplates(world.id) : Promise.resolve([]),
+    editing ? getExpansions(world.id) : Promise.resolve([]),
+    // Solo el GM que edita recibe la lista de mapas (para el bloque «Mapa»): un jugador no la pide
+    editing && isPage ? getMapList(world.id) : Promise.resolve([]),
+    // Y lo mismo con las mazmorras (bloque «Mazmorra»: solo el GM las lee)
+    editing && isPage ? listDungeons(world.id) : Promise.resolve([]),
+    // Para las propiedades y columnas «Fecha» (comparte la lectura con la Infobox). Una carpeta las pide si es colección
+    editing && isPage ? getCalendars(world.id, undefined) : Promise.resolve([]),
+    editing ? getPageDates([page.id]) : Promise.resolve<Record<string, string>>({}),
+    editing && isPage ? isSessionSummary(page.id) : Promise.resolve(false),
+    cookies(),
+  ]);
+  alongside.catch(() => {}); // si falla, lo informa quien lo espera
   const [
     tree,
     audienceOptions,
@@ -270,41 +297,42 @@ async function PageContent({
   const hasSheetBlocks = flatBlocks.some((block) =>
     ["counter", "progress", "status_list"].includes(block.type),
   );
-  // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
-  const [images, locked, editedSources] = await Promise.all([
-    getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]),
-    !editing && !writingEntry && usesFormulas
-      ? getLockedVariables(page.id, viewAs?.id)
-      : Promise.resolve([]),
-    // F9a: cuáles de las imágenes del bloque salieron del editor (solo el GM que edita; para «Volver a la original»)
-    editing ? getEditedSources(imageAssetIds(blocks)) : Promise.resolve({}),
-  ]);
   const node = findNode(tree, page.id);
   // Una carpeta que es colección muestra su tabla; sus entradas no se listan como subpáginas
   const collectionId = node?.ownCollectionId ?? null;
-  const collection = collectionId ? await getCollection(collectionId, viewAs?.id) : null;
   const [
-    collectionImages,
-    templates,
-    defaultTemplateId,
-    expansions,
-    columnExpansions,
-    mapOptions,
-    dungeonOptions,
-    calendars,
+    [images, locked, editedSources],
+    [collection, collectionImages],
+    [defaultTemplateId, columnExpansions, collectionCalendars],
+    [
+      templates,
+      expansions,
+      mapOptions,
+      dungeonOptions,
+      pageCalendars,
+      ownDates,
+      sessionSummary,
+      cookieStore,
+    ],
   ] = await Promise.all([
-    collection ? getImageUrls(collectionAssetIds(collection)) : Promise.resolve({}),
-    editing ? getTemplates(world.id) : Promise.resolve([]),
-    editing && collectionId ? getDefaultTemplateId(collectionId) : Promise.resolve(null),
-    editing ? getExpansions(world.id) : Promise.resolve([]),
-    editing && collectionId ? getColumnExpansions(collectionId) : Promise.resolve({}),
-    // Solo el GM que edita recibe la lista de mapas (para el bloque «Mapa»): un jugador no la pide
-    editing && isPage ? getMapList(world.id) : Promise.resolve([]),
-    // Y lo mismo con las mazmorras (bloque «Mazmorra»: solo el GM las lee)
-    editing && isPage ? listDungeons(world.id) : Promise.resolve([]),
-    // Para las propiedades y columnas «Fecha» (comparte la lectura con la Infobox)
-    editing && (isPage || collection) ? getCalendars(world.id, undefined) : Promise.resolve([]),
+    Promise.all([
+      // URLs firmadas de las imágenes, pedidas con la sesión del usuario (PERMISSIONS §6)
+      getImageUrls([...imageAssetIds(blocks), ...infoboxAssetIds(infobox)]),
+      !editing && !writingEntry && usesFormulas
+        ? getLockedVariables(page.id, viewAs?.id)
+        : Promise.resolve([]),
+      // F9a: cuáles de las imágenes del bloque salieron del editor (solo el GM que edita; para «Volver a la original»)
+      editing ? getEditedSources(imageAssetIds(blocks)) : Promise.resolve({}),
+    ]),
+    collectionId ? readCollection(collectionId, viewAs?.id) : NO_COLLECTION,
+    Promise.all([
+      editing && collectionId ? getDefaultTemplateId(collectionId) : Promise.resolve(null),
+      editing && collectionId ? getColumnExpansions(collectionId) : Promise.resolve({}),
+      editing && collectionId && !isPage ? getCalendars(world.id, undefined) : Promise.resolve([]),
+    ]),
+    alongside,
   ]);
+  const calendars = isPage ? pageCalendars : collectionCalendars;
   const expansion = badges.expansion;
   const children = (node?.children ?? []).filter(
     (child) => !collectionId || child.collectionId !== collectionId,
@@ -320,11 +348,6 @@ async function PageContent({
   ) : (
     <FileTextIcon size={28} className="text-wiki-muted shrink-0" />
   );
-  const [ownDates, sessionSummary, cookieStore] = await Promise.all([
-    editing ? getPageDates([page.id]) : Promise.resolve<Record<string, string>>({}),
-    editing && isPage ? isSessionSummary(page.id) : Promise.resolve(false),
-    cookies(),
-  ]);
   // Quien no es el GM solo cuenta lo que ve: la fecha de la página diría que cambió algo oculto
   const editedAt = latestDate([ownDates[page.id], ...flatBlocks.map((block) => block.updatedAt)]);
   const hasInfobox = infobox.images.length > 0 || infobox.properties.length > 0;

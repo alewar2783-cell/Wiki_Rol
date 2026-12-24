@@ -49,26 +49,37 @@ describe("getThemeCampaignId", () => {
     expect(mocks.calls).toContainEqual(["participations", "eq", "id", "part-1"]);
   });
 
-  test("un jugador usa la campaña de su participación activa", async () => {
-    mocks.results.participations = { playthroughs: { campaign_id: "camp-ana" } };
-    const player = { id: "w", myRole: "player", activeParticipationId: "part-9" } as never;
-    expect(await getThemeCampaignId(player, null)).toBe("camp-ana");
-    expect(mocks.calls).toContainEqual(["participations", "eq", "id", "part-9"]);
+  const player = {
+    id: "w",
+    myRole: "player",
+    activeParticipationId: "part-9",
+    myParticipations: [
+      { id: "part-8", playthroughId: "pt-8" },
+      { id: "part-9", playthroughId: "pt-9" },
+    ],
+    selectorPlaythroughs: [
+      { id: "pt-8", campaignId: "camp-otra" },
+      { id: "pt-9", campaignId: "camp-ana" },
+    ],
+  };
+
+  test("un jugador usa la campaña de su participación activa, sin otra lectura", async () => {
+    expect(await getThemeCampaignId(player as never, null)).toBe("camp-ana");
+    expect(mocks.calls).toEqual([]);
   });
 
   test("un jugador sin participación activa no tiene campaña", async () => {
-    const player = { id: "w", myRole: "player", activeParticipationId: null } as never;
-    expect(await getThemeCampaignId(player, null)).toBeNull();
+    const idle = { ...player, activeParticipationId: null } as never;
+    expect(await getThemeCampaignId(idle, null)).toBeNull();
   });
 
-  test("el GM usa la campaña de su partida en curso", async () => {
-    mocks.results.playthroughs = { campaign_id: "camp-gm" };
+  test("el GM usa la campaña de su partida en curso, sin otra lectura", async () => {
     const world = {
       ...(gm as object),
-      currentPlaythrough: { id: "pt-1", name: "Los Lobos" },
+      currentPlaythrough: { id: "pt-1", name: "Los Lobos", campaignId: "camp-gm" },
     } as never;
     expect(await getThemeCampaignId(world, null)).toBe("camp-gm");
-    expect(mocks.calls).toContainEqual(["playthroughs", "eq", "id", "pt-1"]);
+    expect(mocks.calls).toEqual([]);
   });
 
   test("el GM sin partida en curso solo ve el tema del mundo", async () => {

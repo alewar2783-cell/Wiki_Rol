@@ -66,9 +66,7 @@ describe("public/sw.js", () => {
   const source = readFileSync(new URL("../../../public/sw.js", import.meta.url), "utf8");
 
   it("carga las rutas compartidas y usa la sonda de permiso sin seguir redirecciones", () => {
-    expect(source).toContain(
-      'importScripts("/audio-sw-range.js", "/sw-routes.js", "/sw-offline.js"',
-    );
+    expect(source).toMatch(/importScripts\([^)]*"\/sw-routes.js",[^)]*"\/sw-images.js"/);
     expect(source).toContain("CACHED_PATH.test(url.pathname)");
     expect(source).toContain("cacheKey(url.origin, url.pathname, url.search)");
     expect(source).toContain('redirect: "manual"');

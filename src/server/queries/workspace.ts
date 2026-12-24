@@ -87,21 +87,23 @@ export async function getWorkspaceCards({
   world,
   viewAs,
   scope = null,
-  seen,
-  hasCombat,
+  look,
 }: {
   world: WorldContext;
   viewAs: { id: string } | null;
   /** Filtro de vista por partida (solo GM): las fichas de otras partidas no entran en las listas. */
   scope?: PlaythroughScope | null;
-  /** «Ver como…»: las páginas que ve ese personaje. */
-  seen: ReadonlySet<string> | null;
-  /** Combate en vivo: el sistema del mundo es Rolleandou. */
-  hasCombat: boolean;
+  /** Se espera junto con las listas, no antes: son lecturas que no dependen una de otra. */
+  look: Promise<{
+    /** «Ver como…»: las páginas que ve ese personaje. */
+    seen: ReadonlySet<string> | null;
+    /** Combate en vivo: el sistema del mundo es Rolleandou. */
+    hasCombat: boolean;
+  }>;
 }): Promise<{ cards: Card[]; sections: Section[] }> {
   const root = `/w/${world.slug}`;
   const editing = world.myRole === "gm" && !viewAs;
-  const [allSheets, maps, dungeons, requests] = await Promise.all([
+  const [allSheets, maps, dungeons, requests, { seen, hasCombat }] = await Promise.all([
     listSheets(world.id).catch((): SheetRow[] => []),
     getMapList(world.id).catch(() => []),
     editing
@@ -111,6 +113,7 @@ export async function getWorkspaceCards({
           () => [],
         ),
     editing ? getGmRequests(world.id).catch((): GmRequest[] => []) : Promise.resolve([]),
+    look,
   ]);
 
   const sheets = (

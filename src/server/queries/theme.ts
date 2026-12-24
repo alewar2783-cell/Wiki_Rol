@@ -17,27 +17,22 @@ export async function getThemeCampaignId(
   world: WorldContext,
   viewAs: { id: string } | null,
 ): Promise<string | null> {
-  const supabase = await createSupabaseServerClient();
-  const participationId =
-    viewAs?.id ?? (world.myRole === "gm" ? null : world.activeParticipationId);
-  if (participationId) {
+  if (viewAs) {
+    const supabase = await createSupabaseServerClient();
     const { data } = await supabase
       .from("participations")
       .select("playthroughs(campaign_id)")
-      .eq("id", participationId)
+      .eq("id", viewAs.id)
       .eq("world_id", world.id)
       .maybeSingle();
     return data?.playthroughs?.campaign_id ?? null;
   }
-  if (world.currentPlaythrough) {
-    const { data } = await supabase
-      .from("playthroughs")
-      .select("campaign_id")
-      .eq("id", world.currentPlaythrough.id)
-      .maybeSingle();
-    return data?.campaign_id ?? null;
-  }
-  return null;
+  // Lo demás ya vino con el mundo
+  if (world.myRole === "gm") return world.currentPlaythrough?.campaignId ?? null;
+  const active = world.myParticipations.find((one) => one.id === world.activeParticipationId);
+  return (
+    world.selectorPlaythroughs.find((one) => one.id === active?.playthroughId)?.campaignId ?? null
+  );
 }
 
 /**
