@@ -237,50 +237,60 @@ export function AtlasEditor({
         </button>
       </div>
       <div className="hidden min-h-0 flex-1 flex-col md:pointer-fine:flex" onKeyDown={onKeyDown}>
-        <div
-          role="toolbar"
-          aria-label={text.open}
-          className="border-wiki-border flex flex-wrap items-center gap-1 border-b px-4 pb-2"
-        >
-          <div role="group" aria-label={text.tools} className="mr-2 flex gap-1">
-            {TOOLS.map(([name, Icon, letter]) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={tool === name}
-                title={`${text.modes[name]} (${letter.toUpperCase()})`}
-                onClick={() => choose(name)}
-                className={`btn btn-sm ${tool === name ? "btn-primary" : "btn-quiet"}`}
-              >
-                <Icon size={16} aria-hidden /> {text.modes[name]}
-              </button>
-            ))}
-          </div>
-          <ToolButton label={text.undo} disabled={!state.canUndo} onClick={undo}>
-            <ArrowUUpLeftIcon size={16} aria-hidden />
-          </ToolButton>
-          <ToolButton label={text.redo} disabled={!state.canRedo} onClick={redo}>
-            <ArrowUUpRightIcon size={16} aria-hidden />
-          </ToolButton>
-          <button
-            type="button"
-            aria-expanded={showVersions}
-            onClick={() => setShowVersions((now) => !now)}
-            className="btn btn-sm btn-quiet"
+        <div className="@container/bar">
+          <div
+            role="toolbar"
+            aria-label={text.open}
+            className="border-wiki-border flex flex-wrap items-center gap-1 border-b px-4 pb-2"
           >
-            <ClockCounterClockwiseIcon size={16} aria-hidden /> {text.versions}
-          </button>
-          <p role="status" className="text-wiki-muted ml-auto text-sm">
-            {text.status[state.status]} {state.error}
-          </p>
-          {state.status === "failed" && (
-            <button type="button" onClick={() => void session.flush()} className="btn btn-sm">
-              {text.retry}
+            <div role="group" aria-label={text.tools} className="mr-2 flex gap-1">
+              {TOOLS.map(([name, Icon, letter]) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={tool === name}
+                  aria-label={text.modes[name]}
+                  title={`${text.modes[name]} (${letter.toUpperCase()})`}
+                  onClick={() => choose(name)}
+                  className={`btn btn-sm ${tool === name ? "btn-primary" : "btn-quiet"}`}
+                >
+                  <Icon size={16} aria-hidden />
+                  {/* Si no entran todos los nombres, queda el de la herramienta en uso */}
+                  <span className={tool === name ? "" : "hidden @4xl/bar:inline"}>
+                    {text.modes[name]}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <ToolButton label={text.undo} disabled={!state.canUndo} onClick={undo}>
+              <ArrowUUpLeftIcon size={16} aria-hidden />
+            </ToolButton>
+            <ToolButton label={text.redo} disabled={!state.canRedo} onClick={redo}>
+              <ArrowUUpRightIcon size={16} aria-hidden />
+            </ToolButton>
+            <button
+              type="button"
+              aria-expanded={showVersions}
+              onClick={() => setShowVersions((now) => !now)}
+              className="btn btn-sm btn-quiet"
+            >
+              <ClockCounterClockwiseIcon size={16} aria-hidden /> {text.versions}
             </button>
-          )}
-          <button type="button" onClick={() => void leave()} className="btn btn-sm btn-primary">
-            {text.done}
-          </button>
+            {/* Con un ancho fijo, para que el mapa no se corra cada vez que guarda */}
+            <div className="ml-auto flex items-center gap-2">
+              <p role="status" className="text-wiki-muted min-w-28 text-right text-sm">
+                {text.status[state.status]} {state.error}
+              </p>
+              {state.status === "failed" && (
+                <button type="button" onClick={() => void session.flush()} className="btn btn-sm">
+                  {text.retry}
+                </button>
+              )}
+              <button type="button" onClick={() => void leave()} className="btn btn-sm btn-primary">
+                {text.done}
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="relative isolate min-h-0 flex-1 overflow-hidden">
