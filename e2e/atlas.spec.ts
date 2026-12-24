@@ -52,13 +52,15 @@ async function removeAtlas(gm: Page) {
   }
 }
 
+// Un lugar descubierto conserva quién lo ve aunque se vuelva a importar: un segundo intento no empieza de cero
+test.describe.configure({ retries: 0 });
+
 test("el GM importa un atlas y descubre un reino; Ana lo ve aparecer sin recargar", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(180_000);
   const gm = await person(browser, "gm@wiki.local");
   await playLosLobos(gm);
-  await removeAtlas(gm); // por si una corrida anterior quedó a medias
 
   // ── Importar ──
   await gm.goto("/w/eldoria/mapas");

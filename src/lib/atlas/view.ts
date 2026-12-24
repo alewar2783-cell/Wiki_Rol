@@ -36,6 +36,8 @@ export type AtlasView = {
 
 const FLY_MS = 800;
 const TAP_PX = 5;
+/** Zoom del mapa de arriba con el que ya se ve entero el de adentro (un poco más que el `DESDE` del motor). */
+const INSIDE = 1.5;
 
 class WikiMotor extends Motor {
   constructor(
@@ -129,6 +131,11 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     else flight = { from: { ...camera }, to: target, start: performance.now() };
     redraw();
   };
+  // En una pantalla angosta, encuadrar un mapa entero no alcanza para entrar en él: nunca menos que este zoom
+  const entry = (mapId: string) => {
+    const outer = motor.arbol[mapId]?.en;
+    return outer ? INSIDE / motor.A[outer]!.s : 0;
+  };
   const viewOf = (mapId: string): Camera => {
     let box = motor.marco(mapId);
     const land = mapId === motor.raiz ? motor.R[mapId]!.zonas.flatMap((zone) => zone.puntos) : [];
@@ -142,7 +149,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     return {
       x: box.x + box.w / 2,
       y: box.y + box.h / 2,
-      k: Math.min(width / box.w, height / box.h),
+      k: Math.max(entry(mapId), Math.min(width / box.w, height / box.h)),
     };
   };
   const zoomAt = (factor: number, px: number, py: number) => {
@@ -319,6 +326,8 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
       let map = mapId;
       let place = motor.lugar(map, engineId(markId));
       if (!place) {
+        const inside = motor.hijos[map]?.find((one) => motor.arbol[one]?.zona === markId);
+        if (inside) return fly(viewOf(inside)); // el reino tiene mapa propio: se entra
         const zone = recipe.zonas.find((one) => one.clave === markId);
         const points = zone?.puntos ?? recipe.islas.find((one) => one.id === markId)?.costa.flat();
         if (!points?.length) return;
@@ -341,7 +350,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
       const own = motor.hijos[map]?.find((one) => motor.arbol[one]?.lugar === place.id);
       if (own) return fly(viewOf(own)); // tiene mapa propio: se entra
       const [x, y] = motor.aMundo(map, [place.x, place.y]);
-      fly({ x, y, k: Math.max(0.9, width / (850 * motor.A[map]!.s)) });
+      fly({ x, y, k: Math.max(0.9, entry(map), width / (850 * motor.A[map]!.s)) });
     },
     zoom: (factor) => zoomAt(factor, width / 2, height / 2),
     home: () => fly(viewOf(motor.raiz)),
