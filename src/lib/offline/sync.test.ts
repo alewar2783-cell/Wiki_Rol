@@ -17,6 +17,7 @@ import {
   applyChanges,
   claimDevice,
   OWN_EVERY_MS,
+  readOffline,
   saveVisit,
   sectionWeight,
   setImages,
@@ -453,11 +454,13 @@ describe("secciones", () => {
 
 const SHEET_URL = "/sin-internet/ficha";
 const PHOTO_URL = "/w/eldoria/imagen/foto";
-const sheetCopy = (id: string) => ({
+const sheetCopy = (id: string, fonts: string[] = []) => ({
   id,
   worldSlug: "eldoria",
   name: `Ficha ${id}`,
   portrait: "foto",
+  cover: null,
+  look: { vars: {}, fonts, scene: null },
   notes: [],
   tabs: [],
   items: [],
@@ -480,7 +483,7 @@ const sheets = (version: string, ...ids: string[]) => ({
   account: ANA,
   format: 1,
   version,
-  copies: ids.map(sheetCopy),
+  copies: ids.map((id) => sheetCopy(id)),
 });
 
 describe("mi ficha", () => {
@@ -587,6 +590,23 @@ describe("con imágenes", () => {
     await setImages(ANA, "sheet", false, {}, deps);
     expect(images()).toEqual([]);
     expect(data.state).toMatchObject({ sheet: true, sheetImages: false, wikiImages: false });
+  });
+
+  it("las letras de la ficha se guardan aunque vaya sin imágenes, y no se cuentan como una", async () => {
+    const own = { ...ownRow("sheet:s"), copy: sheetCopy("s", ["lora", "rara"]) } as unknown;
+    const { deps, data, images } = setup(
+      { sheet: true, sheetImages: false },
+      { own: [own as SavedOwn] },
+    );
+    const letter = async (font: string) =>
+      font === "lora" ? { blob: await shrink(), weight: "400 700" } : null;
+    const seen: number[][] = [];
+    const onImages = (...progress: number[]) => seen.push(progress);
+    await setImages(ANA, "sheet", false, { onImages }, { ...deps, letter });
+    expect(images()).toEqual(["letra:lora"]);
+    expect(data.images.get("letra:lora")).toMatchObject({ weight: "400 700" });
+    expect(seen).toEqual([]);
+    expect((await readOffline(ANA, deps)).usage.images).toBe(0);
   });
 
   it("si ya no puede ver una página, su imagen se borra con ella", async () => {

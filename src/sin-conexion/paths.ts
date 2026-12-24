@@ -7,7 +7,8 @@ export type View =
   | { tab: "home" }
   | { tab: "sheet"; id: string | null }
   | { tab: "journal"; id: string | null; chapter: string | null }
-  | { tab: "wiki"; id: string | null }
+  /** `group`: solo las páginas de esa sección. */
+  | { tab: "wiki"; id: string | null; group?: string }
   | { tab: "dice"; id: null };
 
 /** ¿Es la dirección de una página, una ficha o un diario? (para avisar que no está guardada, sin decir por qué) */

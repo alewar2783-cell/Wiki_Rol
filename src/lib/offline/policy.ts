@@ -38,7 +38,7 @@ export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 /** Una fecha más adelantada que esto es un reloj cambiado: la copia no vale. */
 const CLOCK_SLACK_MS = 24 * 60 * 60 * 1000;
 /** La forma de la copia de la ficha y del diario. Sube al cambiarla: la app sin conexión solo abre las de su forma. */
-export const OWN_FORMAT = 7;
+export const OWN_FORMAT = 8;
 
 export type SavedSection = { id: string; title: string; worldSlug: string; worldName: string };
 

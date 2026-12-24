@@ -25,7 +25,8 @@ export const pageImages = (copy: Pick<CopyContent, "pictures" | "blocks">): stri
 
 export function sheetImages(copy: SheetCopy): string[] {
   return [
-    ...(copy.portrait ? [copy.portrait] : []),
+    ...[copy.portrait, copy.cover, copy.look.scene].filter((id) => id !== null),
+    ...[...copy.abilities, ...copy.items].flatMap((one) => (one.image ? [one.image] : [])),
     ...copyImages(copy.notes),
     ...copy.tabs.flatMap((tab) =>
       tab.blocks.flatMap((block) => (block.kind === "page" ? copyImages(block.blocks) : [])),

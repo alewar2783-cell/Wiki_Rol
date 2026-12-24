@@ -70,7 +70,7 @@ test("Los dados se tiran en modo avión y llegan una sola vez, con la marca", as
   await expect(result.getByText("Tirar STR")).toBeVisible();
   await expect(result.getByText(/1d20 \+ \d+ · 1d20 \[\d+\] · la ve la partida/)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("ficha.png") });
-  await page.getByRole("button", { name: "Tus fichas" }).click();
+  await page.getByRole("button", { name: "Inicio", exact: true }).click();
   await page.getByRole("button", { name: "Dados", exact: true }).click();
   await page.getByRole("combobox", { name: "Quién la ve" }).selectOption("private");
   await page.getByRole("textbox", { name: "Fórmula" }).fill("1d20 + @fuerza");

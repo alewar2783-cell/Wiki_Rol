@@ -1,15 +1,60 @@
+/*
+  La app sin conexión. Los colores, las formas y las letras son los de la web (src/styles/theme-tokens.css, que compilar.mjs
+  pone delante); con una ficha guardada, look.ts los cambia por los del tema de su mundo. Sigue DESIGN §2.5.
+*/
+:root {
+  /* Las letras se guardan con la ficha (look.ts); mientras tanto, o sin ellas, las del sistema */
+  --font-alegreya: "letra alegreya", Georgia, serif;
+  --font-source-sans-3:
+    "letra source-sans-3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-wiki-numeros: "letra wiki-numeros";
+}
 body {
   min-height: 100vh;
   margin: 0;
-  background: #090f1a;
-  color: #ebe8df;
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  background: var(--wiki-bg);
+  color: var(--wiki-text);
+  font-family: var(--wiki-font-body);
   line-height: 1.6;
+}
+/*
+  La escena: la imagen del mundo, muy difusa y con el velo del tema (como en globals.css). Lleva encima el mismo vidrio que un
+  panel, porque acá hay texto suelto sobre ella: así se lee con cualquier imagen (glass.test.ts).
+*/
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(var(--wiki-scene-blur));
+  background-image:
+    linear-gradient(var(--wiki-glass), var(--wiki-glass)),
+    linear-gradient(
+      color-mix(in srgb, var(--wiki-bg) var(--wiki-bg-veil), transparent),
+      color-mix(in srgb, var(--wiki-bg) var(--wiki-bg-veil), transparent)
+    ),
+    var(--wiki-bg-image);
+  background-size: auto, auto, var(--wiki-bg-size);
+  background-repeat: no-repeat, no-repeat, var(--wiki-bg-repeat);
+  background-position: center;
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(var(--wiki-dots) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --wiki-glass: var(--wiki-canvas);
+  }
+  body::before {
+    background-image: none;
+  }
 }
 main {
   display: grid;
@@ -32,13 +77,16 @@ h4 {
 }
 h1 {
   margin: 0;
-  font-size: 1.75rem;
+  color: var(--wiki-title);
+  font-family: var(--wiki-font-display);
+  font-size: 1.875rem;
 }
 h2,
 h3,
 h4 {
   margin: 1.25rem 0 0.25rem;
-  color: #e2a44f;
+  color: var(--wiki-title);
+  font-family: var(--wiki-font-display);
 }
 h2 {
   font-size: 1.25rem;
@@ -53,21 +101,37 @@ h4 {
   padding-top: 2rem;
   text-align: center;
 }
-.aviso h1 {
-  color: #e2a44f;
+/* Con algo guardado, el aviso no le saca el lugar */
+.aviso.corto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0;
+  text-align: left;
+}
+.aviso.corto h1 {
+  font-size: 1.5rem;
+}
+.aviso.corto p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.aviso.corto button {
+  flex: none;
 }
 .aviso p {
   max-width: 24rem;
   margin: 1rem auto;
-  color: #b8b5ae;
+  color: var(--wiki-text-soft);
 }
 button {
   min-height: 2.75rem;
   padding: 0.5rem 1.25rem;
   border: 0;
-  border-radius: 0.5rem;
-  background: #e2a44f;
-  color: #090f1a;
+  border-radius: var(--wiki-radius);
+  background: var(--wiki-accent);
+  color: var(--wiki-bg);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -77,7 +141,7 @@ summary:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #ebe8df;
+  outline: 3px solid var(--wiki-focus);
   outline-offset: 2px;
 }
 .barra {
@@ -91,21 +155,24 @@ textarea:focus-visible {
   padding-inline: 0.875rem;
 }
 .barra .nota {
+  line-height: 1.3;
+  overflow-wrap: normal;
   text-align: center;
 }
 .barra button,
 .partes button {
-  background: #1c2636;
-  color: #ebe8df;
+  border: 1px solid var(--wiki-glass-line);
+  background: var(--wiki-control);
+  color: var(--wiki-text);
 }
 button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 button.suave {
-  border: 1px solid #2b3547;
-  background: #1c2636;
-  color: #ebe8df;
+  border: 1px solid var(--wiki-glass-line-strong);
+  background: var(--wiki-control);
+  color: var(--wiki-text);
 }
 .faltan {
   font-weight: 700;
@@ -114,8 +181,8 @@ button.suave {
 .escribir {
   margin: 0.75rem 0;
   padding: 0.5rem 0.75rem;
-  border-left: 4px solid #e2a44f;
-  background: #121a28;
+  border-left: 4px solid var(--wiki-accent);
+  background: var(--wiki-glass);
 }
 .acciones {
   display: flex;
@@ -130,9 +197,9 @@ textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #2b3547;
-  border-radius: 0.5rem;
-  background: #090f1a;
+  border: 1px solid var(--wiki-glass-line-strong);
+  border-radius: var(--wiki-radius);
+  background: color-mix(in srgb, var(--wiki-bg) 45%, transparent);
   color: inherit;
   font: inherit;
   resize: vertical;
@@ -144,9 +211,34 @@ textarea {
   gap: 0.5rem;
   margin: 1rem 0 0;
 }
+.partes button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+}
+/* El inicio: sus partes en una fila, con el ícono arriba, como la barra de abajo de la web */
+.secciones {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  margin: 0;
+}
+.secciones button {
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.5rem 0.25rem;
+  border-radius: var(--wiki-radius-panel);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
 .partes button[aria-current] {
-  background: #e2a44f;
-  color: #090f1a;
+  border-color: var(--wiki-accent);
+  background: var(--wiki-accent-tint);
+}
+.partes button[aria-current] svg {
+  color: var(--wiki-accent);
 }
 ul {
   display: grid;
@@ -156,19 +248,24 @@ ul {
   list-style: none;
 }
 button.copia {
-  display: grid;
-  gap: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   width: 100%;
   padding: 0.75rem 1rem;
-  border: 1px solid #2b3547;
-  background: #121a28;
-  color: #ebe8df;
+  border: 1px solid var(--wiki-glass-line);
+  border-radius: calc(var(--wiki-radius-panel) * 0.75);
+  background: var(--wiki-glass);
+  color: var(--wiki-text);
   font-weight: 400;
   text-align: left;
 }
-button.copia span,
+button.copia strong,
+button.copia .nota {
+  display: block;
+}
 .nota {
-  color: #b8b5ae;
+  color: var(--wiki-text-soft);
   font-size: 0.875rem;
   font-weight: 400;
 }
@@ -178,9 +275,9 @@ select {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #2b3547;
-  border-radius: 0.5rem;
-  background: #121a28;
+  border: 1px solid var(--wiki-glass-line-strong);
+  border-radius: var(--wiki-radius);
+  background: color-mix(in srgb, var(--wiki-bg) 45%, transparent);
   color: inherit;
   font: inherit;
 }
@@ -195,15 +292,19 @@ blockquote {
 }
 blockquote {
   padding-left: 0.75rem;
-  border-left: 4px solid #e2a44f;
-  color: #b8b5ae;
+  border-left: 4px solid var(--wiki-accent);
+  color: var(--wiki-text-soft);
 }
 .panel,
 .no-sabe {
   margin: 0.75rem 0;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #2b3547;
-  border-radius: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--wiki-glass-line);
+  border-radius: var(--wiki-radius-panel);
+  background: var(--wiki-glass);
+}
+.panel .panel {
+  background: none;
 }
 .no-sabe {
   border-style: dashed;
@@ -221,7 +322,7 @@ dt {
   font-weight: 700;
 }
 .apartado {
-  color: #e2a44f;
+  color: var(--wiki-text-soft);
 }
 dl {
   margin: 0;
@@ -232,16 +333,331 @@ dd {
 }
 .campos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-  gap: 0 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
 }
 .campos .ancho {
   grid-column: 1 / -1;
 }
 .campos dt {
-  color: #b8b5ae;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--wiki-text-soft);
   font-size: 0.875rem;
+  font-weight: 600;
+}
+.campos dd {
+  margin: 0;
+}
+/* Un número suelto: su casillero, con el valor grande y el botón de tirar al lado */
+.campos:not(.cambiando) .cifra {
+  display: grid;
+  align-content: space-between;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--wiki-glass-line);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--wiki-bg) 30%, transparent);
+}
+.campos:not(.cambiando) .cifra dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  min-height: 2.75rem;
+}
+.cifra dd > button.tirar {
+  margin: 0;
+}
+.campos:not(.cambiando) .cifra dd > span {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+/* Una barra: el nombre y el número en un renglón, y debajo cuánto queda */
+.campos:not(.cambiando) .recurso {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.recurso dt {
+  color: inherit;
+}
+.recurso dt svg {
+  flex: none;
+}
+.campos:not(.cambiando) .recurso dd {
+  display: contents;
+}
+.campos:not(.cambiando) .recurso dt,
+.campos:not(.cambiando) .recurso dd > span:first-child {
+  grid-area: 1 / 1;
+}
+.campos:not(.cambiando) .recurso dd > span:first-child {
+  justify-self: end;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.medidor {
+  display: block;
+  height: 7px;
+  margin: 0.25rem 0;
+  overflow: hidden;
+  border: 1px solid var(--wiki-glass-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wiki-bg) 45%, transparent);
+}
+.medidor i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.puestos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.25rem 0;
+}
+.puestos i {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid var(--wiki-text-soft);
+  border-radius: 50%;
+}
+.puestos.casillas i {
+  border-radius: 5px;
+}
+/* La cabecera de la ficha: portada hasta los bordes y el retrato montado encima */
+.cabecera {
+  margin: 0 -1rem 0.625rem;
+}
+.portada {
+  display: block;
+  height: 130px;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 60% 90% at 62% 0%,
+      color-mix(in srgb, var(--wiki-accent) 26%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 50% 80% at 15% 10%,
+      color-mix(in srgb, var(--wiki-link) 22%, transparent),
+      transparent 70%
+    ),
+    var(--wiki-control);
+  mask-image: linear-gradient(180deg, #000 30%, transparent);
+}
+.portada img {
+  object-position: center 40%;
+}
+.retrato {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  aspect-ratio: 3 / 4;
+  margin: -70px 1rem 0;
+  overflow: hidden;
+  border: 1px solid var(--wiki-glass-line-strong);
+  border-radius: 14px;
+  background: var(--wiki-canvas);
+  color: var(--wiki-text-muted);
+  font-family: var(--wiki-font-display);
+  font-size: 1.875rem;
+}
+.retrato img {
+  object-position: center 12%;
+}
+.epiteto {
+  margin: 0;
+  color: var(--wiki-text-soft);
+  font-family: var(--wiki-font-display);
+  font-size: 1.125rem;
+  font-style: italic;
+}
+.identidad {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+.pastillas {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.pastillas > div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4375rem;
+  max-width: 100%;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--wiki-glass-line);
+  border-radius: var(--wiki-radius);
+  background: var(--wiki-glass);
+  font-size: 0.875rem;
+}
+.pastillas dt {
+  color: var(--wiki-text-muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pastillas dd {
+  margin: 0;
+}
+/* Una habilidad o un objeto */
+.ficha summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  list-style: none;
+}
+.ficha summary::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: 0 0.25rem 0.25rem auto;
+  border: solid var(--wiki-text-muted);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.ficha[open] summary::after {
+  margin-bottom: -0.25rem;
+  rotate: 225deg;
+}
+.ficha summary .nota {
+  display: block;
+}
+.miniatura {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  background: var(--wiki-control);
+}
+.lamina {
+  display: block;
+  margin: 0.75rem 0;
+}
+.lamina img {
+  display: block;
+  max-height: 14rem;
+  margin: 0 auto;
+}
+/* (el ícono es el de la web, que se dibuja con clases que acá no están) */
+.tipo > span {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.625rem;
+  background: var(--wiki-control);
+  color: var(--wiki-text-muted);
+}
+.tipo svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+/* El inicio: lo guardado, en tarjetas */
+.tarjetas {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+}
+.tarjetas.grandes {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+button.tarjeta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+  min-height: 9rem;
+  padding: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--wiki-glass-line);
+  border-radius: var(--wiki-radius-panel);
+  background: var(--wiki-glass);
+  color: var(--wiki-text);
   font-weight: 400;
+  line-height: 1.3;
+  text-align: left;
+}
+/* (una sola no queda a media pantalla) */
+.tarjetas li:only-child {
+  grid-column: 1 / -1;
+}
+.grandes button.tarjeta {
+  min-height: 15rem;
+}
+.tarjeta strong {
+  position: relative;
+  font-family: var(--wiki-font-display);
+  font-size: 1.125rem;
+}
+.grandes .tarjeta strong {
+  font-size: 1.5rem;
+}
+.tarjeta > span:last-child {
+  position: relative;
+  color: var(--wiki-text-soft);
+  font-size: 0.875rem;
+}
+.tarjeta .fondo {
+  position: absolute;
+  inset: 0;
+}
+.tarjeta .fondo:not(:empty)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    transparent 15%,
+    color-mix(in srgb, var(--wiki-bg) 90%, transparent) 55%
+  );
+}
+.fondo img,
+.portada img,
+.retrato img,
+.miniatura img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+}
+.fondo img {
+  object-position: center 20%;
+}
+.simbolo {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  color: var(--wiki-decor);
+  font-family: var(--wiki-font-display);
+  font-size: 2.5rem;
+  line-height: 1;
+}
+.paso {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.paso b {
+  color: var(--wiki-accent);
+  font-size: 1.25rem;
 }
 figure {
   margin: 0.75rem 0;
@@ -249,10 +665,7 @@ figure {
 img {
   max-width: 100%;
   height: auto;
-  border-radius: 0.5rem;
-}
-.retrato img {
-  max-height: 16rem;
+  border-radius: var(--wiki-radius);
 }
 .tabla {
   overflow-x: auto;
@@ -263,14 +676,14 @@ table {
 th,
 td {
   padding: 0.25rem 0.5rem;
-  border: 1px solid #2b3547;
+  border: 1px solid var(--wiki-glass-line-strong);
   text-align: left;
   vertical-align: top;
 }
 hr {
   margin: 1rem 0;
   border: 0;
-  border-top: 1px solid #2b3547;
+  border-top: 1px solid var(--wiki-glass-line-strong);
 }
 /* Cambiar la ficha (T6c) */
 .titulo {
@@ -278,6 +691,12 @@ hr {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+}
+.panel > .titulo {
+  margin-bottom: 0.5rem;
+}
+main > section > h2:first-child {
+  margin-top: 0;
 }
 .titulo h2 {
   margin-top: 0;
@@ -318,8 +737,8 @@ hr {
   flex-wrap: wrap;
   gap: 0 1rem;
   margin: 0;
-  border: 1px solid #2b3547;
-  border-radius: 0.5rem;
+  border: 1px solid var(--wiki-glass-line-strong);
+  border-radius: var(--wiki-radius);
 }
 .opcion {
   display: flex;
@@ -350,11 +769,11 @@ hr {
   margin-top: 1.25rem;
 }
 [role="alert"] {
-  color: #ffb4a2;
+  color: var(--wiki-danger);
 }
 /* Tirar los dados (T6d) */
 button[aria-pressed="true"].suave {
-  border-color: #e2a44f;
+  border-color: var(--wiki-accent);
 }
 .dados {
   display: grid;
@@ -386,7 +805,7 @@ button.tirar {
 }
 .total {
   min-width: 2.5rem;
-  color: #e2a44f;
+  color: var(--wiki-accent);
   font-size: 1.75rem;
   text-align: center;
 }
@@ -399,8 +818,8 @@ button.tirar {
   max-width: 42rem;
   margin: 0 auto;
   padding: 0.75rem 1rem;
-  border-top: 2px solid #e2a44f;
-  background: #121a28;
+  border-top: 2px solid var(--wiki-accent);
+  background: var(--wiki-glass-strong);
 }
 .resultado button {
   flex: none;

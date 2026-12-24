@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { type Letter, readLetter } from "./letters";
 import { shrinkImage } from "./shrink-image";
 import { type ChangesStore, deviceChanges } from "./sheet-changes";
 import { deviceRolls, type RollsStore } from "./rolls";
@@ -12,6 +13,8 @@ export type Deps = {
   fetch: typeof fetch;
   now: () => number;
   shrink: (blob: Blob) => Promise<Blob | null>;
+  /** El archivo de una letra del tema; sin esto no se guardan. */
+  letter?: (font: string) => Promise<Letter | null>;
   /** Lo escrito sin conexión (T6b): está en otra base y nada de acá lo borra. */
   unsent: UnsentStore;
   /** Los cambios de la ficha hechos sin conexión (T6c): tampoco. */
@@ -24,6 +27,7 @@ export const device: Deps = {
   fetch: (...args) => globalThis.fetch(...args),
   now: () => Date.now(),
   shrink: shrinkImage,
+  letter: readLetter,
   unsent: deviceUnsent,
   changes: deviceChanges,
   rolls: deviceRolls,

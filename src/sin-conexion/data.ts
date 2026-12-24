@@ -24,8 +24,16 @@ export type Saved = {
   journals: Extract<SavedOwn, { kind: "journal" }>[];
   pages: SavedCopy[];
   state: OfflineState | null;
+  /** Qué imágenes están: alguna puede no haber entrado, o se apagó «Con imágenes». */
+  images: ReadonlySet<string>;
 };
-export const nothing: Saved = { sheets: [], journals: [], pages: [], state: null };
+export const nothing: Saved = {
+  sheets: [],
+  journals: [],
+  pages: [],
+  state: null,
+  images: new Set(),
+};
 
 /** Sin crearla: si la base no existe es que nunca se guardó nada. */
 async function withDb<T>(work: (db: IDBDatabase) => Promise<T>): Promise<T> {
@@ -45,6 +53,7 @@ export function readable(
   pages: readonly SavedCopy[],
   own: readonly SavedOwn[],
   now: number,
+  images: readonly string[] = [],
 ): Saved {
   if (!state) return nothing;
   const valid = (row: { account: string; checkedAt: number }) =>
@@ -55,26 +64,28 @@ export function readable(
     sheets: mine.flatMap((row) => (row.kind === "sheet" ? [row] : [])),
     journals: mine.flatMap((row) => (row.kind === "journal" ? [row] : [])),
     pages: pages.filter(valid),
+    images: new Set(images),
   };
 }
 
 const loadCopies = () =>
   withDb(async (db) => {
-    const stores = [COPIES, META, OWN].filter((name) => db.objectStoreNames.contains(name));
+    const stores = [COPIES, META, OWN, IMAGES].filter((name) => db.objectStoreNames.contains(name));
     const tx = db.transaction(stores, "readwrite");
     const all = <T>(name: string) =>
       stores.includes(name)
         ? done(tx.objectStore(name).getAll() as IDBRequest<T[]>)
         : Promise.resolve([]);
     const meta = tx.objectStore(META);
-    const [raw, pages, own] = await Promise.all([
+    const [raw, pages, own, images] = await Promise.all([
       done(meta.get(META_KEY)),
       all<SavedCopy>(COPIES),
       all<SavedOwn>(OWN),
+      stores.includes(IMAGES) ? done(tx.objectStore(IMAGES).getAllKeys()) : [],
     ]);
     // Se usó sin conexión: al volver, la web comprueba todo en vez de esperar su turno
     if (raw) await done(meta.put({ ...raw, used: true }, META_KEY));
-    return readable(readState(raw), pages, own, Date.now());
+    return readable(readState(raw), pages, own, Date.now(), images.map(String));
   });
 
 /**
@@ -107,9 +118,11 @@ export const markOpened = (id: string) =>
     if (copy) await done(store.put({ ...copy, openedAt: Date.now() }));
   });
 
-export const readImage = (id: string) =>
+/** Una imagen o una letra del tema. */
+export const readSaved = (id: string) =>
   withDb(async (db) => {
-    if (!db.objectStoreNames.contains(IMAGES)) return null;
+    if (!db.objectStoreNames.contains(IMAGES)) return undefined;
     const row = await done(db.transaction(IMAGES).objectStore(IMAGES).get(id));
-    return (row as SavedImage | undefined)?.blob ?? null;
+    return row as SavedImage | undefined;
   });
+export const readImage = async (id: string) => (await readSaved(id))?.blob ?? null;

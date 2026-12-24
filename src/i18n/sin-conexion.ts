@@ -8,8 +8,22 @@ export const offlineAppText = {
     "No hay internet o la señal está muy floja. Lo tuyo sigue a salvo; prueba de nuevo en un momento.",
   retry: "Reintentar",
   notSaved: "Esta página no está guardada en este dispositivo.",
-  nothing:
-    "Con internet, en el menú de tu cuenta, puedes elegir qué guardar para leerlo sin conexión.",
+  short: "No hay internet o la señal está muy floja. Esto es lo que guardaste.",
+  nothing: {
+    title: "Todavía no guardaste nada",
+    why: "Puedes tener aquí tu ficha, tu diario y la wiki, para usarlos sin internet.",
+    steps: [
+      "Cuando vuelva la conexión, abre el menú de tu cuenta.",
+      "Entra en «Guardar para usar sin internet».",
+      "Prende lo que quieras tener: queda en este dispositivo.",
+    ],
+  },
+  home: "Inicio",
+  sheets: "Fichas",
+  journals: "Diarios",
+  journalOf: (name: string) => `Diario de ${name}`,
+  chapters: (count: number) => (count === 1 ? "1\u00a0capítulo" : `${count}\u00a0capítulos`),
+  pages: (count: number) => (count === 1 ? "1\u00a0página" : `${count}\u00a0páginas`),
   sections: "Lo guardado",
   sheet: "Ficha",
   journal: "Diario",
@@ -22,7 +36,7 @@ export const offlineAppText = {
   brokenCopy: "No se pudo abrir esta copia. Se arregla sola al volver la conexión.",
   imageOnline: "solo con internet",
   image: "Imagen",
-  back: { sheet: "Tus fichas", journal: "Capítulos", wiki: "Páginas guardadas" },
+  back: { sheet: "Inicio", journal: "Capítulos", wiki: "Páginas guardadas" },
   wikiList: {
     search: "Buscar por título",
     visited: "Páginas visitadas",

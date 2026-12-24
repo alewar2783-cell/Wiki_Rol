@@ -2,6 +2,7 @@ import "server-only";
 import { diffAgainst } from "@/lib/theme/merge";
 import { resolveTheme } from "@/lib/theme/resolve";
 import type { Theme, ThemeDiff } from "@/lib/theme/schema";
+import { readOrThrow } from "@/server/read";
 import { getSessionUser } from "@/server/session";
 import { createSupabaseServerClient } from "@/server/supabase";
 import type { WorldContext } from "@/server/queries/worlds";
@@ -39,17 +40,25 @@ export async function getThemeCampaignId(
   return null;
 }
 
-/** El tema que se dibuja: fábrica ← mundo ← campaña. Lo guardado que no valida se descarta. */
-export async function getResolvedTheme(worldId: string, campaignId: string | null): Promise<Theme> {
+/**
+ * El tema que se dibuja: fábrica ← mundo ← campaña. Lo guardado que no valida se descarta. `strict`: si la base falla, lanza
+ * en vez de dar el de fábrica (la copia sin internet).
+ */
+export async function getResolvedTheme(
+  worldId: string,
+  campaignId: string | null,
+  { strict = false }: { strict?: boolean } = {},
+): Promise<Theme> {
   const supabase = await createSupabaseServerClient();
   const filter = campaignId
     ? `campaign_id.is.null,campaign_id.eq.${campaignId}`
     : "campaign_id.is.null";
-  const { data } = await supabase
+  const read = supabase
     .from("themes")
     .select("campaign_id, colors, fonts, shape, background, preset")
     .eq("world_id", worldId)
     .or(filter);
+  const data = strict ? await readOrThrow(read, "getResolvedTheme") : (await read).data;
   const rows = (data ?? []).filter(
     (row) => row.campaign_id === null || row.campaign_id === campaignId,
   );

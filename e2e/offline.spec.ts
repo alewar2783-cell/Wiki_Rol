@@ -266,6 +266,7 @@ test("Wiki por secciones: guarda lo tildado, no lo oculto, y no deja nada al cer
   await ana.goto(`/w/eldoria/p/${ids.cave}`);
   await expect(ana.getByText("Esta página no está guardada en este dispositivo.")).toBeVisible();
   await expect(ana.getByText(names.cave)).toHaveCount(0);
+  await ana.getByRole("button", { name: "Wiki", exact: true }).click();
   await expect(ana.getByRole("listitem")).toHaveCount(2);
   await ana.getByRole("searchbox", { name: "Buscar por título" }).fill("FARO");
   await expect(ana.getByRole("listitem")).toHaveCount(1);
@@ -663,6 +664,12 @@ test("Mi ficha y mi diario: se abren en modo avión, y apagarlos borra lo suyo",
     await image.evaluate((one: HTMLImageElement) => [one.naturalWidth, one.naturalHeight]),
   ).toEqual([1000, 667]);
   await expect(ana.locator("dd").first()).not.toBeEmpty();
+  // Con la letra del tema, que se guardó junto con la ficha
+  const letters = () =>
+    ana.evaluate(() =>
+      [...document.fonts].filter((one) => one.status === "loaded").map((one) => one.family),
+    );
+  await expect.poll(letters).toContainEqual(expect.stringMatching(/letra /));
 
   await ana.goto(journalPath);
   await ana.getByRole("button", { name: new RegExp(chapter) }).click();

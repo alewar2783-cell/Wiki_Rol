@@ -1,15 +1,19 @@
 import { Component, type ReactNode, useEffect, useState } from "react";
 import { offlineAppText as t } from "@/i18n/sin-conexion";
+import { BookOpenTextIcon } from "@/components/icons/book-open-text";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
+import { HouseSimpleIcon } from "@/components/icons/house-simple";
+import { NotebookIcon } from "@/components/icons/notebook";
 import type { JournalChapterCopy } from "@/lib/offline/own-copy";
-import type { SavedCopy } from "@/lib/offline/store";
-import { isWhole } from "@/lib/offline/wiki-sections";
 import { Blocks, Facts, Pictures } from "./blocks";
+import { Art, Card, groupCover, journalCover, pageCover, pageGroups, PageIcon } from "./cards";
 import { LostChanges, useChangeCount } from "./changing";
 import { markOpened, type Saved } from "./data";
 import { DiceTab, rollersOf } from "./dice-tray";
+import { lookFor, useLook } from "./look";
 import { type View, viewFor, wantsSomething } from "./paths";
 import { useRollCount, useRolling } from "./rolling";
-import { SheetReader } from "./sheet-view";
+import { SheetHero, SheetReader } from "./sheet-view";
 import { ChapterText, JournalNotes, LostTexts, useUnsentCount } from "./writing";
 
 // La app sin conexión: Ficha, Diario, Wiki y Dados, con lo que esta persona eligió guardar (T6a). En el diario también se escribe
@@ -55,6 +59,7 @@ export function App({ saved }: { saved: Saved }) {
   useEffect(() => {
     document.title = title ? `${title} · ${t.title}` : `${t.title} · ${t.app}`;
   }, [title]);
+  useLook(lookFor(saved, (sheet?.copy ?? journal?.copy ?? page)?.worldSlug ?? null));
   const pageId = page?.id;
   useEffect(() => {
     if (pageId) markOpened(pageId).catch(() => {});
@@ -64,10 +69,11 @@ export function App({ saved }: { saved: Saved }) {
     return (
       <Reading
         back={t.back.sheet}
-        onBack={() => go({ tab: "sheet", id: null })}
+        onBack={() => go({ tab: "home" })}
         over={`${sheet.copy.worldName} · ${sheet.copy.playthrough}`}
         title={sheet.copy.name}
         under={copyDate(sheet.checkedAt)}
+        hero={<SheetHero copy={sheet.copy} />}
       >
         <SheetReader copy={sheet.copy} />
       </Reading>
@@ -132,6 +138,7 @@ function Reading({
   over,
   title,
   under,
+  hero,
   children,
 }: {
   back: string;
@@ -139,6 +146,8 @@ function Reading({
   over: string;
   title: string;
   under: string;
+  /** La portada y el retrato, arriba del título. */
+  hero?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -151,6 +160,7 @@ function Reading({
         <Retry />
       </header>
       <article>
+        {hero}
         <p className="nota">{over}</p>
         <h1>{title}</h1>
         <p className="nota">{under}</p>
@@ -171,6 +181,13 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
+const ICONS = {
+  home: HouseSimpleIcon,
+  journal: NotebookIcon,
+  wiki: BookOpenTextIcon,
+  dice: DiceFiveIcon,
+};
+
 function Home({
   saved,
   view,
@@ -184,8 +201,9 @@ function Home({
 }) {
   const { roll } = useRolling();
   const rolls = useRollCount();
+  const some = saved.sheets.length + saved.journals.length + saved.pages.length > 0;
   const tabs = [
-    ...(saved.sheets.length > 0 ? (["sheet"] as const) : []),
+    ...(some ? (["home"] as const) : []),
     ...(saved.journals.length > 0 ? (["journal"] as const) : []),
     ...(saved.pages.length > 0 ? (["wiki"] as const) : []),
     ...(rolls > 0 || (roll && rollersOf(saved).length > 0) ? (["dice"] as const) : []),
@@ -194,37 +212,68 @@ function Home({
   const count = useUnsentCount() + rolls;
   const changes = useChangeCount();
   const open = (next: (typeof tabs)[number]) =>
-    go(next === "journal" ? { tab: next, id: null, chapter: null } : { tab: next, id: null });
+    go(
+      next === "home"
+        ? { tab: next }
+        : next === "journal"
+          ? { tab: next, id: null, chapter: null }
+          : { tab: next, id: null },
+    );
   return (
     <main data-programa>
-      <div className="aviso">
-        <h1>{t.title}</h1>
-        <p>{t.explain}</p>
-        {count > 0 && <p className="faltan">{t.write.pending(count)}</p>}
-        {changes > 0 && <p className="faltan">{t.change.pending(changes)}</p>}
-        {notSaved && <p>{t.notSaved}</p>}
-        {!tab && <p>{t.nothing}</p>}
+      <div className={tab ? "aviso corto" : "aviso"}>
+        <div>
+          <h1>{t.title}</h1>
+          <p>{tab ? t.short : t.explain}</p>
+        </div>
         <Retry />
       </div>
+      {count > 0 && <p className="faltan">{t.write.pending(count)}</p>}
+      {changes > 0 && <p className="faltan">{t.change.pending(changes)}</p>}
+      {notSaved && <p className="faltan">{t.notSaved}</p>}
+      {!tab && (
+        <section className="panel" aria-label={t.nothing.title}>
+          <h2>{t.nothing.title}</h2>
+          <p>{t.nothing.why}</p>
+          {t.nothing.steps.map((step, index) => (
+            <p key={step} className="paso">
+              <b aria-hidden>{index + 1}</b>
+              {step}
+            </p>
+          ))}
+        </section>
+      )}
       <LostTexts journals={saved.journals.map((row) => row.copy)} />
       <LostChanges sheets={saved.sheets.map((row) => row.copy)} />
       {tab && (
         <>
-          <nav className="partes" aria-label={t.sections}>
-            {tabs.map((one) => (
-              <button
-                key={one}
-                type="button"
-                aria-current={one === tab || undefined}
-                onClick={() => open(one)}
-              >
-                {one === "dice" ? t.diceTab : t[one]}
-              </button>
-            ))}
+          <nav className="partes secciones" aria-label={t.sections}>
+            {tabs.map((one) => {
+              const Icon = ICONS[one];
+              return (
+                <button
+                  key={one}
+                  type="button"
+                  aria-current={one === tab || undefined}
+                  onClick={() => open(one)}
+                >
+                  <Icon size={22} />
+                  {one === "dice" ? t.diceTab : t[one]}
+                </button>
+              );
+            })}
           </nav>
-          {tab === "sheet" && <SheetList saved={saved} go={go} />}
+          {tab === "home" && <Cards saved={saved} go={go} />}
           {tab === "journal" && <ChapterList saved={saved} go={go} />}
-          {tab === "wiki" && <PageList saved={saved} go={go} />}
+          {tab === "wiki" && (
+            <PageList
+              // (otra sección empieza sin lo que se buscó en la anterior)
+              key={view.tab === "wiki" ? view.group : undefined}
+              saved={saved}
+              only={view.tab === "wiki" ? view.group : undefined}
+              go={go}
+            />
+          )}
           {tab === "dice" && <DiceTab saved={saved} />}
         </>
       )}
@@ -232,36 +281,86 @@ function Home({
   );
 }
 
+/** Lo guardado, en tarjetas: las fichas, los diarios y las secciones de la wiki. */
+function Cards({ saved, go }: { saved: Saved; go: Go }) {
+  const groups = pageGroups(saved, saved.pages);
+  return (
+    <>
+      {saved.sheets.length > 0 && (
+        <section aria-label={t.sheets}>
+          <h2>{t.sheets}</h2>
+          <ul className="tarjetas grandes">
+            {saved.sheets.map(({ copy }) => (
+              <Card
+                key={copy.id}
+                title={copy.name}
+                detail={`${copy.worldName} · ${copy.playthrough}`}
+                image={[copy.portrait, copy.cover].find((id) => id && saved.images.has(id))}
+                icon={copy.name.charAt(0)}
+                onOpen={() => go({ tab: "sheet", id: copy.id }, copy.path)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      {saved.journals.length > 0 && (
+        <section aria-label={t.journals}>
+          <h2>{t.journals}</h2>
+          <ul className="tarjetas">
+            {saved.journals.map(({ copy }) => (
+              <Card
+                key={copy.id}
+                title={t.journalOf(copy.name)}
+                detail={`${copy.playthrough} · ${t.chapters(copy.chapters.length)}`}
+                image={journalCover(saved, copy)}
+                icon={<NotebookIcon size={28} />}
+                onOpen={() => go({ tab: "journal", id: copy.id, chapter: null }, copy.path)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      {groups.length > 0 && (
+        <section aria-label={t.wiki}>
+          <h2>{t.wiki}</h2>
+          <ul className="tarjetas">
+            {groups.map((group) => (
+              <Card
+                key={group.key}
+                title={group.title}
+                detail={`${group.pages[0]!.worldName} · ${t.pages(group.pages.length)}`}
+                image={groupCover(saved, group)}
+                icon={<PageIcon />}
+                onOpen={() => go({ tab: "wiki", id: null, group: group.key })}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
 const Entry = ({
   title,
   detail,
+  image,
   onOpen,
 }: {
   title: string;
   detail: string;
+  image?: string | undefined;
   onOpen: () => void;
 }) => (
   <li>
     <button type="button" className="copia" onClick={onOpen}>
-      <strong>{title}</strong>
-      <span>{detail}</span>
+      {image && <Art id={image} className="miniatura" />}
+      <span>
+        <strong>{title}</strong>
+        <span className="nota">{detail}</span>
+      </span>
     </button>
   </li>
-);
-
-const SheetList = ({ saved, go }: { saved: Saved; go: Go }) => (
-  <section aria-label={t.sheet}>
-    <ul>
-      {saved.sheets.map(({ copy, checkedAt }) => (
-        <Entry
-          key={copy.id}
-          title={copy.name}
-          detail={`${copy.worldName} · ${copy.playthrough} · ${copyDate(checkedAt)}`}
-          onOpen={() => go({ tab: "sheet", id: copy.id }, copy.path)}
-        />
-      ))}
-    </ul>
-  </section>
 );
 
 const ChapterList = ({ saved, go }: { saved: Saved; go: Go }) =>
@@ -295,39 +394,13 @@ const plain = (text: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
-function PageList({ saved, go }: { saved: Saved; go: Go }) {
+function PageList({ saved, only, go }: { saved: Saved; only: string | undefined; go: Go }) {
   const [query, setQuery] = useState("");
   const wanted = plain(query.trim());
-  const found = saved.pages.filter((page) => plain(page.title).includes(wanted));
-  const sections = saved.state?.sections ?? [];
-  const known = new Set(sections.map((section) => section.id));
-  const byTitle = (a: { title: string }, b: { title: string }) =>
-    a.title.localeCompare(b.title, "es");
-  const groups: { key: string; title: string; pages: SavedCopy[] }[] = [
-    ...sections.flatMap((section) => {
-      const mine = found.filter((page) => page.section === section.id).sort(byTitle);
-      if (!isWhole(section.id)) return [{ key: section.id, title: section.title, pages: mine }];
-      // «Toda la wiki» se lee por secciones, con las sueltas al final
-      const inside = new Map(
-        mine.flatMap((page) => (page.group ? [[page.group.id, page.group]] : [])),
-      );
-      return [
-        ...[...inside.values()].sort(byTitle).map(({ id, title }) => ({
-          key: id,
-          title,
-          pages: mine.filter((page) => page.group?.id === id),
-        })),
-        { key: section.id, title: t.wikiList.loose, pages: mine.filter((page) => !page.group) },
-      ];
-    }),
-    {
-      key: "visited",
-      title: t.wikiList.visited,
-      pages: found
-        .filter((page) => !page.section || !known.has(page.section))
-        .sort((a, b) => b.openedAt - a.openedAt),
-    },
-  ].filter((group) => group.pages.length > 0);
+  const groups = pageGroups(
+    saved,
+    saved.pages.filter((page) => plain(page.title).includes(wanted)),
+  ).filter((group) => only === undefined || group.key === only);
   return (
     <section aria-label={t.wiki}>
       <input
@@ -347,6 +420,7 @@ function PageList({ saved, go }: { saved: Saved; go: Go }) {
                 key={page.id}
                 title={page.title}
                 detail={`${page.worldName} · ${copyDate(page.checkedAt)}`}
+                image={pageCover(saved, page)}
                 onOpen={() => go({ tab: "wiki", id: page.id }, page.path)}
               />
             ))}

@@ -177,7 +177,8 @@ test("El GM escribe y la app sin conexión también pasan la revisión", async (
   await ana.getByRole("button", { name: /^Lyra/ }).click();
   await ana.getByRole("button", { name: "Tirar STR", exact: true }).first().click();
   expect.soft(await problems(ana), "ficha sin conexión").toEqual([]);
-  await ana.getByRole("button", { name: "Tus fichas" }).click();
+  await ana.getByRole("button", { name: "Inicio", exact: true }).click();
+  expect.soft(await problems(ana), "inicio sin conexión").toEqual([]);
   await ana.getByRole("button", { name: "Dados", exact: true }).click();
   expect.soft(await problems(ana), "dados sin conexión").toEqual([]);
   await ana.context().close();

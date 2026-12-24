@@ -3,8 +3,9 @@ import type { SubpageImage } from "@/lib/sheets/sheet-images";
 import { noteImages } from "@/lib/sheets/note-images";
 import { plainText } from "@/lib/sheets/note-abilities";
 import { createSupabaseServerClient } from "@/server/supabase";
+import { readOrThrow } from "@/server/read";
 import { findNode } from "@/lib/panels/menu";
-import { getWorldTree } from "./pages";
+import { getWorldTree, type TreeNode } from "./pages";
 import { getPageBlocks } from "./blocks";
 
 // Hasta dónde se baja por el árbol de páginas de una ficha: lo importado queda a pocos niveles
@@ -18,16 +19,18 @@ const byPosition = (a: { position: string }, b: { position: string }) =>
 /**
  * Las imágenes de las páginas que cuelgan de la página de una ficha, en el orden del árbol (lo más
  * cerca de la ficha primero). Las lee quien mira, con sus permisos: lo oculto no llega. Con «Ver
- * como…» cada página con imágenes se vuelve a leer como ese personaje.
+ * como…» cada página con imágenes se vuelve a leer como ese personaje. `strict`: si la base falla, lanza en vez de decir que
+ * no hay (la copia sin internet); `tree`: el árbol, si ya se leyó.
  */
 export async function getSubpageImages(
   worldId: string,
   rootPageId: string,
   viewAs?: string | null,
+  { strict = false, tree }: { strict?: boolean; tree?: TreeNode[] } = {},
 ): Promise<SubpageImage[]> {
   const supabase = await createSupabaseServerClient();
   // El árbol que ve quien mira (o el personaje de «Ver como…»), sin la papelera: la misma lectura que usan los [[enlaces]]
-  const root = findNode(await getWorldTree(worldId, viewAs), rootPageId);
+  const root = findNode(tree ?? (await getWorldTree(worldId, viewAs)), rootPageId);
   const pathOf = new Map<string, string[]>([[rootPageId, []]]);
   const order: string[] = [];
   let level = root ? [root] : [];
@@ -45,12 +48,15 @@ export async function getSubpageImages(
   if (order.length === 0) return [];
 
   // Las imágenes y los títulos: el título que una imagen tiene arriba dice de qué habilidad es
-  const { data: blocks } = await supabase
+  const readBlocks = supabase
     .from("blocks")
     .select("page_id, type, content, position")
     .in("type", ["image", ...HEADINGS])
     .in("page_id", order.slice(0, MAX_PAGES))
     .is("deleted_at", null);
+  const blocks = strict
+    ? await readOrThrow(readBlocks, "getSubpageImages")
+    : (await readBlocks).data;
   const sorted = (blocks ?? []).sort(
     (a, b) => order.indexOf(a.page_id) - order.indexOf(b.page_id) || byPosition(a, b),
   );
@@ -85,11 +91,14 @@ export async function getSubpageImages(
     found = found.filter((image) => allowed.has(image.assetId));
   }
 
-  const { data: assets } = await supabase
+  const readAssets = supabase
     .from("assets")
     .select("id, width, height")
     .in("id", [...new Set(found.map((image) => image.assetId))])
     .is("deleted_at", null);
+  const assets = strict
+    ? await readOrThrow(readAssets, "getSubpageImages")
+    : (await readAssets).data;
   const size = new Map((assets ?? []).map((asset) => [asset.id, asset]));
   const unique = new Set<string>();
   return found.flatMap((image) => {

@@ -34,7 +34,13 @@ export async function compilar({ entry = path.join(SOURCE, "main.tsx") } = {}) {
   if (others.length > 0)
     throw new Error("La app sin conexión tiene que quedar en un solo archivo.");
   const template = fs.readFileSync(path.join(SOURCE, "index.html"), "utf8");
-  const styles = fs.readFileSync(path.join(SOURCE, "styles.css"), "utf8");
+  // Los colores y las formas son los mismos de la web (sin sus comentarios, que pesan más que ellos)
+  const styles = [
+    path.join(REPO, "src", "styles", "theme-tokens.css"),
+    path.join(SOURCE, "styles.css"),
+  ]
+    .map((file) => fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""))
+    .join("\n");
   // (con funciones: en un texto de reemplazo, «$&» y parecidos tienen un significado especial)
   const html = template
     .replaceAll("\r\n", "\n")
