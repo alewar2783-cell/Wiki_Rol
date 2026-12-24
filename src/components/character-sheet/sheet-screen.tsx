@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "@/components/panels/panel-context";
 import {
   Fragment,
@@ -33,17 +32,9 @@ import { ABILITIES_MODULE, MINIS_MODULE, OBJECTS_MODULE } from "@/lib/sheets/def
 import { addTab, type CustomBlock, type CustomTab } from "@/lib/sheets/custom-tabs";
 import { customTabKey } from "@/lib/sheets/tabs";
 import { categoryOptions } from "@/lib/sheets/abilities";
-import { BackpackIcon } from "@/components/icons/backpack";
-import { SparkleIcon } from "@/components/icons/sparkle";
 import { AbilityGroups } from "./abilities/ability-groups";
 import { ItemsTable } from "./inventory/items-table";
-import {
-  type CatalogItem,
-  openItemHref,
-  type panelState,
-  type SheetInventory,
-  type SheetItem,
-} from "@/lib/sheets/inventory";
+import { type CatalogItem, type SheetInventory, type SheetItem } from "@/lib/sheets/inventory";
 import type { MiniCard, WorldMini } from "@/lib/sheets/minis";
 import type { NoteAbility } from "@/lib/sheets/note-abilities";
 import { fieldDisplay, type SheetField, type SheetView } from "@/lib/sheets/variables";
@@ -67,7 +58,7 @@ import { AbilitiesTab } from "./abilities/abilities-tab";
 import { FavoriteAbilities } from "./abilities/favorite-abilities";
 import { useAbilityUse } from "./abilities/use-ability";
 import { UseConfirmDialog } from "./abilities/use-confirm-dialog";
-import { AbilityPanel, type AbilityChange } from "./abilities/ability-panel";
+import type { AbilityChange } from "./abilities/ability-panel";
 import { SheetRecipe } from "./effects/sheet-recipe";
 import { BreakdownDialog } from "./effects/breakdown-dialog";
 import { InventoryTab } from "./inventory/inventory-tab";
@@ -75,7 +66,6 @@ import type { SheetImagePickerData } from "./sheet-image-picker";
 import { MinisTab } from "./minis/minis-tab";
 import { PinnedMinis } from "./minis/pinned-minis";
 import { useItemChanges, useItemSaver } from "./inventory/item-changes";
-import { SheetItemPanel } from "./inventory/item-panel";
 import type { FieldActions, FieldPatch } from "./sheet-field";
 import { SectionHeading } from "./fold-section";
 import { SheetHud } from "./sheet-hud";
@@ -88,9 +78,10 @@ import { HiddenList } from "./arrange-tools";
 import { FieldChangesButton, useFieldChanges } from "./field-changes";
 import { isOwnField } from "@/lib/sheets/field-changes";
 import { applyArrangement, areaModules, chooseField } from "@/lib/sheets/arrangement";
-import { type SheetDetail, SheetTabs, showSheetTab, useSummaryShown } from "./sheet-tabs";
+import { SheetLinksProvider } from "./sheet-links";
+import { SheetTabs, showSheetTab, useSummaryShown } from "./sheet-tabs";
 import type { SheetTabKey } from "@/lib/sheets/tabs";
-import { sheetImportPath, sheetPath } from "@/lib/sheet-path";
+import { sheetAbilityPath, sheetImportPath, sheetPath } from "@/lib/sheet-path";
 import { type GalleryImage, InfoTab } from "./info-tab";
 import type { PageAnchor } from "@/lib/boards/types";
 import { quickNotes } from "./quick-notes";
@@ -150,15 +141,10 @@ export function SheetScreen({
   inventory,
   effects,
   catalog,
-  panel,
-  itemPage,
   abilities,
   catalogAbilities,
-  abilityPanel,
-  abilityPage,
   header,
   minis,
-  combatEnabled = false,
   aiFile = null,
   noteAbilities = NO_NOTE_ABILITIES,
   customTabs = NO_TABS,
@@ -197,18 +183,10 @@ export function SheetScreen({
   effects: SheetEffects | null;
   /** Lo que se puede tomar del catálogo. */
   catalog: CatalogItem[];
-  /** Qué objeto pide abrir la dirección. */
-  panel: ReturnType<typeof panelState<SheetItem>>;
-  /** Los bloques del objeto abierto, si tiene página y quien mira la puede leer. */
-  itemPage: ReactNode;
   /** Las habilidades, si quien mira las puede ver. */
   abilities: SheetAbilities | null;
   /** Las habilidades del catálogo del mundo que se pueden tomar; nulo si quien mira no puede. */
   catalogAbilities: CatalogAbility[] | null;
-  /** Qué habilidad pide abrir la dirección. */
-  abilityPanel: ReturnType<typeof panelState<AbilitySummary | SheetAbility>>;
-  /** Los bloques de la habilidad abierta, si tiene página y quien mira la puede leer. */
-  abilityPage: ReactNode;
   /** Lo de arriba de una mini-ficha (volver, duración y acciones); nulo en una ficha de personaje. */
   header?: ReactNode;
   /** Las mini-fichas del personaje, si quien mira las puede ver (nulo si no). */
@@ -218,8 +196,6 @@ export function SheetScreen({
     images: Record<string, ImageInfo>;
     models: WorldMini[];
   } | null;
-  /** El mundo usa el sistema de combate Rolleandou. */
-  combatEnabled?: boolean;
   /** El archivo para trabajar la ficha con una IA; solo lo recibe su dueño. */
   aiFile?: string | null;
   /** Las habilidades que llegaron como notas «Habilidad: X» (se leen de las notas, si se ven). */
@@ -535,19 +511,8 @@ export function SheetScreen({
     ) : null;
   const inventoryModules = sheet.modules.filter((module) => module.group === "inventario");
   const sheetHref = sheetPath(worldSlug, sheet.id);
-  const openItem =
-    panel.kind === "open"
-      ? (itemChanges.items.find((item) => item.id === panel.item.id) ?? panel.item)
-      : null;
-  // Los renglones del objeto abierto (los anónimos no son de nadie: no entran)
-  const openItemId = openItem?.id ?? null;
-  const openItemLines = openItemId ? linesOf("item", openItemId) : NO_LINES;
   const abilitiesModule = sheet.modules.find((module) => module.key === ABILITIES_MODULE);
   const minisModule = sheet.modules.find((module) => module.key === MINIS_MODULE);
-  const openAbility =
-    abilityPanel.kind === "open"
-      ? (abilityChanges.items.find((one) => one.id === abilityPanel.item.id) ?? abilityPanel.item)
-      : null;
 
   const sheetCategories = abilities
     ? abilityCategories(
@@ -634,64 +599,6 @@ export function SheetScreen({
       />,
     ]),
   );
-
-  // La habilidad u objeto que pide la dirección: una pestaña más, con su X
-  let detail: SheetDetail | null = null;
-  if (openAbility && abilities) {
-    detail = {
-      id: openAbility.id,
-      label: openAbility.name,
-      icon: SparkleIcon,
-      href: `${sheetHref}?habilidad=${openAbility.id}`,
-      closeHref: sheetHref,
-      content: (
-        <AbilityPanel
-          key={openAbility.id}
-          worldSlug={worldSlug}
-          sheetId={sheet.id}
-          ability={openAbility}
-          closeHref={sheetHref}
-          canEdit={canEdit}
-          isGm={isGm}
-          showPage={sheet.viewer !== "mate"}
-          categories={sheetCategories}
-          change={abilityChanges.change}
-          error={abilityChanges.errors[openAbility.id]}
-          page={abilityPage}
-          costContext={{ fields, items: itemChanges.items }}
-          use={canEdit ? abilityUse : null}
-          effects={{ targets, recipe: resolved.recipe }}
-          combatEnabled={combatEnabled}
-        />
-      ),
-    };
-  } else if (openItem && inventory) {
-    detail = {
-      id: openItem.id,
-      label: openItem.name,
-      icon: BackpackIcon,
-      href: openItemHref(openItem.id),
-      closeHref: sheetHref,
-      content: (
-        <SheetItemPanel
-          key={openItem.id}
-          worldSlug={worldSlug}
-          item={openItem}
-          closeHref={sheetHref}
-          canEdit={canEdit}
-          isGm={isGm}
-          showPage={sheet.viewer !== "mate"}
-          options={inventory.options}
-          mates={inventory.mates}
-          slots={fields.filter((field) => field.kind === "slot")}
-          change={itemChanges.change}
-          error={itemChanges.errors[openItem.id]}
-          page={itemPage}
-          effects={effects ? { lines: openItemLines, targets, recipe: effects.recipe } : null}
-        />
-      ),
-    };
-  }
 
   const names = es.sheets.tabs.names;
   const summarySections: SummarySection[] = [
@@ -886,150 +793,139 @@ export function SheetScreen({
   const summaryShown = useSummaryShown(sheet.id, panels);
 
   return (
-    <div data-page-id={sheet.pageId} className="flex flex-col gap-3.5">
-      {/* Marca invisible: los tests esperan a que el aviso esté conectado antes de cambiar nada */}
-      <span
-        hidden
-        data-live-sheet={live ? "on" : "off"}
-        data-sheet-saving={
-          Object.keys(pending).length > 0 ||
-          itemChanges.saving ||
-          abilityChanges.saving ||
-          miniChanges.saving ||
-          arrangement.saving ||
-          fieldChanges.busy
-            ? "yes"
-            : "no"
-        }
-      />
-      {!canEdit && isGm && <p className="text-wiki-warning text-sm">{es.sheets.viewAsReadOnly}</p>}
-      {panel.kind === "gone" && (
-        <p role="status" className="text-wiki-warning text-sm">
-          {es.inventory.form.gone}{" "}
-          <Link href={sheetHref} scroll={false} className="text-wiki-link hover:underline">
-            {es.inventory.form.backToSheet}
-          </Link>
-        </p>
-      )}
-      {abilityPanel.kind === "gone" && (
-        <p role="status" className="text-wiki-warning text-sm">
-          {es.abilities.form.gone}{" "}
-          <Link href={sheetHref} scroll={false} className="text-wiki-link hover:underline">
-            {es.abilities.form.backToSheet}
-          </Link>
-        </p>
-      )}
-      {abilityUse.notice && (
-        <p
-          role={abilityUse.notice.ok ? "status" : "alert"}
-          className={`text-sm ${abilityUse.notice.ok ? "text-wiki-muted" : "text-wiki-danger"}`}
-        >
-          {abilityUse.notice.text}
-        </p>
-      )}
-      {abilityUse.confirm && (
-        <UseConfirmDialog
-          message={abilityUse.confirm.message}
-          onConfirm={abilityUse.confirmUse}
-          onCancel={abilityUse.cancelUse}
+    <SheetLinksProvider worldSlug={worldSlug} sheetId={sheet.id}>
+      <div data-page-id={sheet.pageId} className="flex flex-col gap-3.5">
+        {/* Marca invisible: los tests esperan a que el aviso esté conectado antes de cambiar nada */}
+        <span
+          hidden
+          data-live-sheet={live ? "on" : "off"}
+          data-sheet-saving={
+            Object.keys(pending).length > 0 ||
+            itemChanges.saving ||
+            abilityChanges.saving ||
+            miniChanges.saving ||
+            arrangement.saving ||
+            fieldChanges.busy
+              ? "yes"
+              : "no"
+          }
         />
-      )}
-      {header}
-      {custom.error && (
-        <p role="alert" className="text-wiki-danger text-sm">
-          {custom.error}
-        </p>
-      )}
-      {generalError && (
-        <p role="alert" className="text-wiki-danger text-sm">
-          {generalError}
-        </p>
-      )}
-      {arrangement.error && (
-        <p role="alert" className="text-wiki-danger text-sm">
-          {arrangement.error}
-        </p>
-      )}
-      {canEdit && fieldChanges.element}
-      {arranging && canEdit && <FieldChangesButton sheetId={sheet.id} onUndo={fieldChanges.undo} />}
-      {arranging && canEdit && (
-        <HiddenList
-          modules={view.hiddenModules}
-          fields={view.hiddenFields}
-          change={arrangement.change}
-        />
-      )}
-      {minis && minisModule && <PinnedMinis worldSlug={worldSlug} cards={miniChanges.items} />}
-      <SheetHud
-        worldSlug={worldSlug}
-        sheet={sheet}
-        portrait={portrait}
-        cover={cover}
-        imagePicker={imagePicker}
-        playthroughName={playthroughName}
-        modules={view.modules}
-        allModules={sheet.modules}
-        fieldsOf={fieldsOf}
-        equipped={itemChanges.items.filter((item) => item.equipped)}
-        context={context}
-        arranging={arranging}
-        onArrange={setArranging}
-        compactHead={!summaryShown || detail !== null}
-        favorites={
-          abilitiesModule && abilities ? (
-            <FavoriteAbilities
-              abilities={abilityChanges.items}
-              canEdit={canEdit}
-              pending={abilityUse.busy}
-              onUse={abilityUse.use}
-              onUndo={abilityUse.undo}
-              lastUse={abilities.lastUse}
-              hrefOf={(id) => `${sheetHref}?habilidad=${id}`}
-              folded={tabsLayout.folded("side:favorites")}
-              onToggle={() => tabsLayout.toggleFold("side:favorites")}
-            />
-          ) : null
-        }
-        main={
-          <SheetTabs
-            sheetId={sheet.id}
-            customLabels={customLabels}
-            onAddTab={
-              canEdit && sheet.kind === "character"
-                ? (name) => {
-                    const id = crypto.randomUUID();
-                    const blockId = crypto.randomUUID().slice(0, 8);
-                    custom.change((tabs) => addTab(tabs, id, name, blockId));
-                    void custom.createPage(id, blockId);
-                    showSheetTab(sheet.id, customTabKey(id));
-                  }
-                : null
-            }
-            onAddMinis={
-              canEdit && minis && minisModule && !minisShown
-                ? () => {
-                    tabsLayout.toggleCompact(MINIS_TAB_ON);
-                    showSheetTab(sheet.id, "minifichas");
-                  }
-                : null
-            }
-            panels={panels}
-            detail={detail}
+        {!canEdit && isGm && (
+          <p className="text-wiki-warning text-sm">{es.sheets.viewAsReadOnly}</p>
+        )}
+        {abilityUse.notice && (
+          <p
+            role={abilityUse.notice.ok ? "status" : "alert"}
+            className={`text-sm ${abilityUse.notice.ok ? "text-wiki-muted" : "text-wiki-danger"}`}
+          >
+            {abilityUse.notice.text}
+          </p>
+        )}
+        {abilityUse.confirm && (
+          <UseConfirmDialog
+            message={abilityUse.confirm.message}
+            onConfirm={abilityUse.confirmUse}
+            onCancel={abilityUse.cancelUse}
           />
-        }
-      />
-      {aiFile && <AiPanel file={aiFile} importHref={sheetImportPath(worldSlug, sheet.id)} />}
-      {canEdit && arranging && effects && (
-        <SheetRecipe
+        )}
+        {header}
+        {custom.error && (
+          <p role="alert" className="text-wiki-danger text-sm">
+            {custom.error}
+          </p>
+        )}
+        {generalError && (
+          <p role="alert" className="text-wiki-danger text-sm">
+            {generalError}
+          </p>
+        )}
+        {arrangement.error && (
+          <p role="alert" className="text-wiki-danger text-sm">
+            {arrangement.error}
+          </p>
+        )}
+        {canEdit && fieldChanges.element}
+        {arranging && canEdit && (
+          <FieldChangesButton sheetId={sheet.id} onUndo={fieldChanges.undo} />
+        )}
+        {arranging && canEdit && (
+          <HiddenList
+            modules={view.hiddenModules}
+            fields={view.hiddenFields}
+            change={arrangement.change}
+          />
+        )}
+        {minis && minisModule && <PinnedMinis worldSlug={worldSlug} cards={miniChanges.items} />}
+        <SheetHud
           worldSlug={worldSlug}
-          sheetId={sheet.id}
-          recipe={effects.recipe}
-          own={effects.ownRecipe}
+          sheet={sheet}
+          portrait={portrait}
+          cover={cover}
+          imagePicker={imagePicker}
+          playthroughName={playthroughName}
+          modules={view.modules}
+          allModules={sheet.modules}
+          fieldsOf={fieldsOf}
+          equipped={itemChanges.items.filter((item) => item.equipped)}
+          context={context}
+          arranging={arranging}
+          onArrange={setArranging}
+          compactHead={!summaryShown}
+          favorites={
+            abilitiesModule && abilities ? (
+              <FavoriteAbilities
+                abilities={abilityChanges.items}
+                canEdit={canEdit}
+                pending={abilityUse.busy}
+                onUse={abilityUse.use}
+                onUndo={abilityUse.undo}
+                lastUse={abilities.lastUse}
+                hrefOf={(id) => sheetAbilityPath(worldSlug, sheet.id, id)}
+                folded={tabsLayout.folded("side:favorites")}
+                onToggle={() => tabsLayout.toggleFold("side:favorites")}
+              />
+            ) : null
+          }
+          main={
+            <SheetTabs
+              sheetId={sheet.id}
+              customLabels={customLabels}
+              onAddTab={
+                canEdit && sheet.kind === "character"
+                  ? (name) => {
+                      const id = crypto.randomUUID();
+                      const blockId = crypto.randomUUID().slice(0, 8);
+                      custom.change((tabs) => addTab(tabs, id, name, blockId));
+                      void custom.createPage(id, blockId);
+                      showSheetTab(sheet.id, customTabKey(id));
+                    }
+                  : null
+              }
+              onAddMinis={
+                canEdit && minis && minisModule && !minisShown
+                  ? () => {
+                      tabsLayout.toggleCompact(MINIS_TAB_ON);
+                      showSheetTab(sheet.id, "minifichas");
+                    }
+                  : null
+              }
+              panels={panels}
+            />
+          }
         />
-      )}
-      {openBreakdown && (
-        <BreakdownDialog breakdown={openBreakdown} onClose={() => setOpenKey(null)} />
-      )}
-    </div>
+        {aiFile && <AiPanel file={aiFile} importHref={sheetImportPath(worldSlug, sheet.id)} />}
+        {canEdit && arranging && effects && (
+          <SheetRecipe
+            worldSlug={worldSlug}
+            sheetId={sheet.id}
+            recipe={effects.recipe}
+            own={effects.ownRecipe}
+          />
+        )}
+        {openBreakdown && (
+          <BreakdownDialog breakdown={openBreakdown} onClose={() => setOpenKey(null)} />
+        )}
+      </div>
+    </SheetLinksProvider>
   );
 }

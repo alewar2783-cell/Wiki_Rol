@@ -5,6 +5,25 @@ import { connection } from "next/server";
 import type { Database } from "@/lib/database.types";
 import { getPublicEnv } from "@/lib/env";
 
+const SLOW_MS = 800;
+
+/**
+ * Deja en el registro de Vercel las lecturas que tardaron mucho: solo la tabla o la función y el tiempo, nunca los filtros
+ * ni los datos (la dirección completa lleva identificadores).
+ */
+const timedFetch: typeof fetch = async (input, init) => {
+  const start = performance.now();
+  try {
+    return await fetch(input, init);
+  } finally {
+    const ms = Math.round(performance.now() - start);
+    if (ms >= SLOW_MS) {
+      const url = new URL(input instanceof Request ? input.url : input);
+      console.warn(`[lento] ${ms} ms ${url.pathname.split("/").slice(1, 5).join("/")}`);
+    }
+  }
+};
+
 /**
  * Cliente de Supabase para el servidor, con la sesión (cookies) del usuario de ESTA petición.
  * Se crea uno nuevo en cada petición: nunca se comparte entre usuarios (STRUCTURE §2, F-18).
@@ -18,6 +37,7 @@ export async function createSupabaseServerClient() {
   const { supabaseUrl, supabasePublishableKey } = getPublicEnv();
 
   return createServerClient<Database>(supabaseUrl, supabasePublishableKey, {
+    global: { fetch: timedFetch },
     cookies: {
       getAll() {
         return cookieStore.getAll();

@@ -23,7 +23,7 @@ async function openLive(page: Page, href: string) {
 }
 
 async function saved(page: Page) {
-  await expect(page.locator("[data-sheet-saving=no]")).toBeAttached();
+  await expect(page.locator("[data-sheet-saving=yes]")).toHaveCount(0);
 }
 
 const showTab = async (page: Page, name: string) => {

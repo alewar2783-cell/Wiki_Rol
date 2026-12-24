@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { PendingProposals } from "@/components/agents/pending-proposals";
@@ -12,7 +13,6 @@ import { es } from "@/i18n/es";
 import { sheetFileText } from "@/lib/sheets/import/build-file";
 import type { AbilitySummary, SheetAbility } from "@/lib/sheets/abilities";
 import { resolveSheetEffects } from "@/lib/sheets/effects";
-import { panelState } from "@/lib/sheets/inventory";
 import { noteAbilities } from "@/lib/sheets/note-abilities";
 import { noteImages } from "@/lib/sheets/note-images";
 import { matchEntityImages, pickSheetImages } from "@/lib/sheets/sheet-images";
@@ -21,7 +21,7 @@ import { resolveTextLinks } from "@/lib/links/text-links";
 import { OpenJournalButton } from "@/components/journals/journal-forms";
 import { JournalNotebook } from "@/components/journals/journal-notebook";
 import { MINIS_MODULE } from "@/lib/sheets/definition";
-import { sheetPath } from "@/lib/sheet-path";
+import { sheetAbilityPath, sheetItemPath, sheetPath } from "@/lib/sheet-path";
 import { CanonicalPagePath } from "@/components/pages/canonical-page-path";
 import { getSheetAddress } from "@/server/queries/addresses";
 import { getImageUrls, imageAssetIds } from "@/server/queries/assets";
@@ -41,10 +41,9 @@ import {
 } from "@/server/queries/minis";
 import { getAudienceOptions, getWorldTree } from "@/server/queries/pages";
 import { getPageHistory } from "@/server/queries/save-points";
-import { getWorldCombatSettings } from "@/server/queries/combat";
 import { getPlaythroughName, getSheet, getSheetLockedVariables } from "@/server/queries/sheets";
-import { getViewAs } from "@/server/queries/view-as";
-import { getWorldContext } from "@/server/queries/worlds";
+import { getViewAs, VIEW_AS_COOKIE } from "@/server/queries/view-as";
+import { getWorldContext, type MyParticipation, type WorldContext } from "@/server/queries/worlds";
 import { getPageAnchors } from "@/server/queries/anchors";
 import { getSheetGmNotes, getSheetTodos } from "@/server/queries/sheet-extras";
 import { getSheetTabs } from "@/server/queries/sheet-tabs";
@@ -78,16 +77,26 @@ async function SheetContent({
 }) {
   const [{ worldSlug, sheetId }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(sheetId).success) notFound();
+  // Los enlaces de antes (?objeto= y ?habilidad=): ahora cada uno tiene su dirección
+  if (typeof query.objeto === "string") redirect(sheetItemPath(worldSlug, sheetId, query.objeto));
+  if (typeof query.habilidad === "string") {
+    redirect(sheetAbilityPath(worldSlug, sheetId, query.habilidad));
+  }
+  const readSheet = (as?: string) =>
+    Promise.all([
+      getSheet(sheetId, as),
+      getSheetLockedVariables(sheetId, as),
+      getSheetInventory(sheetId, as),
+      getSheetEffects(sheetId, as),
+      getSheetAbilities(sheetId, as),
+    ]);
+  // Sin «Ver como…», la ficha se pide a la vez que el mundo: no hace falta saber nada de él (los permisos los pone la base)
+  const early = (await cookies()).has(VIEW_AS_COOKIE) ? null : readSheet();
+  early?.catch(() => {}); // si falla, lo informa quien lo espera
   const world = await getWorldContext(worldSlug);
   if (!world) notFound();
   const viewAs = await getViewAs(world);
-  const [sheet, locked, inventory, effects, abilities] = await Promise.all([
-    getSheet(sheetId, viewAs?.id),
-    getSheetLockedVariables(sheetId, viewAs?.id),
-    getSheetInventory(sheetId, viewAs?.id),
-    getSheetEffects(sheetId, viewAs?.id),
-    getSheetAbilities(sheetId, viewAs?.id),
-  ]);
+  const [sheet, locked, inventory, effects, abilities] = await (early ?? readSheet(viewAs?.id));
   if (!sheet || sheet.worldId !== world.id) notFound();
 
   const isGm = world.myRole === "gm";
@@ -101,36 +110,16 @@ async function SheetContent({
   // La pestaña de mini-fichas es de los personajes que tienen ese módulo (un compañero solo lo ve si es público)
   const hasMinisTab =
     sheet.kind === "character" && sheet.modules.some((module) => module.key === MINIS_MODULE);
-  const panel = panelState(
-    typeof query.objeto === "string" ? query.objeto : undefined,
-    inventory?.items ?? [],
-  );
-  // La página de un objeto tampoco la ve un compañero
-  const itemPageId = panel.kind === "open" && showNotes ? panel.item.pageId : null;
   const abilityList: (AbilitySummary | SheetAbility)[] = abilities?.abilities ?? [];
-  const abilityPanel = panelState(
-    typeof query.habilidad === "string" ? query.habilidad : undefined,
-    abilityList,
-  );
-  // La página de una habilidad tampoco la ve un compañero (ni existe en su resumen)
-  const abilityPageId =
-    abilityPanel.kind === "open" && showNotes && "pageId" in abilityPanel.item
-      ? abilityPanel.item.pageId
-      : null;
   const [
     blocks,
     audiences,
     history,
-    itemBlocks,
-    itemHistory,
     catalog,
-    abilityBlocks,
-    abilityHistory,
     catalogAbilities,
     miniCards,
     miniTemplates,
     miniModels,
-    combatSettings,
     subpageImages,
     coverId,
     barCatalog,
@@ -139,25 +128,17 @@ async function SheetContent({
     todos,
     gmNotes,
     anchors,
+    { custom, tabPages },
+    miniInfo,
   ] = await Promise.all([
     showNotes ? getPageBlocks(sheet.pageId, viewAs?.id) : Promise.resolve([]),
     gmEditor ? getAudienceOptions(world.id) : Promise.resolve(null),
     gmEditor ? getPageHistory(sheet.pageId) : Promise.resolve({ hasUnsaved: false }),
-    itemPageId ? getPageBlocks(itemPageId, viewAs?.id) : Promise.resolve([]),
-    gmEditor && itemPageId ? getPageHistory(itemPageId) : Promise.resolve({ hasUnsaved: false }),
     canEdit ? getCatalogItems(world.id) : Promise.resolve([]),
-    abilityPageId ? getPageBlocks(abilityPageId, viewAs?.id) : Promise.resolve([]),
-    gmEditor && abilityPageId
-      ? getPageHistory(abilityPageId)
-      : Promise.resolve({ hasUnsaved: false }),
     canEdit && abilities ? getCatalogAbilities(world.id) : Promise.resolve(null),
     hasMinisTab ? getOwnedMinis(sheet.id, viewAs?.id) : Promise.resolve([]),
     hasMinisTab && gmEditor ? getMiniTemplates(world.id) : Promise.resolve([]),
     hasMinisTab && canEdit ? getWorldMinis(world.id) : Promise.resolve([]),
-    // «En combate» solo se ofrece a quien puede editar y en mundos con el sistema Rolleandou
-    canEdit && abilityPanel.kind === "open"
-      ? getWorldCombatSettings(world.id).catch(() => null)
-      : Promise.resolve(null),
     // Lo importado deja sus fotos en las páginas que cuelgan de la ficha (el compañero no las ve)
     showNotes ? getSubpageImages(world.id, sheet.pageId, viewAs?.id) : Promise.resolve([]),
     // La portada elegida a mano: solo la busca quien ve las notas (un compañero ve la automática)
@@ -178,18 +159,14 @@ async function SheetContent({
     showNotes && sheet.kind === "character"
       ? getPageAnchors(world.id, sheet.pageId, viewAs?.id)
       : Promise.resolve(null),
+    // Las pestañas propias y sus páginas: un compañero no recibe ni unas ni otras
+    showNotes
+      ? readTabs(sheet.id, viewAs?.id, gmEditor)
+      : Promise.resolve({ custom: { tabs: [], pageIds: [] }, tabPages: [] }),
+    sheet.kind === "mini" && sheet.mini
+      ? getMiniScreenInfo(sheet.playthroughId, sheet.mini.ownerParticipationId, gmEditor)
+      : Promise.resolve(null),
   ]);
-  // Las pestañas propias y sus páginas: un compañero no recibe ni unas ni otras
-  const custom = showNotes ? await getSheetTabs(sheet.id) : { tabs: [], pageIds: [] };
-  const tabPages = await Promise.all(
-    custom.pageIds.map(async (pageId) => {
-      const [pageBlocks, pageHistory] = await Promise.all([
-        getPageBlocks(pageId, viewAs?.id),
-        gmEditor ? getPageHistory(pageId) : Promise.resolve({ hasUnsaved: false }),
-      ]);
-      return { pageId, blocks: pageBlocks, hasUnsaved: pageHistory.hasUnsaved };
-    }),
-  );
   const picked = pickSheetImages(subpageImages, sheet.character.portraitAssetId, coverId);
   const portraitId = picked.portraitId;
   // La imagen de cada habilidad u objeto: la que está bajo un título con su nombre
@@ -199,8 +176,6 @@ async function SheetContent({
   ]);
   const images = await getImageUrls([
     ...imageAssetIds(blocks),
-    ...imageAssetIds(itemBlocks),
-    ...imageAssetIds(abilityBlocks),
     ...tabPages.flatMap((page) => imageAssetIds(page.blocks)),
     ...(portraitId ? [portraitId] : []),
     ...(coverId ? [coverId] : []),
@@ -273,33 +248,22 @@ async function SheetContent({
       ? world.myParticipations.find((part) => part.sheetId === sheet.id)
       : undefined;
   const readsJournal = !mine && isGm && sheet.kind === "character" && sheet.participationId;
-  const journalFolder = mine
-    ? (mine.journalPageId ?? null)
-    : readsJournal && sheet.participationId
-      ? await getJournalFolderId(sheet.participationId)
-      : null;
-  const journalOwner = mine?.id ?? sheet.participationId;
+  const readerOf = readsJournal ? sheet.participationId : null;
+  // El diario llega después: leer todos sus capítulos tarda, y la ficha no tiene por qué esperarlo
   const notebook =
-    journalFolder && journalOwner ? (
-      <JournalNotebook
-        worldId={world.id}
-        worldSlug={world.slug}
-        folderId={journalFolder}
-        participationId={journalOwner}
-        writer={Boolean(mine)}
-        isGm={isGm}
-        viewAs={mine ? null : (viewAs?.id ?? null)}
-        selected={typeof query.s === "string" ? query.s : null}
-        day={typeof query.d === "string" ? query.d : null}
-        stamp={typeof query.n === "string" ? query.n : null}
-      />
-    ) : mine ? (
-      <div className="flex flex-col gap-2">
-        <p className="text-wiki-muted">{es.journals.notOpened(mine.label)}</p>
-        <OpenJournalButton worldSlug={world.slug} participationId={mine.id} />
-      </div>
-    ) : readsJournal ? (
-      <p className="text-wiki-muted">{es.journals.notOpened(sheet.character.name)}</p>
+    mine || readerOf ? (
+      <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
+        <SheetJournal
+          world={world}
+          mine={mine}
+          readerOf={readerOf}
+          name={sheet.character.name}
+          viewAs={mine ? null : (viewAs?.id ?? null)}
+          selected={typeof query.s === "string" ? query.s : null}
+          day={typeof query.d === "string" ? query.d : null}
+          stamp={typeof query.n === "string" ? query.n : null}
+        />
+      </Suspense>
     ) : null;
   const journal = notebook && (
     <div className="flex flex-col gap-[22px]">
@@ -307,10 +271,6 @@ async function SheetContent({
       {notebook}
     </div>
   );
-  const miniInfo =
-    sheet.kind === "mini" && sheet.mini
-      ? await getMiniScreenInfo(sheet.playthroughId, sheet.mini.ownerParticipationId, gmEditor)
-      : null;
   // Los [[enlaces]] de las descripciones llevan a las páginas que ve quien mira (el árbol ya viene filtrado)
   const linkedTexts = [
     ...[...abilityList, ...(inventory?.items ?? [])].map((row) => row.description),
@@ -365,9 +325,7 @@ async function SheetContent({
         catalog={catalog}
         abilities={abilities}
         catalogAbilities={catalogAbilities}
-        combatEnabled={combatSettings?.system === "rolleandou"}
         aiFile={aiFile}
-        abilityPanel={abilityPanel}
         minis={
           hasMinisTab
             ? { cards: miniCards, templates: miniTemplates, images, models: miniModels }
@@ -397,39 +355,6 @@ async function SheetContent({
               isGm={gmEditor}
               canEdit={manages}
               participations={miniInfo.participations}
-            />
-          ) : null
-        }
-        abilityPage={
-          abilityPageId ? (
-            <SheetNotes
-              key={abilityPageId}
-              worldId={world.id}
-              worldSlug={world.slug}
-              pageId={abilityPageId}
-              blocks={abilityBlocks}
-              images={images}
-              variables={variables}
-              mode={mode}
-              audiences={audiences}
-              hasUnsaved={abilityHistory.hasUnsaved}
-            />
-          ) : null
-        }
-        panel={panel}
-        itemPage={
-          itemPageId ? (
-            <SheetNotes
-              key={itemPageId}
-              worldId={world.id}
-              worldSlug={world.slug}
-              pageId={itemPageId}
-              blocks={itemBlocks}
-              images={images}
-              variables={variables}
-              mode={mode}
-              audiences={audiences}
-              hasUnsaved={itemHistory.hasUnsaved}
             />
           ) : null
         }
@@ -472,5 +397,64 @@ async function SheetContent({
         }
       />
     </TextLinksProvider>
+  );
+}
+
+/** Las pestañas propias de una ficha, con los bloques de sus páginas. */
+async function readTabs(sheetId: string, viewAs: string | undefined, gmEditor: boolean) {
+  const custom = await getSheetTabs(sheetId);
+  const tabPages = await Promise.all(
+    custom.pageIds.map(async (pageId) => {
+      const [blocks, history] = await Promise.all([
+        getPageBlocks(pageId, viewAs),
+        gmEditor ? getPageHistory(pageId) : Promise.resolve({ hasUnsaved: false }),
+      ]);
+      return { pageId, blocks, hasUnsaved: history.hasUnsaved };
+    }),
+  );
+  return { custom, tabPages };
+}
+
+/** La pestaña Diario: el cuaderno de su dueño, o el mismo cuaderno para leerlo (el GM). */
+async function SheetJournal({
+  world,
+  mine,
+  readerOf,
+  name,
+  ...notebook
+}: {
+  world: WorldContext;
+  mine: MyParticipation | undefined;
+  /** Quien solo lo lee: de qué participación es. */
+  readerOf: string | null;
+  name: string;
+  viewAs: string | null;
+  selected: string | null;
+  day: string | null;
+  stamp: string | null;
+}) {
+  const folderId = mine
+    ? (mine.journalPageId ?? null)
+    : readerOf && (await getJournalFolderId(readerOf));
+  const participationId = mine?.id ?? readerOf;
+  if (folderId && participationId) {
+    return (
+      <JournalNotebook
+        worldId={world.id}
+        worldSlug={world.slug}
+        folderId={folderId}
+        participationId={participationId}
+        writer={Boolean(mine)}
+        isGm={world.myRole === "gm"}
+        {...notebook}
+      />
+    );
+  }
+  if (!mine) return <p className="text-wiki-muted">{es.journals.notOpened(name)}</p>;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-wiki-muted">{es.journals.notOpened(mine.label)}</p>
+      <OpenJournalButton worldSlug={world.slug} participationId={mine.id} />
+    </div>
   );
 }

@@ -8,12 +8,12 @@ import Link from "next/link";
 import { useRouter } from "@/components/panels/panel-context";
 import { useState, useTransition } from "react";
 import { es } from "@/i18n/es";
+import { useSheetLinks } from "../sheet-links";
 import { withoutLinkMarks } from "@/lib/links/text-links";
 import {
   atLeastZero,
   type CatalogItem,
   type ItemOptionLists,
-  openItemHref,
   type SheetItem,
   typeLabels,
 } from "@/lib/sheets/inventory";
@@ -194,6 +194,7 @@ export function ItemsTable({
       onInvalid={() => invalid(item.id)}
     />
   );
+  const { itemHref } = useSheetLinks();
   const name = (item: SheetItem) => (
     <span className="flex items-center gap-2">
       {images[item.id] ? (
@@ -208,7 +209,7 @@ export function ItemsTable({
         <ItemTypeIcon types={item.types} />
       )}
       <span className="min-w-0">
-        <Link href={openItemHref(item.id)} scroll={false} className="font-bold hover:underline">
+        <Link href={itemHref(item.id)} scroll={false} className="font-bold hover:underline">
           {item.name}
         </Link>
         {itemHasEffects(context.liveLines, item.id) && (

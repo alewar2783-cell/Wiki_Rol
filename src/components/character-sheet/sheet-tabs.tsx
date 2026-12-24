@@ -12,8 +12,6 @@ import { PuzzlePieceIcon } from "@/components/icons/puzzle-piece";
 import { SparkleIcon } from "@/components/icons/sparkle";
 import { SquaresFourIcon } from "@/components/icons/squares-four";
 import { UsersThreeIcon } from "@/components/icons/users-three";
-import { XIcon } from "@/components/icons/x";
-import Link from "next/link";
 import type { IconComponent } from "@/components/icons/icon";
 import {
   type ReactNode,
@@ -27,7 +25,6 @@ import {
 import { es } from "@/i18n/es";
 import { onTabKeys } from "@/lib/tab-keys";
 import {
-  DETAIL_TAB,
   onlyAvailable,
   openTab,
   readTabs,
@@ -38,7 +35,6 @@ import {
   splitTab,
   tabsStorageKey,
   unsplit,
-  withoutDetail,
 } from "@/lib/sheets/tabs";
 
 // Las subpáginas de la ficha se abren como pestañas. Se recuerdan en este dispositivo; en PC se
@@ -57,18 +53,6 @@ const TAB_ICONS: Record<(typeof sheetTabKeys)[number], IconComponent> = {
 };
 
 const TABS_EVENT = "wiki-sheet-tabs-changed";
-const PICKED_EVENT = "wiki-sheet-tab-picked";
-
-/** La habilidad u objeto abierto: una pestaña más, que existe mientras la dirección la pida. */
-export type SheetDetail = {
-  id: string;
-  label: string;
-  icon: IconComponent;
-  /** El enlace que la abre: volver a tocarlo la trae a la vista. */
-  href: string;
-  closeHref: string;
-  content: ReactNode;
-};
 
 const pill =
   "flex h-8 shrink-0 items-center gap-[7px] rounded-full border px-[13px] text-[13.5px] font-bold whitespace-nowrap pointer-coarse:h-11";
@@ -102,7 +86,6 @@ function saveTabs(sheetId: string, next: SheetTabsState) {
 /** Abre una pestaña desde afuera de las pestañas. */
 export function showSheetTab(sheetId: string, tab: SheetTabKey) {
   saveTabs(sheetId, openTab(readTabs(readStored(sheetId)), tab));
-  window.dispatchEvent(new CustomEvent(PICKED_EVENT, { detail: { sheetId, tab } }));
 }
 
 function subscribe(onChange: () => void) {
@@ -155,7 +138,6 @@ export function SheetTabs({
   customLabels = {},
   onAddTab = null,
   onAddMinis = null,
-  detail = null,
 }: {
   sheetId: string;
   /** Lo que quien mira tiene: lo que no está, no se ofrece. */
@@ -166,69 +148,19 @@ export function SheetTabs({
   onAddTab?: ((name: string) => void) | null;
   /** Prende la pestaña Mini-fichas (apagada de entrada); nulo si ya está o no se puede. */
   onAddMinis?: (() => void) | null;
-  /** La habilidad u objeto abierto, si la dirección pide uno. */
-  detail?: SheetDetail | null;
 }) {
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const nameOf = (tab: SheetTabKey) =>
-    tab === DETAIL_TAB
-      ? (detail?.label ?? "")
-      : isCustomTab(tab)
-        ? (customLabels[tab] ?? "")
-        : es.sheets.tabs.names[tab];
+    isCustomTab(tab) ? (customLabels[tab] ?? "") : es.sheets.tabs.names[tab];
   const raw = useSyncExternalStore(
     subscribe,
     () => readStored(sheetId),
     () => null,
   );
-  const kept = useMemo(() => availableTabs(panels), [panels]);
-  const stored = onlyAvailable(readTabs(raw), kept);
-  const detailId = detail?.id ?? null;
-  const available: SheetTabKey[] = detailId ? [...kept, DETAIL_TAB] : kept;
-  // Dónde está la pestaña abierta vive solo en memoria: lo guardado nunca la incluye, así que al
-  // cerrarla se ve lo que había antes
-  const [overlay, setOverlay] = useState<{ id: string; state: SheetTabsState } | null>(null);
-  if (!detailId && overlay) setOverlay(null);
-  const state = !detailId
-    ? stored
-    : overlay?.id === detailId
-      ? onlyAvailable(overlay.state, available)
-      : openTab(stored, DETAIL_TAB);
-
-  const save = (next: SheetTabsState) => {
-    saveTabs(sheetId, detailId ? withoutDetail(next, stored) : next);
-    if (detailId) setOverlay({ id: detailId, state: next });
-  };
-
-  // Una pestaña elegida desde afuera (la barra del celular) o volver a tocar lo ya abierto
-  const href = detail?.href ?? null;
-  useEffect(() => {
-    if (!detailId) return;
-    const pick = (tab: SheetTabKey) =>
-      setOverlay((now) => ({
-        id: detailId,
-        state: openTab(
-          now?.id === detailId ? now.state : openTab(readTabs(readStored(sheetId)), DETAIL_TAB),
-          tab,
-        ),
-      }));
-    const onPicked = (event: Event) => {
-      const picked = (event as CustomEvent<{ sheetId: string; tab: SheetTabKey }>).detail;
-      if (picked.sheetId === sheetId) pick(picked.tab);
-    };
-    const onClick = (event: MouseEvent) => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
-      const link = (event.target as Element | null)?.closest("a[href]");
-      if (link?.getAttribute("href") === href) pick(DETAIL_TAB);
-    };
-    window.addEventListener(PICKED_EVENT, onPicked);
-    window.addEventListener("click", onClick, { capture: true });
-    return () => {
-      window.removeEventListener(PICKED_EVENT, onPicked);
-      window.removeEventListener("click", onClick, { capture: true });
-    };
-  }, [detailId, href, sheetId]);
+  const available = useMemo(() => availableTabs(panels), [panels]);
+  const state = onlyAvailable(readTabs(raw), available);
+  const save = (next: SheetTabsState) => saveTabs(sheetId, next);
 
   const [first, second] = state.panes;
   // La pestaña elegida (también desde la barra de abajo del celular) queda a la vista en la fila
@@ -242,16 +174,6 @@ export function SheetTabs({
     row.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
   }, [first, second]);
   const { edges, measure } = useRowEdges(nav);
-  // Al abrir una habilidad u objeto, su pestaña queda a la vista aunque se estuviera más abajo
-  const root = useRef<HTMLDivElement>(null);
-  const detailShown = (state.panes as SheetTabKey[]).includes(DETAIL_TAB);
-  useEffect(() => {
-    if (!detailShown) return;
-    const box = root.current?.getBoundingClientRect();
-    if (box && (box.top < 0 || box.top > innerHeight / 2)) {
-      root.current?.scrollIntoView({ block: "start" });
-    }
-  }, [detailShown, detailId]);
   const sentinel = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
@@ -289,7 +211,7 @@ export function SheetTabs({
   const shown = state.panes as SheetTabKey[];
   const others = available.filter((tab) => !shown.includes(tab));
   return (
-    <div ref={root} data-sheet-tabs className="flex scroll-mt-2 flex-col gap-3.5">
+    <div data-sheet-tabs className="flex scroll-mt-2 flex-col gap-3.5">
       <div ref={sentinel} aria-hidden className="-mb-3.5 h-px" />
       {/* En PC la fila acompaña al bajar; solo entonces lleva fondo, para que se lea sobre lo que pasa */}
       <div
@@ -316,8 +238,7 @@ export function SheetTabs({
               onKeyDown={onTabKeys}
               className="contents"
             >
-              {kept.map((tab) => {
-                if (tab === DETAIL_TAB) return null;
+              {available.map((tab) => {
                 const Icon = isCustomTab(tab) ? PuzzlePieceIcon : TAB_ICONS[tab];
                 return (
                   <button
@@ -333,29 +254,7 @@ export function SheetTabs({
                   </button>
                 );
               })}
-              {detail && (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={detailShown}
-                  onClick={() => save(openTab(state, DETAIL_TAB))}
-                  className={`${tabClass} pr-2`}
-                >
-                  <detail.icon size={18} aria-hidden />
-                  <span className="max-w-48 truncate">{detail.label}</span>
-                </button>
-              )}
             </div>
-            {detail && (
-              <Link
-                href={detail.closeHref}
-                scroll={false}
-                aria-label={es.sheets.tabs.closeNamed(detail.label)}
-                className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover -ml-1 grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
-              >
-                <XIcon size={14} aria-hidden />
-              </Link>
-            )}
             {onAddTab && (
               <button
                 type="button"
@@ -447,7 +346,7 @@ export function SheetTabs({
           const onlyOnPc = second && tab === first;
           return (
             <div
-              key={tab === DETAIL_TAB ? `${tab}:${detailId}` : tab}
+              key={tab}
               role="tabpanel"
               aria-label={nameOf(tab)}
               data-sheet-pane={tab}
@@ -455,7 +354,7 @@ export function SheetTabs({
               style={shown ? { order: tab === first ? 0 : 1 } : undefined}
               className={`min-w-0 ${onlyOnPc ? "hidden pane-md:block" : ""}`}
             >
-              {tab === DETAIL_TAB ? detail?.content : panels[tab]}
+              {panels[tab]}
             </div>
           );
         })}

@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { LinkedText } from "@/components/links/linked-text";
 import { es } from "@/i18n/es";
+import { useSheetLinks } from "../sheet-links";
 import { equipmentRows, shortText } from "@/lib/sheets/equipment";
-import { openItemHref, type SheetItem } from "@/lib/sheets/inventory";
+import { type SheetItem } from "@/lib/sheets/inventory";
 import type { ModuleContext } from "../sheet-module";
 
 // Cada objeto equipado con lo que hace: su descripción, corta y con «ver más». Para quien no ve los
@@ -42,6 +43,7 @@ export function EquipmentEffects({
   context: ModuleContext;
 }) {
   const t = es.inventory;
+  const { itemHref } = useSheetLinks();
   if (!context.effects) return null;
   const rows = equipmentRows(items, context.liveLines);
   if (rows.length === 0) return <p className="text-wiki-muted text-sm">{t.noEquipment}</p>;
@@ -54,7 +56,7 @@ export function EquipmentEffects({
         >
           <span className="flex min-w-0 items-center gap-1 pane-sm:w-2/5">
             <Link
-              href={openItemHref(row.itemId)}
+              href={itemHref(row.itemId)}
               scroll={false}
               className="text-wiki-text min-w-0 font-bold hover:underline"
             >

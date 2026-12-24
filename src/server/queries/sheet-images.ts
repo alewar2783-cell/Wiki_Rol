@@ -3,7 +3,8 @@ import type { SubpageImage } from "@/lib/sheets/sheet-images";
 import { noteImages } from "@/lib/sheets/note-images";
 import { plainText } from "@/lib/sheets/note-abilities";
 import { createSupabaseServerClient } from "@/server/supabase";
-import { readOrThrow } from "@/server/read";
+import { findNode } from "@/lib/panels/menu";
+import { getWorldTree } from "./pages";
 import { getPageBlocks } from "./blocks";
 
 // Hasta dónde se baja por el árbol de páginas de una ficha: lo importado queda a pocos niveles
@@ -25,31 +26,18 @@ export async function getSubpageImages(
   viewAs?: string | null,
 ): Promise<SubpageImage[]> {
   const supabase = await createSupabaseServerClient();
-  // El árbol que ve quien mira (o el personaje de «Ver como…»), sin la papelera
-  const tree = await readOrThrow(
-    supabase.rpc("get_world_tree", {
-      p_world_id: worldId,
-      ...(viewAs ? { p_as_participation: viewAs } : {}),
-    }),
-    "getSubpageImages",
-  );
-  const childrenOf = new Map<string, { id: string; title: string; position: string }[]>();
-  for (const row of tree ?? []) {
-    if (!row.visible_parent_id) continue;
-    const list = childrenOf.get(row.visible_parent_id) ?? [];
-    list.push({ id: row.id, title: row.title, position: row.page_position });
-    childrenOf.set(row.visible_parent_id, list);
-  }
+  // El árbol que ve quien mira (o el personaje de «Ver como…»), sin la papelera: la misma lectura que usan los [[enlaces]]
+  const root = findNode(await getWorldTree(worldId, viewAs), rootPageId);
   const pathOf = new Map<string, string[]>([[rootPageId, []]]);
   const order: string[] = [];
-  let level = [rootPageId];
+  let level = root ? [root] : [];
   for (let depth = 0; depth < MAX_DEPTH && level.length > 0 && order.length < MAX_PAGES; depth++) {
-    const next: string[] = [];
+    const next: typeof level = [];
     for (const parent of level) {
-      for (const page of (childrenOf.get(parent) ?? []).sort(byPosition)) {
-        pathOf.set(page.id, [...(pathOf.get(parent) ?? []), page.title]);
+      for (const page of parent.children) {
+        pathOf.set(page.id, [...(pathOf.get(parent.id) ?? []), page.title]);
         order.push(page.id);
-        next.push(page.id);
+        next.push(page);
       }
     }
     level = next;

@@ -19,6 +19,7 @@ vi.mock("@/server/queries/minis", () => ({
   getPlaythroughMinis: mocks.getPlaythroughMinis,
   getWorldMinis: mocks.getWorldMinis,
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/server/supabase", () => ({
   createSupabaseServerClient: async () => ({
     from: () => ({

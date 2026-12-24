@@ -269,14 +269,25 @@ export const es = {
     catalogNote: "Objetos del mundo",
     dungeons: (count: number) =>
       count === 0 ? "Ninguna todavía" : count === 1 ? "1 mazmorra" : `${count} mazmorras`,
-    combatNote: "La pelea en curso y las anteriores",
     bestiaryNote: "Criaturas para armar por piezas",
-    musicNote: "Escenas, mezcla y efectos",
-    rouletteNote: "Habilidades al azar para los personajes",
-    requestsNote: "Lo que le pediste al GM",
     allMaps: "Ver todos",
     mapNote: (pins: number, layers: number) =>
       `${pins === 1 ? "1 lugar" : `${pins} lugares`} · ${layers === 1 ? "1 capa" : `${layers} capas`}`,
+  },
+  toolsHome: {
+    title: "Herramientas",
+    combatNote: "La pelea en curso y las anteriores",
+    simulatorNote: "Probar una pelea sin tocar las fichas",
+    musicNote: "Escenas, mezcla y efectos",
+    rouletteNote: "Habilidades al azar para los personajes",
+    diceNote: "La bandeja grande, con todos los dados y el registro",
+    requestsNote: "Lo que le pediste al GM",
+    pendingNote: (count: number) =>
+      count === 0
+        ? "Nada sin responder"
+        : count === 1
+          ? "1 sin responder"
+          : `${count} sin responder`,
   },
   wikiHome: {
     card: "Secciones de la Wiki",
@@ -464,6 +475,25 @@ export const es = {
     previewLoading: "Cargando…",
     previewOpen: "Abrir página",
     previewUnavailable: "No hay vista previa.",
+  },
+  // «Linkear páginas»: los nombres de otras tarjetas que aparecen en lo escrito
+  linkHelper: {
+    button: "Linkear páginas",
+    hint: "Busca en lo que escribiste nombres de otras tarjetas y te pregunta cuáles enlazar",
+    searching: "Buscando…",
+    progress: (at: number, total: number) => `¿Lo enlazo? · ${at} de ${total}`,
+    link: (title: string) => `Enlazar con «${title}»`,
+    skip: "Saltar",
+    close: "Terminar",
+    restricted: "No todos ven esa tarjeta: quien no la ve va a leer «???» en lugar de la palabra.",
+    nothing: "No encontré nombres de otras tarjetas sin enlazar.",
+    finished: (linked: number) =>
+      linked === 0
+        ? "Listo: no se enlazó nada."
+        : linked === 1
+          ? "Listo: 1 enlace nuevo."
+          : `Listo: ${linked} enlaces nuevos.`,
+    failed: "No se pudieron leer las tarjetas. Probá de nuevo.",
   },
   // F5.3: tiradas de dados (DICE-01..06, LOG-01, LOG-02)
   dice: {
@@ -3344,8 +3374,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       wiki: "Wiki",
       people: "Personajes",
       world: "Mundo",
-      dungeons: "Mazmorras",
-      requests: "Solicitudes",
+      tools: "Herramientas",
     },
     groups: {
       mine: "Lo mío",
@@ -3357,22 +3386,23 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       quests: "Misiones",
       time: "Tiempo",
       dungeons: "Mazmorras",
-      combat: "Combate",
-      tools: "Herramientas",
+      table: "En la mesa",
       creatures: "Criaturas",
-      pending: "Sin responder",
-      answered: "Respondidas",
     },
     kinds: {
       home: "Inicio",
       wiki: "Wiki",
       people: "Personajes",
       world: "Mundo",
+      tools: "Herramientas",
+      dice: "Dados",
       page: "Página",
       folder: "Carpeta",
       collection: "Colección",
       sheet: "Ficha",
       sheets: "Fichas",
+      item: "Objeto",
+      ability: "Habilidad",
       map: "Mapa",
       maps: "Mapas",
       dungeon: "Mazmorra",

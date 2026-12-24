@@ -119,3 +119,14 @@ export function groupBySession(entries: readonly RollEntry[]): RollGroup[] {
   }
   return groups;
 }
+
+export type RollLog = {
+  entries: RollEntry[];
+  /** Hay tiradas más antiguas que pedir ("Ver tiradas anteriores"). */
+  hasMore: boolean;
+  /** La partida del registro y su sesión de juego en curso (F5.4). */
+  playthroughId: string | null;
+  activeSession: SessionRef | null;
+  /** Los retratos de los personajes que aparecen en estas tiradas, por nombre. */
+  portraits: Record<string, string>;
+};

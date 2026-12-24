@@ -5,6 +5,9 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
 import { type BlockOption, type Crumb, type PageOption, parseAliases } from "@/lib/links/mentions";
+import type { LinkTarget } from "@/lib/links/suggest";
+import { getWorldTree, type TreeNode } from "@/server/queries/pages";
+import { readAllOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 const id = z.uuid();
@@ -27,6 +30,48 @@ export async function findPagesForMention(worldId: string, query: string): Promi
     matchedAlias: row.matched_alias,
     crumbs: (Array.isArray(row.crumbs) ? row.crumbs : []) as Crumb[],
   }));
+}
+
+/**
+ * «Linkear páginas»: todo lo que quien escribe puede enlazar, o null si no se pudo leer. Sale del árbol que la base ya filtró
+ * para esa persona: de una página oculta no llega ni el título ni que existe.
+ */
+export async function listLinkTargets(worldId: string): Promise<LinkTarget[] | null> {
+  if (!id.safeParse(worldId).success) return null;
+  const supabase = await createSupabaseServerClient();
+  try {
+    const [tree, rows] = await Promise.all([
+      getWorldTree(worldId),
+      readAllOrThrow(
+        (from, to) =>
+          supabase
+            .from("pages")
+            .select("id, aliases")
+            .eq("world_id", worldId)
+            .not("aliases", "eq", "{}")
+            .order("id")
+            .range(from, to),
+        "listLinkTargets",
+      ),
+    ]);
+    const aliases = new Map(rows.map((row) => [row.id, row.aliases]));
+    const flat = (nodes: readonly TreeNode[], folder: string | null): LinkTarget[] =>
+      nodes.flatMap((node) => [
+        {
+          id: node.id,
+          title: node.title,
+          icon: node.icon,
+          aliases: aliases.get(node.id) ?? [],
+          folder,
+          // (la visibilidad solo le llega al GM)
+          restricted: node.visibility !== null && node.visibility !== "all",
+        },
+        ...flat(node.children, node.title),
+      ]);
+    return flat(tree, null);
+  } catch {
+    return null;
+  }
 }
 
 /**

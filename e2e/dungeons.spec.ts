@@ -402,10 +402,12 @@ test("Mazmorras: Ana ve en su apartado solo la Cripta (recortada) y la del canar
   // Control: el GM sí la tiene en el menú y puede abrir la del seed (así los «no» de Ana significan algo)
   const gm = await person(browser, GM);
   await gm.goto("/w/eldoria");
+  await gm.waitForLoadState("networkidle");
+  await openSection(gm, "Mundo");
   await expect(
     gm
-      .getByRole("navigation", { name: "Apartados" })
-      .getByRole("button", { name: "Mazmorras", exact: true }),
+      .getByRole("complementary", { name: "Navegación" })
+      .getByRole("link", { name: /^Cripta de prueba/ }),
   ).toBeVisible();
   await gm.goto(SEED_DUNGEON);
   await expect(gm.getByRole("heading", { name: "Cripta de prueba", level: 1 })).toBeVisible();
@@ -417,9 +419,9 @@ test("Mazmorras: Ana ve en su apartado solo la Cripta (recortada) y la del canar
   await playAsLyra(ana);
   await ana.goto("/w/eldoria");
   await expect(ana.getByRole("heading", { name: "Eldoria", level: 1 })).toBeVisible();
-  // El apartado sale porque «Los Lobos» ya tiene algo visible; la lista trae solo la Cripta
+  // El grupo sale, en Mundo, porque «Los Lobos» ya tiene algo visible; la lista trae solo la Cripta
   await ana.waitForLoadState("networkidle");
-  await openSection(ana, "Mazmorras");
+  await openSection(ana, "Mundo");
   const list = ana.getByRole("complementary", { name: "Navegación" });
   await expect(list.getByRole("link", { name: /^Cripta de prueba/ })).toBeVisible();
   await expect(list.locator('a[href*="/mazmorras/"]')).toHaveCount(1);

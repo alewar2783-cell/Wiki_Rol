@@ -38,15 +38,6 @@ async function worldIdOf(worldSlug: string): Promise<string | null> {
   return world?.id ?? null;
 }
 
-/** Cuántos avisos sin leer tiene el usuario en este mundo. */
-export async function getUnreadCount(worldSlug: string): Promise<number> {
-  const worldId = await worldIdOf(worldSlug);
-  if (!worldId) return 0;
-  const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("my_unread_notifications", { p_world_id: worldId });
-  return data ?? 0;
-}
-
 /** Los últimos avisos del usuario en este mundo. */
 export async function getNotifications(worldSlug: string): Promise<Notification[]> {
   const worldId = await worldIdOf(worldSlug);

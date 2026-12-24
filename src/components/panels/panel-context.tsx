@@ -10,6 +10,8 @@ import { createContext, useCallback, useContext, useMemo } from "react";
 type SidePanel = {
   /** Su dirección, con consulta y ancla. */
   href: string;
+  /** Qué lugar ocupa: 0 es el principal. */
+  index: number;
   /** Ir a otra dirección dentro del mismo panel. */
   go: (href: string) => void;
 };
@@ -19,6 +21,9 @@ export const SidePanelProvider = SidePanelContext.Provider;
 
 /** ¿Estoy en un panel lateral? */
 export const useIsSidePanel = () => useContext(SidePanelContext) !== null;
+
+/** Qué lugar ocupa el panel donde está el componente (0: el principal). */
+export const usePanelIndex = () => useContext(SidePanelContext)?.index ?? 0;
 
 /** Como `usePathname` de Next, pero del panel donde está el componente. */
 export function usePathname(): string {

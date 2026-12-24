@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { Database } from "@/lib/database.types";
 import { readOrThrow } from "@/server/read";
+import { getSessionUser } from "@/server/session";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 type MemberRole = Database["public"]["Enums"]["member_role"];
@@ -74,9 +75,7 @@ export type WorldDetail = WorldSummary & {
 /** Los mundos de los que el usuario es miembro (como GM o como jugador). */
 export async function listMyWorlds(): Promise<WorldSummary[]> {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return [];
 
   const { data } = await supabase
@@ -107,9 +106,7 @@ export async function listMyWorlds(): Promise<WorldSummary[]> {
  */
 async function readWorldBySlug(slug: string): Promise<WorldDetail | null> {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return null;
 
   const world = await readOrThrow(
@@ -303,27 +300,23 @@ export type WorldContext = {
  */
 async function readWorldContext(slug: string): Promise<WorldContext | null> {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return null;
 
-  const world = await readOrThrow(
-    supabase.from("worlds").select("id, name, slug").eq("slug", slug).maybeSingle(),
+  // El mundo y mi lugar en él, juntos: sin fila, no existe o no soy miembro
+  const member = await readOrThrow(
+    supabase
+      .from("world_members")
+      .select("role, active_participation_id, current_playthrough_id, worlds!inner(id, name, slug)")
+      .eq("user_id", user.id)
+      .eq("worlds.slug", slug)
+      .maybeSingle(),
     "getWorldContext.mundo",
   );
-  if (!world) return null;
+  if (!member) return null;
+  const world = member.worlds;
 
-  const [member, myParticipationRows, playthroughRows, allParticipationRows] = await Promise.all([
-    readOrThrow(
-      supabase
-        .from("world_members")
-        .select("role, active_participation_id, current_playthrough_id")
-        .eq("world_id", world.id)
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      "getWorldContext.miembro",
-    ),
+  const [myParticipationRows, playthroughRows, allParticipationRows] = await Promise.all([
     readOrThrow(
       supabase
         .from("participations")
@@ -350,7 +343,6 @@ async function readWorldContext(slug: string): Promise<WorldContext | null> {
       "getWorldContext.participaciones",
     ),
   ]);
-  if (!member) return null;
 
   const isGm = member.role === "gm";
   const playthroughs = playthroughRows ?? [];

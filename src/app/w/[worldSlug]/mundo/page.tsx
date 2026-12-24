@@ -6,12 +6,11 @@ import { CompassIcon } from "@/components/icons/compass";
 import { type WorldLink, WorldLinks } from "@/components/world-home/world-links";
 import { type WorldMap, WorldMaps } from "@/components/world-home/world-maps";
 import { es } from "@/i18n/es";
-import { esCombat } from "@/i18n/combat";
 import { parseGraphParams } from "@/lib/graph/params";
 import { filterGraphByScope } from "@/lib/graph/scope";
 import { isGlobalLine } from "@/lib/timeline/overview";
 import { getCalendars } from "@/server/queries/calendars";
-import { getWorldCombatSettings } from "@/server/queries/combat";
+import { listPlayerDungeons } from "@/server/queries/dungeon-player";
 import { listDungeons } from "@/server/queries/dungeons";
 import { getGraph } from "@/server/queries/graph";
 import { getGraphImages } from "@/server/queries/graph-images";
@@ -27,7 +26,7 @@ export const metadata: Metadata = { title: `${es.worldHome.title} — ${es.app.n
 const t = es.worldHome;
 type ViewAs = { id: string } | null;
 
-// La pantalla Mundo: las herramientas, el grafo y, al final, los mapas (pedido del dueño, 2026-12-21).
+// La pantalla Mundo: lo del mundo, el grafo y, al final, los mapas (pedido del dueño, 2026-12-21).
 export default function WorldHomePage(props: PageProps<"/w/[worldSlug]/mundo">) {
   return (
     <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
@@ -69,12 +68,16 @@ async function WorldHomeContent({ params }: { params: Promise<{ worldSlug: strin
 
 async function Links({ world, viewAs }: { world: WorldContext; viewAs: ViewAs }) {
   const editing = world.myRole === "gm" && !viewAs;
-  const [timelines, calendars, quests, dungeons, combat] = await Promise.all([
+  const [timelines, calendars, quests, dungeons] = await Promise.all([
     listTimelines(world.id, viewAs?.id).catch(() => null),
     getCalendars(world.id, viewAs?.id),
     countOpenQuests(world, viewAs?.id),
-    editing ? listDungeons(world.id) : null,
-    getWorldCombatSettings(world.id).catch(() => null),
+    editing
+      ? listDungeons(world.id)
+      : listPlayerDungeons(world).then(
+          (result) => (result.status === "ok" ? result.data : []),
+          () => [],
+        ),
   ]);
   const root = `/w/${world.slug}`;
   const lines = timelines ?? [];
@@ -97,14 +100,6 @@ async function Links({ world, viewAs }: { world: WorldContext; viewAs: ViewAs })
               lines.some((one) => isGlobalLine(one.name, world.name)),
             ),
     },
-    // Para todos, igual que en la lista lateral
-    combat?.system === "rolleandou" && {
-      id: "combat",
-      href: `${root}/combate`,
-      title: es.nav.liveCombat,
-      note: t.combatNote,
-    },
-    { id: "roulette", href: `${root}/ruleta`, title: es.nav.roulette, note: t.rouletteNote },
     { id: "boards", href: `${root}/tableros`, title: t.boards, note: t.boardsNote },
     {
       id: "quests",
@@ -113,7 +108,8 @@ async function Links({ world, viewAs }: { world: WorldContext; viewAs: ViewAs })
       note: quests === null ? "" : t.openQuests(quests),
     },
     { id: "catalog", href: `${root}/catalogo`, title: es.nav.catalog, note: t.catalogNote },
-    dungeons !== null && {
+    // A un jugador, solo si la base le mostró alguna
+    (editing || dungeons.length > 0) && {
       id: "dungeons",
       href: `${root}/mazmorras`,
       title: es.nav.dungeons,
@@ -125,27 +121,6 @@ async function Links({ world, viewAs }: { world: WorldContext; viewAs: ViewAs })
       href: `${root}/bestiario`,
       title: es.nav.bestiary,
       note: t.bestiaryNote,
-    },
-    editing &&
-      !!combat &&
-      combat.system !== "none" && {
-        id: "simulator",
-        href: `${root}/simulador`,
-        title: es.nav.simulator,
-        note: esCombat.settings.rolleandou,
-      },
-    editing && {
-      id: "music",
-      href: `${root}/musica`,
-      title: es.nav.music,
-      note: t.musicNote,
-    },
-    // El GM las tiene en su propio apartado
-    !editing && {
-      id: "requests",
-      href: `${root}/solicitudes`,
-      title: es.nav.requests,
-      note: t.requestsNote,
     },
   ];
   return (

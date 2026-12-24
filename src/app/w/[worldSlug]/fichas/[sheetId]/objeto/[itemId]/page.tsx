@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { SheetPartContent } from "@/components/character-sheet/sheet-part-content";
+import { es } from "@/i18n/es";
+
+export const metadata: Metadata = { title: `${es.panels.kinds.item} — ${es.app.name}` };
+
+type Props = PageProps<"/w/[worldSlug]/fichas/[sheetId]/objeto/[itemId]">;
+
+// Un objeto de una ficha, solo: se abre al lado de la ficha (components/panels/panel-links.tsx).
+export default function SheetItemPage(props: Props) {
+  return (
+    <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
+      <Part params={props.params} />
+    </Suspense>
+  );
+}
+
+async function Part({ params }: { params: Props["params"] }) {
+  const { worldSlug, sheetId, itemId } = await params;
+  return <SheetPartContent worldSlug={worldSlug} sheetId={sheetId} part="item" partId={itemId} />;
+}

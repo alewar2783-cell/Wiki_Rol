@@ -550,3 +550,15 @@ export async function removeTemp(page: Page, name: string) {
     .getByRole("button", { name: `Quitar ${name}` })
     .click();
 }
+
+/** El panel de la página (la ventana entera, con su X) donde está abierto un objeto o una habilidad. */
+export const partPanel = (page: Page, name: string) =>
+  page
+    .locator("section[data-panel]")
+    .filter({ has: page.getByRole("article", { name, exact: true }) });
+
+/** Cierra el panel de un objeto o una habilidad con su X: la ficha de al lado queda como estaba. */
+export async function closePart(page: Page, name: string) {
+  await partPanel(page, name).getByRole("button", { name: "Cerrar", exact: true }).click();
+  await expect(page.getByRole("article", { name, exact: true })).toHaveCount(0);
+}

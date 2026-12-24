@@ -124,7 +124,7 @@ function Cards({
           <AbilityCard
             key={ability.id}
             ability={ability}
-            href={`${sheetHref}?habilidad=${ability.id}`}
+            href={`${sheetHref}/habilidad/${ability.id}`}
             costContext={costContext}
             use={use}
             onStar={onStar}

@@ -43,7 +43,7 @@ async function openLive(page: Page, href: string, stats = true) {
 
 /** Espera a que lleguen a la base los cambios en camino: cerrar la página antes los cancelaría. */
 async function saved(page: Page) {
-  await expect(page.locator("[data-sheet-saving=no]")).toBeAttached();
+  await expect(page.locator("[data-sheet-saving=yes]")).toHaveCount(0);
 }
 
 /** Cambia un número como lo hace una persona. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { parsePanelHref, samePanel } from "@/lib/panels/routes";
+import { isSheetPart, parsePanelHref, samePanel } from "@/lib/panels/routes";
 import { useWorkspace } from "./workspace";
 
 const DRAG = 6; // píxeles: más que eso fue un arrastre, no un clic
@@ -12,7 +12,7 @@ const DRAG = 6; // píxeles: más que eso fue un arrastre, no un clic
  * «abrir en otra pestaña» no se mete.
  */
 export function PanelLinks() {
-  const { worldSlug, main, isHome, state, open } = useWorkspace();
+  const { worldSlug, main, isHome, state, open, openBeside } = useWorkspace();
   const { side, active } = state;
 
   useEffect(() => {
@@ -44,8 +44,14 @@ export function PanelLinks() {
       const route = parsePanelHref(worldSlug, target);
       if (!route || route.kind === "home" || isHome) return;
 
-      const openBeside = side.some((one) => samePanel(worldSlug, one, target));
-      if (at === 0 && !openBeside) return; // lo hace Next
+      // Un objeto o una habilidad va al lado de su ficha, no en su lugar
+      if (isSheetPart(route)) {
+        event.preventDefault();
+        openBeside(target, at);
+        return;
+      }
+      const alreadyAside = side.some((one) => samePanel(worldSlug, one, target));
+      if (at === 0 && !alreadyAside) return; // lo hace Next
       event.preventDefault();
       open(target, at);
     };
@@ -55,7 +61,7 @@ export function PanelLinks() {
       window.removeEventListener("pointerdown", onDown, { capture: true });
       window.removeEventListener("click", onClick, { capture: true });
     };
-  }, [worldSlug, main, isHome, side, active, open]);
+  }, [worldSlug, main, isHome, side, active, open, openBeside]);
 
   return null;
 }

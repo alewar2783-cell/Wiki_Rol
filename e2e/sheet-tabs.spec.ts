@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { editData, lobosSheetHref } from "./helpers";
+import { closePart, editData, lobosSheetHref, partPanel } from "./helpers";
 
-// Las pestañas de la ficha: la habilidad u objeto abierto es una pestaña más, y las pestañas propias
+// Las pestañas de la ficha: la habilidad u objeto abierto va en otro panel, al lado, y las pestañas propias
 // tienen páginas de verdad. Cada corrida usa nombres propios y borra lo suyo.
 const PASSWORD = "wiki-local-1234"; // solo existe en la base local (supabase/seed.sql)
 const run = Date.now().toString(36);
@@ -23,8 +23,6 @@ async function ready(page: Page) {
 
 const tabs = (page: Page) => page.getByRole("tablist", { name: "Subpáginas de la ficha" });
 const tab = (page: Page, name: string) => tabs(page).getByRole("tab", { name, exact: true });
-const close = (page: Page, name: string) =>
-  page.getByRole("link", { name: `Cerrar ${name}`, exact: true });
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(180_000);
@@ -56,7 +54,7 @@ for (const kind of [
     param: "objeto",
   },
 ]) {
-  test(`${kind.title} se abre en una pestaña, sobrevive a recargar y al cerrarla se vuelve`, async ({
+  test(`${kind.title} se abre en un panel al lado, sobrevive a recargar y se cierra con su X`, async ({
     browser,
   }) => {
     const ana = await person(browser, "ana@wiki.local");
@@ -72,33 +70,33 @@ for (const kind of [
     if (kind.param === "objeto") {
       await origin.getByRole("table").getByRole("link", { name: kind.name, exact: true }).click();
     }
-    await expect(ana).toHaveURL(new RegExp(`${kind.param}=`));
-    await expect(tab(ana, kind.name)).toHaveAttribute("aria-selected", "true");
-    await expect(ana.getByRole("article", { name: kind.name, exact: true })).toBeVisible();
+    // Otro panel de la página, con la ficha al lado y la misma pestaña elegida
+    const panel = partPanel(ana, kind.name);
+    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toHaveAttribute("data-panel", "1");
+    await expect(tab(ana, kind.name)).toHaveCount(0);
+    await expect(tab(ana, kind.from)).toHaveAttribute("aria-selected", "true");
+    await expect(ana).not.toHaveURL(new RegExp(`/${kind.param}/`));
 
-    // Otra pestaña no la cierra
+    // Moverse por la ficha no lo cierra, y al recargar sigue
     await tab(ana, "Estadísticas").click();
-    await expect(tab(ana, kind.name)).toBeVisible();
-    await tab(ana, kind.name).click();
-
+    await expect(panel).toBeVisible();
     await ana.reload();
     await ready(ana);
-    await expect(tab(ana, kind.name)).toHaveAttribute("aria-selected", "true");
+    await expect(panel).toBeVisible({ timeout: 15_000 });
 
-    await close(ana, kind.name).click();
-    await expect(tab(ana, kind.name)).toHaveCount(0);
-    await expect(ana).not.toHaveURL(new RegExp(`${kind.param}=`));
+    await closePart(ana, kind.name);
     await expect(tab(ana, "Estadísticas")).toHaveAttribute("aria-selected", "true");
 
-    // El botón Atrás la vuelve a traer
-    await ana.goBack();
-    await expect(tab(ana, kind.name)).toBeVisible();
-
+    // Borrarlo cierra su panel
+    await tab(ana, kind.from).click();
+    await origin.getByRole("link", { name: kind.name, exact: true }).first().click();
     const article = ana.getByRole("article", { name: kind.name, exact: true });
+    await expect(article).toBeVisible({ timeout: 15_000 });
     if (kind.param === "habilidad") await editData(article);
     ana.once("dialog", (dialog) => dialog.accept());
     await article.getByRole("button", { name: "Borrar", exact: true }).click();
-    await expect(tab(ana, kind.name)).toHaveCount(0);
+    await expect(article).toHaveCount(0);
     await ana.context().close();
   });
 }

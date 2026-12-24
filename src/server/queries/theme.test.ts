@@ -26,7 +26,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/server/supabase", () => ({
   createSupabaseServerClient: async () => ({
     from: chain,
-    auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) },
+    auth: { getClaims: async () => ({ data: { claims: { sub: "user-1" } } }) },
   }),
 }));
 

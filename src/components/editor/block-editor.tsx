@@ -79,6 +79,7 @@ import { DungeonEmbed } from "../dungeons/dungeon-embed";
 import { MapEmbed } from "../maps/map-embed";
 import { useSheetEvents } from "../sheet/live-sheet";
 import { SheetBlockEditor } from "../sheet/sheet-block-editor";
+import { LinkHelper } from "./link-helper";
 import { SaveButton } from "./save-button";
 import type { BlockKeyHandlers } from "./block-keys";
 import { SlashMenu } from "./slash-menu";
@@ -1606,6 +1607,16 @@ export function BlockEditor({
     <div className="flex flex-col">
       <div className="mb-2 flex min-h-6 flex-wrap items-center justify-end gap-x-3 gap-y-1">
         <SaveIndicator status={status} error={saveError} onRetry={() => void flush()} />
+        <LinkHelper
+          worldId={worldId}
+          pageId={pageId}
+          editorsInOrder={() =>
+            readingOrder(blocksRef.current).flatMap(({ id }) => {
+              const editor = editors.current.get(id);
+              return editor ? [{ id, editor }] : [];
+            })
+          }
+        />
         {!playerMode && (
           <SaveButton
             unsaved={localDirty || hasUnsaved}

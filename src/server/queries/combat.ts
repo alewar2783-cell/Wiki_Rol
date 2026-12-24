@@ -9,6 +9,7 @@ import {
 import { getCatalogAbilities } from "@/server/queries/abilities";
 import { getPlaythroughMinis, getWorldMinis } from "@/server/queries/minis";
 import { getWorldSheetList } from "@/server/queries/sheets";
+import { getSessionUser } from "@/server/session";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 export type CombatSettingsValue = { system: "none" | "rolleandou"; statMap: CombatStatMap };
@@ -97,7 +98,5 @@ export async function getCatalogCombatAbilities(
 
 /** El id de quien tiene la sesión: separa lo que el simulador guarda en el navegador. */
 export async function getSimulatorUserId(): Promise<string | null> {
-  const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.auth.getUser();
-  return data.user?.id ?? null;
+  return (await getSessionUser())?.id ?? null;
 }

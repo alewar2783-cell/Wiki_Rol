@@ -36,8 +36,7 @@ import { AbilityRules } from "./ability-rules";
 import type { AbilityUse } from "./use-ability";
 import { UseButton } from "./use-button";
 
-// Una habilidad abierta, sin salir de la ficha: la dirección suma ?habilidad=<id>, para poder recargar
-// o compartir el enlace. Se ve en su propia pestaña de la ficha.
+// Una habilidad abierta en su propio panel, al lado de la ficha (/fichas/<id>/habilidad/<id>).
 
 export type AbilityChange = Partial<
   Pick<

@@ -16,9 +16,7 @@ export const sheetTabKeys = [
 export type FixedTabKey = (typeof sheetTabKeys)[number];
 /** Una pestaña que armó el jugador con bloques: «custom:» y el id de la pestaña. */
 export type CustomTabKey = `custom:${string}`;
-/** La habilidad u objeto abierto: una pestaña que dura lo que dure en la dirección; no se guarda. */
-export const DETAIL_TAB = "abierta";
-export type SheetTabKey = FixedTabKey | CustomTabKey | typeof DETAIL_TAB;
+export type SheetTabKey = FixedTabKey | CustomTabKey;
 
 export const customTabKey = (id: string): CustomTabKey => `custom:${id}`;
 export const isCustomTab = (key: string): key is CustomTabKey => key.startsWith("custom:");
@@ -99,16 +97,5 @@ export function onlyAvailable(
   const [first, second] = state.panes.filter((tab) => available.includes(tab));
   if (!first) return DEFAULT_TABS;
   if (open.length === state.open.length && second === state.panes[1]) return state;
-  return { open, panes: second ? [first, second] : [first] };
-}
-
-/**
- * Lo que se guarda de un estado que tiene abierta la habilidad u objeto: sin esa pestaña. Si era lo
- * único a la vista, queda lo que estaba antes, así al cerrarla se vuelve ahí.
- */
-export function withoutDetail(state: SheetTabsState, previous: SheetTabsState): SheetTabsState {
-  const open = state.open.filter((tab) => tab !== DETAIL_TAB);
-  const [first, second] = state.panes.filter((tab) => tab !== DETAIL_TAB);
-  if (!first) return previous;
   return { open, panes: second ? [first, second] : [first] };
 }

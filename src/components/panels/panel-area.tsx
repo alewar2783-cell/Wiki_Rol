@@ -30,7 +30,7 @@ import {
 import { es } from "@/i18n/es";
 import { cardFromDrag, dragsCard } from "@/lib/panels/drag";
 import { PANEL_REQUEST } from "@/lib/panels/request";
-import { parsePanelHref } from "@/lib/panels/routes";
+import { parsePanelHref, samePanel } from "@/lib/panels/routes";
 import { resizePair } from "@/lib/panels/workspace";
 import { sheetImportPath } from "@/lib/sheet-path";
 import { loadPanel } from "@/server/actions/panels";
@@ -307,7 +307,7 @@ export function PanelMenu({ index, href, up }: { index: number; href: string; up
 
 /** Una pantalla del mundo, pedida al servidor sin tocar la dirección: abrirla no reinicia lo que se estaba haciendo al lado. */
 function SidePanel({ href, index }: { href: string; index: number }) {
-  const { worldSlug, stamp, update } = useWorkspace();
+  const { worldSlug, stamp, update, main, state, close } = useWorkspace();
   const [content, setContent] = useState<ReactNode>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -344,15 +344,23 @@ function SidePanel({ href, index }: { href: string; index: number }) {
     return () => window.clearTimeout(timer);
   }, [href, status]);
 
+  const panels = [main, ...state.side];
+  const others = panels.filter((_, i) => i !== index).join("\n");
   const go = useCallback(
-    (to: string) =>
+    (to: string) => {
+      // Volver a algo que ya está abierto (de un objeto a su ficha) cierra este panel
+      if (others.split("\n").some((one) => samePanel(worldSlug, one, to))) {
+        close(index);
+        return;
+      }
       update((before) => ({
         ...before,
         side: before.side.map((one, i) => (i + 1 === index ? to : one)),
-      })),
-    [index, update],
+      }));
+    },
+    [close, index, others, update, worldSlug],
   );
-  const panel = useMemo(() => ({ href, go }), [href, go]);
+  const panel = useMemo(() => ({ href, index, go }), [href, index, go]);
   const retry = () => {
     setStatus("loading");
     setAttempt((current) => current + 1);

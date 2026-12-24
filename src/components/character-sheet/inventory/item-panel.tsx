@@ -28,8 +28,8 @@ import type { ItemChange } from "./item-changes";
 import { ItemForm } from "./item-form";
 import { ItemPage } from "./item-page";
 
-// Un objeto abierto, sin salir de la ficha: la dirección suma ?objeto=<id>, para poder recargar o
-// compartir el enlace. En la ficha es una pestaña más; en el catálogo ocupa el lugar de la lista.
+// Un objeto abierto. El de una ficha va en su propio panel, al lado (/fichas/<id>/objeto/<id>); en el catálogo ocupa el
+// lugar de la lista.
 
 const stepButton =
   "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki grid size-7 place-items-center disabled:opacity-40 pointer-coarse:size-11";

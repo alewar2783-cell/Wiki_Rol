@@ -8,7 +8,7 @@ Primera prueba del dueño sobre el rediseño publicado (PR 97). El punto 1 (filt
 2. **«Ver como» es un ojito** (solo GM) después del buscador.
 3. **Perfil** (arriba a la derecha): un panel con foto, nombre, mis mundos, mis personajes, tamaño de letra y de interfaz (preferencias guardadas en el navegador), cerrar sesión.
 4. **Ventanas cerrables y centro vacío.** Todas las ventanas del centro se cierran. Sin ninguna, el centro muestra acciones (GM: página, mapa, mazmorra, línea de tiempo, calendario, fichas) o accesos directos (jugador: mis accesos, mi ficha, mapas, diario). Salen de las tarjetas que ya manda el servidor, así que nunca ofrecen algo oculto.
-5. **Cada apartado (Wiki, Personajes, Mundo, Mazmorras, Solicitudes) recuerda sus ventanas.** Al cambiar de apartado se guardan las abiertas y se restauran las suyas. Al restaurar, se descarta lo que la lista del servidor ya no trae (si el GM ocultó algo, el jugador no lo recupera). Arrastrar un apartado al centro abre su última ventana al lado: dos apartados a la vez.
+5. **Cada apartado (Wiki, Personajes, Mundo, Herramientas) recuerda sus ventanas.** Al cambiar de apartado se guardan las abiertas y se restauran las suyas. Al restaurar, se descarta lo que la lista del servidor ya no trae (si el GM ocultó algo, el jugador no lo recupera). Arrastrar un apartado al centro abre su última ventana al lado: dos apartados a la vez.
 6. **Ancho ajustable.** Un asa entre ventanas (ratón y teclado) cambia el ancho relativo; se recuerda.
 7. **Reubicar lo del engranaje.** Papelera y Auditoría al menú de ajustes del mundo; Fichas ya está en Personajes; Calendarios pasa al grupo «Tiempo» de Mundo.
 
@@ -29,4 +29,4 @@ Vitest de la lógica pura (`src/lib/panels/workspace.ts`), lint, y al final `pnp
 
 ## Cambio posterior (mockup v3, 2026-12-21)
 
-Tocar un apartado abre su pantalla (`/wiki`, `/personajes`, `/mundo`, `/mazmorras`, `/solicitudes`) si no tenía ventanas guardadas, y tocarlo de nuevo siempre lleva a ella; el centro vacío queda para cuando se cierra la última ventana. En el celular, Wiki y Solicitudes siguen abriendo su lista; los otros abren su pantalla y, con un segundo toque, la lista. «Aventura» pasa a llamarse «Mundo» también para los jugadores, que ven «Mazmorras» solo si la base les muestra alguna. La lógica está en `src/lib/panels/sections.ts`.
+Tocar un apartado abre su pantalla (`/wiki`, `/personajes`, `/mundo`, `/herramientas`) si no tenía ventanas guardadas, y tocarlo de nuevo siempre lleva a ella; el centro vacío queda para cuando se cierra la última ventana. En el celular, Wiki sigue abriendo su lista; los otros abren su pantalla y, con un segundo toque, la lista. «Aventura» pasa a llamarse «Mundo» también para los jugadores, que ven «Mazmorras» solo si la base les muestra alguna. La lógica está en `src/lib/panels/sections.ts`.

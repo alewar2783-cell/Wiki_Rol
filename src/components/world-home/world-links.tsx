@@ -7,6 +7,7 @@ import { CaretDownIcon } from "@/components/icons/caret-down";
 import { CastleTurretIcon } from "@/components/icons/castle-turret";
 import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
 import { ClockCounterClockwiseIcon } from "@/components/icons/clock-counter-clockwise";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
 import type { IconComponent } from "@/components/icons/icon";
 import { MusicNotesIcon } from "@/components/icons/music-notes";
 import { PackageIcon } from "@/components/icons/package";
@@ -33,6 +34,7 @@ const ICONS = {
   music: MusicNotesIcon,
   roulette: SpinnerBallIcon,
   requests: ChatTeardropTextIcon,
+  dice: DiceFiveIcon,
 } satisfies Record<string, IconComponent>;
 
 export type WorldLink = { id: keyof typeof ICONS; href: string; title: string; note: string };
@@ -40,14 +42,14 @@ export type WorldLink = { id: keyof typeof ICONS; href: string; title: string; n
 const box =
   "border-wiki-glass-line bg-wiki-glass hover:border-wiki-glass-line-strong hover:bg-wiki-hover flex h-full min-h-[62px] w-full items-center gap-3 rounded-[12px] border px-3 py-2.5";
 
-/** «Más del mundo»: un acceso por herramienta. El de las líneas de tiempo trae además el menú con cada una. */
+/** Un acceso por herramienta, en Mundo y en Herramientas. El de las líneas de tiempo trae además el menú con cada una. */
 export function WorldLinks({
   links,
-  lines,
+  lines = null,
 }: {
   links: WorldLink[];
   /** Solo si hay más de una línea para elegir. */
-  lines: { worldSlug: string; worldName: string; timelines: TimelineInfo[] } | null;
+  lines?: { worldSlug: string; worldName: string; timelines: TimelineInfo[] } | null;
 }) {
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(12.5rem,100%),1fr))] gap-2">

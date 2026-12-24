@@ -10,9 +10,13 @@ import WikiHomePage from "@/app/w/[worldSlug]/wiki/page";
 import JournalPage from "@/app/w/[worldSlug]/diario/page";
 import SheetAddressPage from "@/app/w/[worldSlug]/fichas/[sheetId]/[characterName]/page";
 import SheetPage from "@/app/w/[worldSlug]/fichas/[sheetId]/page";
+import SheetAbilityPage from "@/app/w/[worldSlug]/fichas/[sheetId]/habilidad/[abilityId]/page";
+import SheetItemPage from "@/app/w/[worldSlug]/fichas/[sheetId]/objeto/[itemId]/page";
 import SheetsPage from "@/app/w/[worldSlug]/fichas/page";
 import GraphPage from "@/app/w/[worldSlug]/grafo/page";
 import TimelinePage from "@/app/w/[worldSlug]/linea/page";
+import DicePage from "@/app/w/[worldSlug]/dados/page";
+import ToolsHomePage from "@/app/w/[worldSlug]/herramientas/page";
 import WorldHomePage from "@/app/w/[worldSlug]/mundo/page";
 import PeoplePage from "@/app/w/[worldSlug]/personajes/page";
 import MapPage from "@/app/w/[worldSlug]/mapas/[mapId]/page";
@@ -55,6 +59,10 @@ export function panelElement(worldSlug: string, route: PanelRoute): ReactNode {
         return <SheetAddressPage {...withParams({ sheetId, characterName })} />;
       }
       return <SheetPage {...withParams({ sheetId: id })} />;
+    case "item":
+      return <SheetItemPage {...withParams({ sheetId: id, itemId: route.part ?? "" })} />;
+    case "ability":
+      return <SheetAbilityPage {...withParams({ sheetId: id, abilityId: route.part ?? "" })} />;
     case "sheets":
       return <SheetsPage {...world} />;
     case "map":
@@ -77,6 +85,10 @@ export function panelElement(worldSlug: string, route: PanelRoute): ReactNode {
       return <WikiHomePage {...world} />;
     case "people":
       return <PeoplePage {...world} />;
+    case "tools":
+      return <ToolsHomePage {...world} />;
+    case "dice":
+      return <DicePage />;
     case "world":
       return <WorldHomePage {...world} />;
     case "catalog":
