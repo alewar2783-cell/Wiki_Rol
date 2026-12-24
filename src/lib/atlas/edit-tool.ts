@@ -241,7 +241,7 @@ export function createEditTool(
 
   // --- trazar un camino, una calle, una muralla o una zona: los puntos marcados hasta ahora, en el mundo
   let draft: { from: Stop | null; start: Point | null; points: Point[] } | null = null;
-  let lasso = false;
+  let lasso: Point | null = null; // dónde empezó
   /** Un camino va de lugar a lugar; lo demás termina al tocar una de sus puntas. */
   const betweenPlaces = () => mode.kind === "road" && mode.line === "caminos";
   const endsAt = (points: Point[]) => (i: number) =>
@@ -250,7 +250,7 @@ export function createEditTool(
   const isTracing = () => mode.kind === "road" || mode.kind === "zone";
   const dropDraft = () => {
     draft = null;
-    lasso = false;
+    lasso = null;
     stage.redraw();
   };
   const trace = (at: Gesture) => {
@@ -465,7 +465,7 @@ export function createEditTool(
         return true;
       }
       if (mode.kind === "zone" && !draft) {
-        lasso = true;
+        lasso = at.world;
         return true;
       }
       if (mode.kind !== "select") return false; // al poner piezas, arrastrar mueve el mapa
@@ -498,7 +498,7 @@ export function createEditTool(
         return stage.redraw();
       }
       if (lasso) {
-        draft ??= { from: null, start: null, points: [] };
+        draft ??= { from: null, start: null, points: [lasso] };
         const last = draft.points.at(-1);
         const { zoom } = stage;
         if (!last || Math.hypot(at.world[0] - last[0], at.world[1] - last[1]) * zoom > 9) {
@@ -556,7 +556,7 @@ export function createEditTool(
     tap(at) {
       if (stroke) return finishStroke();
       if (mode.kind === "piece") return put(at);
-      lasso = false; // se tocó sin arrastrar: la zona se marca punto por punto
+      lasso = null; // se tocó sin arrastrar: la zona se marca punto por punto
       if (isTracing()) return trace(at);
       stop();
       if (handleAt(at.point)) return;
