@@ -1,7 +1,7 @@
 -- Tests pgTAP de A8a: tope de mundos y de archivos por DM, uso a la vista y aviso de DM ausente.
 -- Alma administra; Dora, Eli y Fran son DM invitados; Juan juega con Dora; Nora no está en ninguna lista.
 begin;
-select plan(64);
+select plan(65);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('11111111-1111-1111-1111-111111111111', 'alma@test.local', now()),
@@ -180,6 +180,11 @@ select pg_temp.alma();
 delete from public.world_creators where email = 'dora@test.local';
 select is((select p ->> 'role' from jsonb_array_elements(public.app_usage() -> 'people') p where p ->> 'email' = 'dora@test.local'),
   'removed', 'fuera de la lista, el administrador sigue viendo que ocupa lugar');
+select pg_temp.root();
+insert into public.world_leftovers (folder, owner_id) values (gen_random_uuid(), '55555555-5555-5555-5555-555555555555');
+select pg_temp.alma();
+select is((select count(*)::int from jsonb_array_elements(public.app_usage() -> 'people') p where p ->> 'email' = 'nora@test.local'),
+  0, 'quien borró sus mundos y no dejó archivos no sale en la lista');
 select pg_temp.root();
 select pg_temp.store('a0000000-0000-4000-8000-000000000001', 'mapa.webp', 900);
 select pg_temp.alma();

@@ -442,7 +442,9 @@ as $$
   with owners as (
     select w.owner_id as id from public.worlds w
     union
-    select l.owner_id from public.world_leftovers l where l.owner_id is not null
+    -- Quien ya no tiene mundos sale solo mientras queden archivos suyos
+    select l.owner_id from public.world_leftovers l join public.world_folder_sizes() s on s.folder = l.folder::text
+    where l.owner_id is not null
   ),
   people as (
     select c.id as creator_id, u.id as user_id, coalesce(c.email, lower(u.email)) as email,
