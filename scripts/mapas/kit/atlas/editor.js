@@ -2001,6 +2001,23 @@ async function imagen({ m, vista, nombres, jugador, simple }) {
   M.tope = 3;
   return new Promise((s) => l.toBlob(s, "image/webp", 0.92));
 }
+$("wiki").onclick = async () => {
+  const b = $("wiki");
+  b.disabled = true;
+  try {
+    // Primero termina de guardarse lo último
+    for (let i = 0; sucio.size && !choque && i < 50; i++)
+      await new Promise((s) => setTimeout(s, 200));
+    if (sucio.size) throw 0;
+    const r = await fetch("/api/wiki");
+    if (!r.ok) throw 0;
+    baja(await r.blob(), "atlas.zip");
+    avisa("Listo. En la wiki: Mapas, «Importar atlas», y elegí atlas.zip.");
+  } catch {
+    avisa("No pude armar el archivo. Fijate que diga «Todo guardado» y probá de nuevo.");
+  }
+  b.disabled = false;
+};
 $("imagen").onclick = () => {
   const d = $("dlg"),
     a = M.mapaEn(mundoDe((ancho - 220) / 2, alto / 2)),

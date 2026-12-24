@@ -3622,6 +3622,9 @@ isOneToOne: false
 "assign_mini_sheet":
 { Args: { "p_owner_participation_id": string,"p_sheet_id": string }; Returns: undefined
                            },
+"atlas_import_state":
+{ Args: { "p_world_id": string }; Returns: Json
+                           },
 "audiences_belong_to_world":
 { Args: { "p_audiences": (string)[],"p_world_id": string }; Returns: boolean
                            },
@@ -3956,6 +3959,9 @@ isOneToOne: false
 "generate_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"get_atlas":
+{ Args: { "p_as_participation"?: string,"p_map_id": string,"p_world_id": string }; Returns: Json
+                           },
 "get_audit_log":
 { Args: { "p_actor"?: string,"p_before"?: number,"p_limit"?: number,"p_op"?: string,"p_page_id"?: string,"p_playthrough_id"?: string,"p_session_id"?: string,"p_via"?: string,"p_world_id": string }; Returns: {
               "actor_name": string,"agent_name": string,"at": string,"id": number,"new_row": Json,"old_row": Json,"op": string,"page_id": string,"page_title": string,"row_id": string,"table_name": string,"via": string
@@ -4159,6 +4165,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"import_atlas":
+{ Args: { "p_data": Json,"p_world_id": string }; Returns: undefined
+                           },
 "import_notion_batch":
 { Args: { "p_batch": Json,"p_import_id": string,"p_move_id": string,"p_participation_id": string,"p_seq": number }; Returns: Json
                            },

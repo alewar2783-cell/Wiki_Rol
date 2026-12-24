@@ -1,6 +1,6 @@
 """Atlas: sirve la pagina unica de mapas y guarda los cambios en disco. Solo escucha en esta PC.
 Uso: doble clic en "Abrir mapas.cmd". Se apaga solo despues de 3 horas sin uso. Para pruebas: servidor.py --puerto N --mapas <copia de la carpeta mapas> --sin-abrir"""
-import socket, argparse, hashlib, json, mimetypes, os, re, shutil, subprocess, sys, threading, time, urllib.request, webbrowser
+import socket, argparse, hashlib, io, json, mimetypes, os, re, shutil, subprocess, sys, threading, time, urllib.request, webbrowser, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from PIL import Image
 A = argparse.ArgumentParser(); A.add_argument('--puerto', type=int, default=8791); A.add_argument('--mapas', default='mapas'); A.add_argument('--sin-abrir', action='store_true'); A = A.parse_args()
@@ -31,6 +31,15 @@ def guardar(q):
         if q.get('forzar') or not viejas or time.time() - os.path.getmtime(f'{a}/{viejas[-1]}') > 600:  # una copia cada 10 minutos de trabajo
             open(f'{a}/atlas-{time.strftime("%Y%m%d-%H%M%S")}.json', 'wb').write(antes)
         b = json.dumps(r, ensure_ascii=False).encode(); open(f + '.tmp', 'wb').write(b); os.replace(f + '.tmp', f); return 200, {'version': ver(b)}
+def para_la_wiki():  # el archivo que lee «Importar atlas» en la wiki (src/lib/atlas/import.ts)
+    t = todo(); z = io.BytesIO()
+    with llave, zipfile.ZipFile(z, 'w') as f:  # las imagenes ya vienen comprimidas
+        f.writestr('atlas.json', json.dumps({'version': 1, 'atlas': {'mapas': t['atlas']['mapas']}, 'mapas': {m: {'receta': q['receta'], 'islas': q['islas']} for m, q in t['mapas'].items()}}, ensure_ascii=False), zipfile.ZIP_DEFLATED)
+        for m, q in t['mapas'].items():
+            f.write(f'{MAPAS}/{m}/suelo.webp', f'suelos/{m}.webp')
+            for i in q['islas']:
+                if os.path.exists(f'{MAPAS}/{m}/isla-{i}.webp'): f.write(f'{MAPAS}/{m}/isla-{i}.webp', f'islas/{m}-{i}.webp')
+    return z.getvalue()
 def pintar(m):
     d = carpeta(m)
     def corre():
@@ -56,6 +65,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if p == '/api/hola': return self.da(200, {'atlas': 1})
             if p == '/api/todo': return self.da(200, todo())
+            if p == '/api/wiki': return self.da(200, para_la_wiki(), 'application/zip')
             if p.startswith('/api/pintura/'): return self.da(200, pinturas.get(p[13:], {}))
             if p == '/': p = '/kit/atlas/index.html'
             if q := re.fullmatch(r'/kit/atlas/([\w-]+\.(?:html|js|css))', p): f = f'kit/atlas/{q[1]}'

@@ -3094,6 +3094,35 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       badReference: "El destino, la capa o la imagen no es válido.",
       notFound: "No se pudo: el elemento ya no existe o no tienes permiso para cambiarlo.",
     },
+    // Atlas (M1): mapas que se acercan, uno adentro de otro
+    atlas: {
+      canvasLabel: (name: string) =>
+        `Mapa: ${name}. Flechas para moverse, más y menos para acercar y alejar.`,
+      search: "Buscar un lugar",
+      noResults: "No hay ningún lugar con ese nombre.",
+      trail: "Dónde estás",
+      zoomIn: "Acercar",
+      zoomOut: "Alejar",
+      home: "Ver todo",
+      goTo: "Acercarse",
+      openPage: "Abrir página",
+      close: "Cerrar",
+      hidden: "Oculto para los jugadores",
+      loadFailed: "No se pudo cargar una parte del mapa. Se vuelve a intentar solo.",
+      asImage: "Ajustes y pines",
+      asAtlas: "Ver con detalle",
+      import: "Importar atlas",
+      importTitle: "Importar mapas que se acercan",
+      importHint:
+        "Elige el .zip que guarda «Llevar a la wiki» en la herramienta de mapas. Todo entra oculto. Si ya lo habías importado, se actualiza y lo descubierto se conserva.",
+      importFile: "Archivo del atlas",
+      importStart: "Importar",
+      importReading: "Leyendo el archivo…",
+      importUploading: (done: number, total: number) => `Subiendo imágenes: ${done} de ${total}…`,
+      importSaving: "Guardando…",
+      importBadFile: "Ese archivo no es un atlas de la herramienta de mapas.",
+      importFailed: "No se pudo importar el atlas. Prueba otra vez.",
+    },
     // F9b: niebla de guerra
     fog: {
       errors: {

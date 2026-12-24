@@ -206,12 +206,23 @@ export class Motor {
     return a;
   }
 
+  // --- de donde sale cada imagen: la wiki cambia estas tres
+  urlPieza(f) {
+    return `${this.ruta}kit/piezas/${f}`;
+  }
+  urlSuelo(m) {
+    return `${this.ruta}mapas/${m}/suelo.webp?v=${this.info[m].suelo}`;
+  }
+  urlIsla(m, id) {
+    return `${this.ruta}mapas/${m}/isla-${id}.webp?v=${this.info[m].suelo}`;
+  }
+
   // --- imagenes, que se piden recien cuando hacen falta
   sprite(pieza, v = 0) {
     const t = this.kit[pieza];
     if (!t) return null;
     const a = t.archivos[Math.abs(v || 0) % t.archivos.length],
-      i = (this.img[a.f] ||= this.pide(`${this.ruta}kit/piezas/${a.f}`));
+      i = (this.img[a.f] ||= this.pide(this.urlPieza(a.f)));
     return { a, i };
   }
   pide(u) {
@@ -280,8 +291,8 @@ export class Motor {
     if (s?.c && (solo || !this.hermano(m) || s.v === this.vers || s.ocupado)) return s;
     if (!s) {
       const q = (this.suelos[clave] = { uso: 0 });
-      fetch(`${this.ruta}mapas/${m}/suelo.webp?v=${this.info[m].suelo}`)
-        .then((r) => r.blob())
+      fetch(this.urlSuelo(m))
+        .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
         .then((b) =>
           createImageBitmap(b, { resizeWidth: W * n, resizeHeight: H * n, resizeQuality: "high" }),
         )
@@ -470,9 +481,7 @@ export class Motor {
       for (const o of this.R[m].islas) {
         const c = this.info[m].islas[o.id];
         if (!c || oculto(o)) continue;
-        const i = (this.img[`${m}/${o.id}`] ||= this.pide(
-          `${this.ruta}mapas/${m}/isla-${o.id}.webp?v=${this.info[m].suelo}`,
-        ));
+        const i = (this.img[`${m}/${o.id}`] ||= this.pide(this.urlIsla(m, o.id)));
         if (!i.lista) {
           falta = true;
           continue;

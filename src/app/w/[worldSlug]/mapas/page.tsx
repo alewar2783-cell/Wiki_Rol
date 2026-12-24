@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ImportAtlas } from "@/components/atlas/import-atlas";
 import { MapCard } from "@/components/maps/map-card";
 import { NewMapButton } from "@/components/maps/new-map-form";
 import { es } from "@/i18n/es";
@@ -37,7 +38,10 @@ async function MapsContent({ params }: { params: Promise<{ worldSlug: string }> 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{es.maps.title}</h1>
         {gmEditor && (
-          <NewMapButton worldId={world.id} worldSlug={world.slug} highlight={maps.length === 0} />
+          <div className="flex flex-wrap justify-end gap-3">
+            <ImportAtlas worldId={world.id} worldSlug={world.slug} />
+            <NewMapButton worldId={world.id} worldSlug={world.slug} highlight={maps.length === 0} />
+          </div>
         )}
       </div>
       {maps.length === 0 ? (

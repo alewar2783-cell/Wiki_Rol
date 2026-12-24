@@ -16,6 +16,7 @@ Después, doble clic en `Abrir mapas.cmd` (Windows) o `python kit/servidor.py`. 
 
 - Lugares, nombres, enlaces, «Descubierto», árboles, casas, caminos, calles, murallas, fronteras y terreno se cambian ahí. Cada cambio va al mapa que corresponde según dónde se hizo.
 - **Se guarda solo** en `mapas/<mapa>/receta.json`, con copias de lo anterior en `mapas/<mapa>/anteriores/`.
+- «Llevar a la wiki» guarda `atlas.zip`. En la wiki, quien es GM lo sube en Mapas, «Importar atlas». Todo entra oculto. Importarlo de nuevo actualiza los dibujos y conserva lo descubierto.
 - «Ver como jugador» muestra solo lo descubierto. «Guardar imagen» saca una lámina, con o sin lo oculto.
 
 ## Qué hay
@@ -24,7 +25,7 @@ Después, doble clic en `Abrir mapas.cmd` (Windows) o `python kit/servidor.py`. 
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `kit/piezas/`, `kit/piezas.json` | 161 dibujos de 75 piezas (árboles, montañas, casas, castillos), hechos por código, sin nada de terceros. Muestra: `kit/muestra.jpg` |
 | `kit/piezas.py`                  | Los dibuja. Pieza nueva: una función, agregarla a `KIT` y correr `python kit/piezas.py <nombre>`                                    |
-| `kit/atlas/motor.js`             | Dibuja el mapa por niveles, sin depender del editor. Es lo que después pasaría a la wiki                                            |
+| `kit/atlas/motor.js`             | Dibuja el mapa por niveles, sin depender del editor. La wiki usa este mismo archivo                                                 |
 | `kit/atlas/editor.js`            | Las herramientas de edición                                                                                                         |
 | `kit/servidor.py`                | Sirve la página, guarda y manda a pintar el suelo                                                                                   |
 | `kit/terreno.py`, `kit/suelo.py` | Pintan el suelo: mar, costa, terrenos, lagos y ríos                                                                                 |

@@ -9,6 +9,9 @@ build/
 # La app sin conexión compilada (scripts/sin-conexion/compilar.mjs)
 public/sin-conexion/
 
+# Las piezas de los mapas, copiadas de scripts/mapas/kit/piezas (scripts/mapas/piezas-web.mjs)
+public/piezas-mapa/
+
 # Variables de entorno: contienen claves secretas, NUNCA se suben
 .env
 .env.*

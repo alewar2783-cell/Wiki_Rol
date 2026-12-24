@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { z } from "zod";
+import { AtlasScreen } from "@/components/atlas/atlas-screen";
 import type { MapGmTools } from "@/components/maps/map-editor-panel";
 import { MapScreen } from "@/components/maps/map-screen";
 import { es } from "@/i18n/es";
 import { pageHref } from "@/lib/page-path";
 import type { MapData } from "@/lib/maps/types";
+import { getAtlas } from "@/server/queries/atlas";
 import { getExpansions } from "@/server/queries/expansions";
 import { getFogForViewer } from "@/server/queries/map-fog";
 import {
@@ -46,6 +48,29 @@ async function MapContent({
   const data = await getMapData(worldSlug, mapId);
   if (!data) notFound();
 
+  // Un mapa del atlas se abre con el visor que se acerca. `?vista=imagen` lleva al de siempre, donde el GM decide quién lo ve
+  const viewAs = await getViewAs(world);
+  const gmEditor = world.myRole === "gm" && !viewAs;
+  const atlas = await getAtlas(world.id, data.id, viewAs?.id);
+  const asImage = gmEditor && query.vista === "imagen";
+  if (atlas && !asImage) {
+    return (
+      <MapPanel
+        data={data}
+        worldSlug={world.slug}
+        action={
+          gmEditor && (
+            <Link href={`/w/${world.slug}/mapas/${data.id}?vista=imagen`} className="btn btn-sm">
+              {es.maps.atlas.asImage}
+            </Link>
+          )
+        }
+      >
+        <AtlasScreen atlas={atlas} worldSlug={world.slug} />
+      </MapPanel>
+    );
+  }
+
   // El mapa de origen solo cuenta si es otro mapa y quien mira lo ve; si no, no hay «Volver»
   const from = typeof query.desde === "string" ? query.desde : null;
   const origin =
@@ -54,27 +79,21 @@ async function MapContent({
       : null;
 
   // Las herramientas de edición solo se cargan para el GM, y no en «Ver como…» (como el alta de mapas)
-  const [viewAs, initialFog] = await Promise.all([
-    getViewAs(world),
-    getFogForViewer(world, mapId), // la niebla de quien mira: la de otras partidas no sale del servidor
-  ]);
-  const tools: MapGmTools | undefined =
-    world.myRole === "gm" && !viewAs ? await loadTools(world, data) : undefined;
+  const initialFog = await getFogForViewer(world, mapId); // la niebla de quien mira: la de otras partidas no sale del servidor
+  const tools: MapGmTools | undefined = gmEditor ? await loadTools(world, data) : undefined;
 
   return (
-    // El mapa ocupa todo el panel, sin su margen
-    <div className="absolute inset-0 flex flex-col overflow-hidden md:rounded-b-[var(--wiki-radius-panel)]">
-      <header className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-2">
-        <h1 className="text-lg font-bold break-words">{data.name}</h1>
-        {data.page && (
-          <Link
-            href={pageHref(world.slug, data.page.id, data.page.title)}
-            className="text-wiki-link text-sm hover:underline"
-          >
-            {es.maps.page(data.page.title)}
+    <MapPanel
+      data={data}
+      worldSlug={world.slug}
+      action={
+        atlas && (
+          <Link href={`/w/${world.slug}/mapas/${data.id}`} className="btn btn-sm">
+            {es.maps.atlas.asAtlas}
           </Link>
-        )}
-      </header>
+        )
+      }
+    >
       <MapScreen
         data={data}
         worldSlug={world.slug}
@@ -82,6 +101,37 @@ async function MapContent({
         tools={tools}
         initialFog={initialFog}
       />
+    </MapPanel>
+  );
+}
+
+/** El mapa ocupa todo el panel, sin su margen; arriba, su nombre y su página. */
+function MapPanel({
+  data,
+  worldSlug,
+  action,
+  children,
+}: {
+  data: MapData;
+  worldSlug: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="absolute inset-0 flex flex-col overflow-hidden md:rounded-b-[var(--wiki-radius-panel)]">
+      <header className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-2">
+        <h1 className="text-lg font-bold break-words">{data.name}</h1>
+        {data.page && (
+          <Link
+            href={pageHref(worldSlug, data.page.id, data.page.title)}
+            className="text-wiki-link text-sm hover:underline"
+          >
+            {es.maps.page(data.page.title)}
+          </Link>
+        )}
+        {action}
+      </header>
+      {children}
     </div>
   );
 }
