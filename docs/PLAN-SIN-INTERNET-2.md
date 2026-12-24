@@ -83,7 +83,7 @@ Cada una es un PR y se publica sola, en este orden.
 
 Pedido de Alejo el 2026-12-24, después de probarla en su celular. Todo lo anterior funciona; lo que falta es que haya algo para llevarse y que se vea bien. Tres partes, en este orden, cada una en su PR:
 
-1. **Poder guardar la wiki.** Hoy «Usar sin internet» ofrece solo las **carpetas** de arriba del árbol (`wikiSections` en `src/lib/wiki/sections.ts`, usado por `src/server/queries/offline.ts`). Una wiki armada con páginas que tienen subpáginas adentro no ofrece nada, y así está armada la real.
+1. **Poder guardar la wiki.** *Programada (2026-12-24), en su PR, sin migración:* `src/lib/offline/wiki-sections.ts`; «Toda la wiki» incluye lo que se agregue después. Antes, «Usar sin internet» ofrecía solo las **carpetas** de arriba del árbol (`wikiSections` en `src/lib/wiki/sections.ts`, usado por `src/server/queries/offline.ts`). Una wiki armada con páginas que tienen subpáginas adentro no ofrecía nada, y así está armada la real.
    - Cada página de arriba con subpáginas también es una sección, y se cuenta y se baja ella misma: hoy se cuenta solo lo de adentro.
    - Las páginas sueltas de arriba van juntas en un renglón, y hay un «Toda la wiki» con su tamaño.
    - No cambiar `wikiSections` para el resto de la app sin mirar quién más la usa.

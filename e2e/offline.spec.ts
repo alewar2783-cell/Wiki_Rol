@@ -302,6 +302,146 @@ test("Wiki por secciones: guarda lo tildado, no lo oculto, y no deja nada al cer
   expect(await leaks()).toEqual([]);
 });
 
+test("Una wiki armada con páginas se guarda, y lo oculto no se nombra ni suma", async ({
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const client = await clientOf("gm@wiki.local");
+  const ids = {
+    port: randomUUID(),
+    dock: randomUUID(),
+    crane: randomUUID(),
+    secretTop: randomUUID(),
+    temple: randomUUID(),
+    altar: randomUUID(),
+    lonely: randomUUID(),
+    orphan: randomUUID(),
+  };
+  const names = {
+    port: `Puerto ${run}`,
+    dock: `Muelle ${run}`,
+    crane: `Grúa ${run}`,
+    temple: `Templo ${run}`,
+    altar: `Altar ${run}`,
+    lonely: `Ermita ${run}`,
+    orphan: `Brújula ${run}`,
+  };
+  const page = { world_id: WORLD, visibility: "all", position: "a8", kind: "page" };
+  const add = async (rows: object[]) => {
+    const { error } = await client.from("pages").insert(rows);
+    expect(error).toBeNull();
+  };
+  // Sin una sola carpeta: arriba hay páginas, y una oculta que tiene visibles adentro
+  await add([
+    { ...page, id: ids.port, title: names.port },
+    { ...page, id: ids.lonely, title: names.lonely },
+    { ...page, id: ids.secretTop, title: `${SECRET} arriba`, visibility: "gm" },
+  ]);
+  await add([
+    { ...page, id: ids.dock, title: names.dock, parent_id: ids.port },
+    { ...page, id: ids.temple, title: names.temple, parent_id: ids.secretTop },
+    { ...page, id: ids.orphan, title: names.orphan, parent_id: ids.secretTop },
+  ]);
+  await add([
+    { ...page, id: ids.crane, title: names.crane, parent_id: ids.dock },
+    { ...page, id: ids.altar, title: names.altar, parent_id: ids.temple },
+  ]);
+
+  const ana = await person(browser, "ana@wiki.local");
+  const leaks = watchLeaks(ana, ["CANARIO-", SECRET, ids.secretTop]);
+  type Part = {
+    pages: { id: string; group?: { id: string; title: string } }[];
+    next: string | null;
+  };
+  /** Todas las páginas de una sección, como las pide la pantalla para calcular el tamaño. */
+  const section = async (id: string) => {
+    const pages: Part["pages"] = [];
+    let after: string | null = null;
+    do {
+      const answer = await ana.request.get(
+        `/w/eldoria/copia/seccion/${id}${after ? `?desde=${after}` : ""}`,
+      );
+      expect(answer.status()).toBe(200);
+      const part = (await answer.json()) as Part;
+      pages.push(...part.pages);
+      after = part.next;
+    } while (after);
+    // (dentro de una tanda el orden no está prometido)
+    return pages.sort((a, b) => (a.id < b.id ? -1 : 1));
+  };
+  const LOOSE = `sueltas-${WORLD}`;
+  const WHOLE = `toda-${WORLD}`;
+  const idsOf = (pages: Part["pages"]) => pages.map((one) => one.id);
+  const port = await section(ids.port);
+  expect(idsOf(port)).toEqual([ids.port, ids.dock, ids.crane].sort());
+  // Lo visible dentro de lo oculto es una más de arriba: sección si tiene otras adentro, suelta si no
+  expect(idsOf(await section(ids.temple))).toEqual([ids.temple, ids.altar].sort());
+  const loose = await section(LOOSE);
+  expect(idsOf(loose)).toEqual(expect.arrayContaining([ids.lonely, ids.orphan]));
+  const whole = await section(WHOLE);
+  expect(idsOf(whole)).toEqual(expect.arrayContaining(idsOf([...port, ...loose])));
+  expect(whole.find((one) => one.id === ids.crane)?.group).toEqual({
+    id: ids.port,
+    title: names.port,
+  });
+  expect(whole.find((one) => one.id === ids.orphan)).not.toHaveProperty("group");
+  // La oculta de arriba responde como una inventada, y «sueltas» de otro mundo también
+  for (const id of [ids.secretTop, randomUUID(), `sueltas-${randomUUID()}`])
+    expect((await ana.request.get(`/w/eldoria/copia/seccion/${id}`)).status()).toBe(404);
+
+  // Agregar páginas ocultas, sueltas o dentro de una sección, no cambia ni una cuenta ni un tamaño
+  await add([
+    { ...page, id: randomUUID(), title: `${SECRET} suelta`, visibility: "gm" },
+    {
+      ...page,
+      id: randomUUID(),
+      title: `${SECRET} adentro ${"x".repeat(100)}`,
+      visibility: "gm",
+      parent_id: ids.port,
+    },
+  ]);
+  expect(await section(ids.port)).toEqual(port);
+  expect(await section(LOOSE)).toEqual(loose);
+
+  await ana.goto("/w/eldoria");
+  await playAsLyra(ana);
+  await workerReady(ana);
+  await openOffline(ana);
+  const toggle = (name: string) => ana.getByRole("switch", { name, exact: true });
+  const row = (name: string) => toggle(name).locator("xpath=..");
+  await expect(row(names.port)).toContainText("3 páginas");
+  await expect(row(names.temple)).toContainText("2 páginas");
+  await expect(toggle(names.lonely)).toHaveCount(0);
+  await expect(ana.getByRole("switch", { name: new RegExp(SECRET) })).toHaveCount(0);
+
+  await flip(toggle(names.port), true);
+  expect(await titles(ana)).toEqual([names.port, names.dock, names.crane].sort());
+  // «Toda la wiki» suma lo que falta, y las demás quedan incluidas
+  await toggle("Toda la wiki").click();
+  await expect(toggle("Toda la wiki")).toBeEnabled({ timeout: 180_000 });
+  await expect(toggle("Toda la wiki")).toHaveAttribute("aria-checked", "true");
+  await expect(toggle(names.port)).toBeDisabled();
+  await expect(row(names.port)).toContainText("Incluida en «Toda la wiki»");
+  expect(await titles(ana)).toEqual(
+    expect.arrayContaining([names.crane, names.altar, names.lonely, names.orphan]),
+  );
+  expect(JSON.stringify(await stored(ana))).not.toMatch(
+    new RegExp(`CANARIO-|${SECRET}|${ids.secretTop}`),
+  );
+
+  // Modo avión: se abre una página de la wiki, y la lista las agrupa por sección
+  await ana.context().setOffline(true);
+  await ana.goto(`/w/eldoria/p/${ids.crane}`);
+  await expect(ana.getByRole("heading", { name: names.crane, level: 1 })).toBeVisible();
+  await ana.getByRole("button", { name: "Páginas guardadas" }).click();
+  const group = (name: string) => ana.getByRole("region", { name, exact: true });
+  await expect(group(names.port).getByRole("listitem")).toHaveCount(3);
+  await expect(group("Páginas sueltas").getByText(names.orphan)).toBeVisible();
+  await expect(ana.getByText(new RegExp(SECRET))).toHaveCount(0);
+  await ana.context().setOffline(false);
+  expect(await leaks()).toEqual([]);
+});
+
 test("El GM descarga su wiki y las fichas: se abren al instante, y con «Ver como…» no", async ({
   browser,
 }) => {

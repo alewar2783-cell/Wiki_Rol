@@ -26,6 +26,7 @@ export const offlineAppText = {
   wikiList: {
     search: "Buscar por título",
     visited: "Páginas visitadas",
+    loose: "Páginas sueltas",
     empty: "Ninguna página guardada se llama así.",
   },
   journalView: {

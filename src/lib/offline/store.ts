@@ -23,6 +23,8 @@ export type SavedCopy = ReadingCopy &
     path: string;
     /** La sección tildada que la trajo. */
     section?: string;
+    /** Si la trajo «Toda la wiki», de qué sección es; las sueltas no llevan nada. */
+    group?: { id: string; title: string };
     /** La visitó con la opción de la T4 (las de antes de la T6a no llevan nada: son todas visitadas). */
     visited?: boolean;
   };

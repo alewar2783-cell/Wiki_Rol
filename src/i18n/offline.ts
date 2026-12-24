@@ -21,7 +21,11 @@ export const offlineText = {
   journalHint: "Todos los capítulos de tus diarios. Sin conexión puedes leerlos y escribir.",
   wiki: "Wiki",
   wikiHint: "Elige qué secciones guardar. Van sin imágenes.",
-  noSections: "Todavía no hay secciones para guardar.",
+  noSections: "Todavía no hay páginas para guardar.",
+  whole: "Toda la wiki",
+  /** Las de arriba que no tienen otras adentro. */
+  loose: "Páginas sueltas",
+  included: "Incluida en «Toda la wiki»",
   visits: "Páginas visitadas",
   visitsHint:
     "Lo que ya tenías activado: se guardan las páginas de la wiki que visitas. Si lo apagas, se borran.",

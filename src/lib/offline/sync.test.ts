@@ -11,6 +11,7 @@ import type { Table } from "./idb";
 import type { OfflineStore, SavedCopy, SavedImage, SavedOwn } from "./store";
 import type { SheetChange } from "./sheet-changes";
 import type { OfflineRoll } from "./rolls";
+import { wholeId } from "./wiki-sections";
 import { memoryRows, memoryUnsent } from "./unsent.fixture";
 import {
   applyChanges,
@@ -391,6 +392,34 @@ describe("secciones", () => {
     expect(ids()).toEqual(["b", "c"]);
     expect(data.copies.get("b")).not.toHaveProperty("section");
     expect(data.state!.sections).toEqual([]);
+  });
+
+  it("«Toda la wiki» reemplaza a las secciones de ese mundo, sin bajar de nuevo lo que ya está", async () => {
+    const other = { ...SECTION, id: "otro", worldSlug: "umbral", worldName: "Umbral" };
+    const { store, data, ids } = memoryStore(
+      { sections: [SECTION, other] },
+      { copies: [inSection("a"), inSection("z", { section: "otro" })] },
+    );
+    const whole = { ...SECTION, id: wholeId("w"), title: "Toda la wiki" };
+    const group = { id: "sec", title: "Lugares" };
+    const web = server({
+      [`/w/eldoria/copia/seccion/${whole.id}?`]: {
+        account: ANA,
+        pages: [{ ...listed("a"), group }, listed("suelta")],
+        next: null,
+      },
+      [copyUrl("suelta")]: served("suelta"),
+    });
+    const deps = { store, now, unsent, changes, rolls, shrink, fetch: web.fetch };
+    expect(await setSection(ANA, whole, true, undefined, deps)).toBe("ok");
+    expect(web.asked).not.toContain(copyUrl("a"));
+    expect(ids()).toEqual(["a", "z", "suelta"]);
+    expect(data.copies.get("a")).toMatchObject({ section: whole.id, group });
+    expect(data.copies.get("suelta")).not.toHaveProperty("group");
+    expect(data.state!.sections).toEqual([other, whole]);
+
+    expect(await setSection(ANA, whole, false, undefined, deps)).toBe("ok");
+    expect(ids()).toEqual(["z"]);
   });
 
   it("calcula cuánto ocupa sin guardar nada", async () => {

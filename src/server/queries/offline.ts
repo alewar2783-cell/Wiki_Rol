@@ -5,8 +5,13 @@ import { buildCopyContent, type ReadingCopy, usesFormulas } from "@/lib/offline/
 import { getLockedVariables, getPageBlocks } from "@/server/queries/blocks";
 import { getPageInfobox } from "@/server/queries/infobox";
 import { SECTION_BATCH, sizeOf } from "@/lib/offline/policy";
+import {
+  looseId,
+  type OfflineSection,
+  offlineSections,
+  wholeId,
+} from "@/lib/offline/wiki-sections";
 import { pageAddressHref, pageHref } from "@/lib/page-path";
-import { pageCount, wikiSections } from "@/lib/wiki/sections";
 import { getPageAddress } from "@/server/queries/addresses";
 import { getPageView, getWorldTree, type PageView, type TreeNode } from "@/server/queries/pages";
 import { splitDiaries } from "@/server/queries/workspace";
@@ -199,13 +204,15 @@ export async function getReadingCopy(
   return copy ? placed(copy) : null;
 }
 
-/** Las secciones de la Wiki de un mundo que ve quien pregunta: las mismas que muestra su portada. */
-async function visibleSections(worldId: string): Promise<TreeNode[]> {
+/** Las partes de la Wiki de un mundo, según el árbol que ve quien pregunta. */
+async function visibleSections(worldId: string): Promise<OfflineSection[]> {
   const { tree } = await splitDiaries(worldId, await getWorldTree(worldId));
-  return wikiSections(tree).sections;
+  return offlineSections(tree, worldId);
 }
 
-export type WorldSections = MyWorld & { sections: { id: string; title: string; pages: number }[] };
+export type WorldSections = MyWorld & {
+  sections: { id: string; title: string | null; pages: number }[];
+};
 
 /** Qué se puede guardar de cada mundo de esta persona. */
 export async function getOfflineSections(account: string): Promise<WorldSections[]> {
@@ -213,9 +220,10 @@ export async function getOfflineSections(account: string): Promise<WorldSections
   return Promise.all(
     worlds.map(async (world) => ({
       ...world,
-      sections: (await visibleSections(world.id))
-        .map((one) => ({ id: one.id, title: one.title, pages: pageCount(one.children) }))
-        .filter((one) => one.pages > 0),
+      sections: (await visibleSections(world.id)).map((one) => ({
+        ...one,
+        pages: one.pages.length,
+      })),
     })),
   );
 }
@@ -228,8 +236,8 @@ const pageIdsIn = (nodes: readonly TreeNode[]): string[] =>
 
 export type SectionPart = {
   account: string;
-  /** Cuánto ocupa cada una y su versión; con `withCopies`, también las copias. */
-  pages: { id: string; version: string; bytes: number }[];
+  /** Cuánto ocupa cada una y su versión (en «Toda la wiki», también de qué sección es); con `withCopies`, también las copias. */
+  pages: { id: string; version: string; bytes: number; group?: { id: string; title: string } }[];
   copies?: PlacedCopy[];
   /** Desde dónde seguir (el último id mirado); null si no hay más. */
   next: string | null;
@@ -248,16 +256,32 @@ export async function getSectionPart(
 ): Promise<SectionPart | null> {
   const world = [...(await myWorlds(account)).values()].find((one) => one.slug === worldSlug);
   if (!world) return null;
-  const section = (await visibleSections(world.id)).find((one) => one.id === sectionId);
-  if (!section) return null;
-  const rest = pageIdsIn(section.children)
+  const sections = await visibleSections(world.id);
+  const whole = sectionId === wholeId(world.id);
+  const section = sections.find((one) => one.id === sectionId);
+  // «Toda la wiki» y las sueltas existen siempre, aunque hoy no tengan páginas: lo elegido no se apaga solo
+  if (!section && !whole && sectionId !== looseId(world.id)) return null;
+  const groups = new Map(
+    (whole ? sections : []).flatMap(({ id, title, pages }) =>
+      title === null ? [] : pages.map((page) => [page, { id, title }] as const),
+    ),
+  );
+  const rest = (whole ? sections.flatMap((one) => one.pages) : (section?.pages ?? []))
     .sort()
     .filter((id) => after === null || id > after);
   const ids = rest.slice(0, SECTION_BATCH);
   const copies = await buildCopies(account, ids, worldSlug);
   return {
     account,
-    pages: copies.map((copy) => ({ id: copy.id, version: copy.version, bytes: sizeOf(copy) })),
+    pages: copies.map((copy) => {
+      const group = groups.get(copy.id);
+      return {
+        id: copy.id,
+        version: copy.version,
+        bytes: sizeOf(copy),
+        ...(group ? { group } : {}),
+      };
+    }),
     ...(withCopies ? { copies: await mapLimited(copies, placed) } : {}),
     next: rest.length > ids.length ? (ids.at(-1) ?? null) : null,
   };

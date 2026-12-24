@@ -27,6 +27,7 @@ import {
   type Tx,
   wipe,
 } from "./store";
+import { isWhole } from "./wiki-sections";
 
 // Guardar y comprobar lo que se usa sin internet (T4 y T6a). Dos reglas mandan:
 // - perder el acceso a algo, la sesión o la cuenta BORRA;
@@ -57,7 +58,14 @@ const checkSchema = z.object({
 const lostSchema = z.object({ account: z.string(), gone: z.array(z.string()) });
 const sectionSchema = z.object({
   account: z.string(),
-  pages: z.array(z.object({ id: z.string(), version: z.string(), bytes: z.number() })),
+  pages: z.array(
+    z.object({
+      id: z.string(),
+      version: z.string(),
+      bytes: z.number(),
+      group: z.object({ id: z.string(), title: z.string() }).optional(),
+    }),
+  ),
   copies: z.array(copySchema).optional(),
   next: z.string().nullable(),
 });
@@ -130,6 +138,7 @@ async function saveCopies(
         path: keep.path ?? copy.path ?? `/w/${copy.worldSlug}/p/${copy.id}`,
         openedAt: keep.openedAt,
         ...(inSection && keep.section ? { section: keep.section } : {}),
+        ...(inSection && before?.group ? { group: before.group } : {}),
         visited: keep.visited ?? false,
         bytes: size,
         checkedAt,
@@ -159,11 +168,20 @@ const removeCopies = (ids: readonly string[], { store }: Deps) =>
     for (const id of ids) await tx.copies.delete(id);
   });
 
-const confirmCopies = (pages: { id: string; version: string }[], now: number, { store }: Deps) =>
+const confirmCopies = (
+  pages: Pick<SavedCopy, "id" | "version" | "group">[],
+  now: number,
+  { store }: Deps,
+) =>
   store.run("readwrite", async (tx) => {
-    for (const { id, version } of pages) {
+    for (const { id, version, group } of pages) {
       const saved = await tx.copies.get(id);
-      if (saved?.version === version) await tx.copies.put({ ...saved, checkedAt: now });
+      if (saved?.version !== version) continue;
+      const kept: SavedCopy = { ...saved, checkedAt: now };
+      // La sección puede cambiar de nombre, o la página de sección, sin que cambie la página
+      if (group) kept.group = group;
+      else delete kept.group;
+      await tx.copies.put(kept);
     }
   });
 
@@ -282,6 +300,7 @@ const dropSection = (section: string, leaves: (id: string) => boolean, { store }
       if (visits && isVisited(copy)) {
         const kept: SavedCopy = { ...copy, visited: true };
         delete kept.section;
+        delete kept.group;
         await tx.copies.put(kept);
       } else await tx.copies.delete(copy.id);
     }
@@ -577,11 +596,11 @@ const result = ({ outcome, fits }: { outcome: Outcome; fits: boolean }): Saved =
 const turnOn = async (
   account: string,
   { store }: Deps,
-  work: (state: OfflineState) => OfflineState,
+  work: (state: OfflineState, tx: Tx) => Promise<OfflineState> | OfflineState,
 ) => {
   if ((await readDevice(store))?.account !== account) await wipe(store);
   await store.run("readwrite", async (tx) =>
-    tx.setState(work((await tx.state()) ?? emptyState(account))),
+    tx.setState(await work((await tx.state()) ?? emptyState(account), tx)),
   );
 };
 
@@ -624,11 +643,26 @@ export async function setSection(
     await untick(account, section.id, deps);
     return "ok";
   }
-  await turnOn(account, deps, (state) => ({
-    ...state,
-    wikiAt: 0,
-    sections: [...state.sections.filter((one) => one.id !== section.id), section],
-  }));
+  await turnOn(account, deps, async (state, tx) => {
+    // «Toda la wiki» reemplaza a las secciones de ese mundo: lo que ya estaba bajado pasa a ser suyo
+    const replaced = new Set(
+      state.sections
+        .filter((one) => isWhole(section.id) && one.worldSlug === section.worldSlug)
+        .map((one) => one.id),
+    );
+    if (replaced.size > 0)
+      for (const copy of await tx.copies.all())
+        if (copy.section && replaced.has(copy.section))
+          await tx.copies.put({ ...copy, section: section.id });
+    return {
+      ...state,
+      wikiAt: 0,
+      sections: [
+        ...state.sections.filter((one) => one.id !== section.id && !replaced.has(one.id)),
+        section,
+      ],
+    };
+  });
   const pulled = await pullSection(account, section, deps.now(), deps, onProgress);
   if (pulled.outcome === "gone") await untick(account, section.id, deps);
   if (!pulled.fits) await change(account, deps.store, (state) => ({ ...state, partial: true }));

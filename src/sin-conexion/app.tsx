@@ -2,6 +2,7 @@ import { Component, type ReactNode, useEffect, useState } from "react";
 import { offlineAppText as t } from "@/i18n/sin-conexion";
 import type { JournalChapterCopy } from "@/lib/offline/own-copy";
 import type { SavedCopy } from "@/lib/offline/store";
+import { isWhole } from "@/lib/offline/wiki-sections";
 import { Blocks, Facts } from "./blocks";
 import { LostChanges, useChangeCount } from "./changing";
 import { markOpened, type Saved } from "./data";
@@ -299,14 +300,25 @@ function PageList({ saved, go }: { saved: Saved; go: Go }) {
   const found = saved.pages.filter((page) => plain(page.title).includes(wanted));
   const sections = saved.state?.sections ?? [];
   const known = new Set(sections.map((section) => section.id));
+  const byTitle = (a: { title: string }, b: { title: string }) =>
+    a.title.localeCompare(b.title, "es");
   const groups: { key: string; title: string; pages: SavedCopy[] }[] = [
-    ...sections.map((section) => ({
-      key: section.id,
-      title: section.title,
-      pages: found
-        .filter((page) => page.section === section.id)
-        .sort((a, b) => a.title.localeCompare(b.title, "es")),
-    })),
+    ...sections.flatMap((section) => {
+      const mine = found.filter((page) => page.section === section.id).sort(byTitle);
+      if (!isWhole(section.id)) return [{ key: section.id, title: section.title, pages: mine }];
+      // «Toda la wiki» se lee por secciones, con las sueltas al final
+      const inside = new Map(
+        mine.flatMap((page) => (page.group ? [[page.group.id, page.group]] : [])),
+      );
+      return [
+        ...[...inside.values()].sort(byTitle).map(({ id, title }) => ({
+          key: id,
+          title,
+          pages: mine.filter((page) => page.group?.id === id),
+        })),
+        { key: section.id, title: t.wikiList.loose, pages: mine.filter((page) => !page.group) },
+      ];
+    }),
     {
       key: "visited",
       title: t.wikiList.visited,
