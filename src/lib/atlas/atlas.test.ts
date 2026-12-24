@@ -4,6 +4,7 @@ import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import kitPieces from "../../../scripts/mapas/kit/piezas.json";
 import { engineId, toEngineData } from "./engine-data";
+import { atlasGmInfoSchema, conceal, hiddenMapOf, reveal } from "./gm";
 import { atlasPayloadSchema, readAtlasZip } from "./import";
 import pieces from "./pieces.json";
 import { searchMarks } from "./search";
@@ -152,5 +153,38 @@ describe("searchMarks", () => {
       [uuid(1), "Río Hondo"],
     ]);
     expect(searchMarks(sample, " ")).toEqual([]);
+  });
+});
+
+describe("descubrir", () => {
+  const mine = uuid(6);
+  const other = uuid(7);
+  const custom = (...visibleTo: string[]) => ({ visibility: "custom" as const, visibleTo });
+
+  it("suma y quita una partida sin tocar a las demás", () => {
+    expect(reveal({ visibility: "gm", visibleTo: [] }, mine)).toEqual(custom(mine));
+    expect(reveal(custom(other), mine)).toEqual(custom(other, mine));
+    expect(conceal(custom(other, mine), mine)).toEqual(custom(other));
+  });
+
+  it("sin nadie más vuelve a estar oculto, y lo que ven todos no cambia", () => {
+    expect(conceal(custom(mine), mine)).toEqual({ visibility: "gm", visibleTo: [] });
+    const all = { visibility: "all" as const, visibleTo: [] };
+    expect(reveal(all, mine)).toEqual(all);
+    expect(conceal(all, mine)).toEqual(all);
+  });
+
+  it("avisa si ningún mapa donde está el lugar se ve", () => {
+    const info = (world: boolean, valley: boolean) =>
+      atlasGmInfoSchema.parse({
+        marks: {},
+        maps: {
+          [uuid(1)]: { mark: null, visibility: "gm", visibleTo: [], seen: world },
+          [uuid(2)]: { mark: uuid(4), visibility: "private", visibleTo: [], seen: valley },
+        },
+      });
+    expect(hiddenMapOf(sample, info(false, false), uuid(3))).toBe("Mundo");
+    expect(hiddenMapOf(sample, info(false, true), uuid(3))).toBeNull();
+    expect(hiddenMapOf(sample, info(true, false), uuid(4))).toBeNull();
   });
 });

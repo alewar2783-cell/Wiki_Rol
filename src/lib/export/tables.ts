@@ -135,9 +135,10 @@ export const EXCLUDED_TABLES: string[] = [
   // La restauración sin terminar de cada usuario: se borra sola al terminarla
   "world_restores",
   // Atlas (M1): sale entero del archivo que exporta scripts/mapas, que es la copia de verdad. Los mapas y sus imágenes sí
-  // se exportan. Cuando se pueda descubrir y enlazar desde la wiki (M2), estas cuatro pasan a EXPORT_TABLES
+  // se exportan. Lo descubierto y lo enlazado (M2) todavía no: falta el OK de Alejo para sumarlas a `restore_world_tables`
   "atlas_marks",
   "atlas_maps",
   "atlas_spots",
   "atlas_roads",
+  "atlas_events", // avisos en vivo, sin datos
 ];

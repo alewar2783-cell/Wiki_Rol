@@ -1,6 +1,6 @@
 # Mapas que se acercan, dentro de la wiki: plan
 
-**Estado:** plan del 2026-12-23. **La M1 (ver e importar) está publicada desde el 2026-12-24 (PR 199)**; lo demás, no. Tamara probó la idea con una herramienta de escritorio, que desde el 2026-12-23 está en [scripts/mapas](../scripts/mapas/README.md), y quiere que termine dentro de la wiki. Contó que Alejo le delegó el sistema de mapas. La M1 no cambia `maps`, `map_fog` ni ninguna función que ya exista. Las [preguntas del final](#preguntas-para-alejo) que dependen de eso son para la M2 en adelante.
+**Estado:** plan del 2026-12-23. **La M1 (ver e importar) está publicada desde el 2026-12-24 (PR 199). La M2 (enlazar y descubrir) está programada desde el mismo día, sin publicar**; lo demás, no. Tamara probó la idea con una herramienta de escritorio, que desde el 2026-12-23 está en [scripts/mapas](../scripts/mapas/README.md), y quiere que termine dentro de la wiki. Contó que Alejo le delegó el sistema de mapas. La M1 no cambia `maps`, `map_fog` ni ninguna función que ya exista. Las [preguntas del final](#preguntas-para-alejo) que dependen de eso son para la M2 en adelante.
 
 **Qué se logra:** un solo mapa del mundo que se explora como Google Maps. Al acercarse aparece el detalle de cada región, después la ciudad y después un edificio. Cada lugar abre su página de la wiki, y cada jugador ve solo lo que su partida descubrió.
 
@@ -116,6 +116,18 @@ La limpieza de audiencias usa disparadores propios, así que `prune_deleted_audi
 
 *Terminado cuando:* el GM descubre un lugar y aparece en la pantalla de la jugadora sin recargar; el jugador de otra partida no lo recibe.
 
+*Cómo quedó (2026-12-24):* migración `20261231241000_atlas_discover.sql`, que solo agrega. No cambia `maps`, `map_fog`, `can_read_asset` ni las funciones de exportar y restaurar.
+
+- **Descubrir** muestra el lugar a la partida en curso y también su mapa de adentro, si lo tiene. Los mapas se muestran con la misma acción que ya usan sus ajustes.
+- **Enlazar:** se busca una página o se crea una con el nombre del lugar. Nace oculta: hasta que se muestre, los jugadores ven «???» en vez del nombre, como en cualquier mención. La ficha lo avisa.
+- **El aviso en vivo** no trae datos y le llega solo a quien le cambió algo que ve. Ocultar un mapa entero no avisa, porque `maps` no lleva disparador: la jugadora lo nota al volver a la pestaña o al navegar.
+
+Quedó afuera, a la espera de Alejo:
+
+- **Las islas** las sigue viendo solo el GM (pregunta 2).
+- **Exportar y restaurar** no guardan qué se descubrió ni a qué página lleva cada lugar (pregunta 3). El respaldo de la base sí.
+- **Avisar al ocultar un mapa entero** (pregunta 8).
+
 ### M3. Editar
 
 - El editor completo dentro de la wiki, solo en escritorio: mover, piezas, pincel, caminos, zonas, deshacer y guardado automático.
@@ -139,5 +151,6 @@ La limpieza de audiencias usa disparadores propios, así que `prune_deleted_audi
 5. **¿El dibujo puede quedar fuera de la auditoría, con sus últimas 20 versiones aparte?** *Recomendado: sí, por espacio.*
 6. **¿Las 161 piezas (árboles, casas, torres) pueden ir en el repositorio?** Son dibujos genéricos hechos por código, sin nada de la campaña. Así no gastan la transferencia de Supabase. *Tamara dio su OK el 2026-12-23: están en `scripts/mapas/kit/piezas/`, con el resto de la herramienta. Falta el de Alejo, que es mergear ese PR.*
 7. **¿Cuándo entra?** *Recomendado: después de publicar T6, T9 y T10, y nunca antes del 2027-01-01. La migración toma el primer número libre ese día.*
+8. **¿Autorizás un disparador en `maps`** que avise en vivo cuando cambia quién ve un mapa del atlas? *Recomendado: sí. Sin eso, al ocultar un mapa entero, quien lo tiene abierto lo sigue viendo hasta que vuelve a la pestaña o navega.*
 
 Aplicar cualquier migración a la base real sigue pidiendo un OK aparte, con respaldo y `--dry-run`.

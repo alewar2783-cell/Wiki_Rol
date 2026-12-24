@@ -1,4 +1,5 @@
 import "server-only";
+import { type AtlasGmInfo, atlasGmInfoSchema } from "@/lib/atlas/gm";
 import { type Atlas, atlasSchema } from "@/lib/atlas/types";
 import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
@@ -22,5 +23,23 @@ export async function getAtlas(
   if (result.error?.code === "PGRST202") return null;
   const data = await readOrThrow(Promise.resolve(result), "getAtlas");
   const parsed = atlasSchema.safeParse(data);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Quién ve cada marca y cada mapa, para que el GM descubra y enlace. Null si no es el GM, o si todavía falta la migración:
+ * el atlas se abre igual, sin las herramientas.
+ */
+export async function getAtlasGmInfo(
+  worldId: string,
+  playthroughId: string | null,
+): Promise<AtlasGmInfo | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("atlas_gm_info", {
+    p_world_id: worldId,
+    ...(playthroughId ? { p_playthrough_id: playthroughId } : {}),
+  });
+  if (error) return null;
+  const parsed = atlasGmInfoSchema.safeParse(data);
   return parsed.success ? parsed.data : null;
 }

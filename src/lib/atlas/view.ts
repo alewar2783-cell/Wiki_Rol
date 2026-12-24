@@ -29,6 +29,8 @@ export type AtlasView = {
   goToMark: (mapId: string, markId: string) => void;
   zoom: (factor: number) => void;
   home: () => void;
+  /** Los mismos mapas con otros datos (algo se descubrió): sigue donde estaba, sin volver a bajar las imágenes. */
+  update: (atlas: Atlas) => void;
   destroy: () => void;
 };
 
@@ -64,18 +66,12 @@ class WikiMotor extends Motor {
 }
 
 export function createAtlasView(canvas: HTMLCanvasElement, options: Options): AtlasView {
-  const { atlas, worldSlug, onPick, onTrail, onFail } = options;
-  const motor = new WikiMotor(atlas, worldSlug);
+  const { worldSlug, onPick, onTrail, onFail } = options;
+  let atlas = options.atlas;
+  let motor = new WikiMotor(atlas, worldSlug);
   const context = canvas.getContext("2d")!; // «2d» existe en todos los navegadores que abren la wiki
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const marks = new Map(
-    atlas.maps.flatMap((map) =>
-      map.marks.map((mark): [string, AtlasMark] => [
-        mark.kind === "place" ? engineId(mark.id) : mark.id,
-        mark,
-      ]),
-    ),
-  );
+  let marks = new Map<string, AtlasMark>();
 
   const camera: Camera = { x: W / 2, y: H / 2, k: 0.5 };
   let width = 0;
@@ -87,10 +83,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
   let started = false;
   let gone = false;
 
-  // Un celular no aguanta varios suelos de 4 000 px a la vez
-  if (window.matchMedia("(pointer: coarse)").matches) motor.tope = 1;
-
-  const maxZoom = 3 / Math.min(...Object.values(motor.A).map((place) => place.s));
+  let maxZoom = 1;
   const minZoom = () => Math.min(width / W, height / H) * 0.8;
   const clampZoom = (k: number) => Math.max(minZoom(), Math.min(maxZoom, k));
   const toWorld = (px: number, py: number): Point => [
@@ -282,10 +275,25 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
   canvas.addEventListener("dblclick", doubleClick);
   canvas.addEventListener("keydown", key);
 
-  motor.alCargar = redraw;
-  motor.falla = () => {
-    if (!gone) onFail();
+  const adopt = (next: Atlas) => {
+    atlas = next;
+    marks = new Map(
+      atlas.maps.flatMap((map) =>
+        map.marks.map((mark): [string, AtlasMark] => [
+          mark.kind === "place" ? engineId(mark.id) : mark.id,
+          mark,
+        ]),
+      ),
+    );
+    maxZoom = 3 / Math.min(...Object.values(motor.A).map((place) => place.s));
+    // Un celular no aguanta varios suelos de 4 000 px a la vez
+    if (window.matchMedia("(pointer: coarse)").matches) motor.tope = 1;
+    motor.alCargar = redraw;
+    motor.falla = () => {
+      if (!gone) onFail();
+    };
   };
+  adopt(atlas);
   const observer = new ResizeObserver(() => {
     box = canvas.getBoundingClientRect();
     width = canvas.clientWidth;
@@ -337,6 +345,14 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     },
     zoom: (factor) => zoomAt(factor, width / 2, height / 2),
     home: () => fly(viewOf(motor.raiz)),
+    update: (next) => {
+      if (next === atlas) return;
+      const before = motor;
+      motor = new WikiMotor(next, worldSlug);
+      motor.hereda(before);
+      adopt(next);
+      redraw();
+    },
     destroy: () => {
       gone = true;
       cancelAnimationFrame(frame);

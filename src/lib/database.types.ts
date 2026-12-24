@@ -3622,6 +3622,12 @@ isOneToOne: false
 "assign_mini_sheet":
 { Args: { "p_owner_participation_id": string,"p_sheet_id": string }; Returns: undefined
                            },
+"announce_atlas_map":
+{ Args: { "p_map_id": string }; Returns: undefined
+                           },
+"atlas_gm_info":
+{ Args: { "p_playthrough_id"?: string,"p_world_id": string }; Returns: Json
+                           },
 "atlas_import_state":
 { Args: { "p_world_id": string }; Returns: Json
                            },
@@ -4269,6 +4275,9 @@ isOneToOne: false
 "limit_to_expansion":
 { Args: { "eff_visibility": Database["public"]['Enums']["visibility_level"],"eff_visible_to": (string)[],"p_expansion_id": string }; Returns: Record<string, unknown>
                            },
+"link_atlas_mark":
+{ Args: { "p_mark_id": string,"p_page_id"?: string }; Returns: undefined
+                           },
 "list_boards":
 { Args: { "p_as_participation"?: string,"p_world_id": string }; Returns: Json
                            },
@@ -4852,6 +4861,9 @@ isOneToOne: false
                            },
 "set_active_participation":
 { Args: { "p_participation_id": string }; Returns: undefined
+                           },
+"set_atlas_mark_audience":
+{ Args: { "p_mark_id": string,"p_visibility": Database["public"]['Enums']["visibility_level"],"p_visible_to"?: (string)[] }; Returns: undefined
                            },
 "set_campaign_start":
 { Args: { "p_campaign_id": string,"p_day": number }; Returns: undefined
