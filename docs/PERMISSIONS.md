@@ -544,6 +544,7 @@ El ZIP es un archivo que cualquiera pudo editar: la base no cree nada de lo que 
 - Bucket **privado** `world-assets`, sin acceso público.
 - **Un archivo solo se abre desde contenido de su propio mundo:** bloque, infobox, propiedad, fondo de un tema, ícono, audio, mapa e isla del atlas (`can_read_asset`, migración `20261231191000`, test `images_same_world.test.sql`). Los retratos lo garantizan al guardarse.
 - El servidor Next.js consulta el objeto que referencia el asset **con el cliente Supabase del usuario** (RLS aplica); solo si lo devuelve, genera una **URL firmada** (TTL corto, p. ej. 1 h).
+- **Imágenes guardadas en el dispositivo:** el service worker guarda las de Storage por su ruta, sin la firma (`public/sw-images.js`), para no bajarlas en cada página. No decide permisos: quien no puede ver una imagen no recibe su dirección. Con la firma vencida va a la red (F-23) y al cerrar sesión se vacía. Es por dispositivo: no hay caché compartida en el servidor (F-18).
 - El GM lee todos los objetos de la carpeta de su mundo, también uno sin registrar (`world_assets_select_gm`): sin eso, la app no puede borrar el que no entró en su tope.
 - Subidas: el servidor verifica que el usuario puede escribir en el objeto destino y entrega una URL firmada de subida con tamaño y tipo limitados.
 - Rutas `/{world_id}/{asset_id}.{ext}`: nunca el título ni el nombre original del archivo (podría contener spoilers, p. ej. `traidor_final.png`).

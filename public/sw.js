@@ -9,7 +9,13 @@
    El nombre de la caché también está en src/lib/audio/clear-audio-data.ts (al cerrar sesión se vacía). */
 
 // version.js dice cuál es la app sin conexión de esta publicación: al cambiar, el navegador instala este worker de nuevo.
-importScripts("/audio-sw-range.js", "/sw-routes.js", "/sw-offline.js", "/sin-conexion/version.js");
+importScripts(
+  "/audio-sw-range.js",
+  "/sw-routes.js",
+  "/sw-images.js",
+  "/sw-offline.js",
+  "/sin-conexion/version.js",
+);
 
 var CACHE = "wiki-audio-v1";
 var MAX_ENTRIES = 50;
@@ -48,6 +54,12 @@ self.addEventListener("activate", function (event) {
 self.addEventListener("fetch", function (event) {
   var request = event.request;
   if (request.method !== "GET") return;
+  // Las imágenes de Storage viven en otro origen (public/sw-images.js)
+  var image = imageKey(request, Date.now());
+  if (image) {
+    event.respondWith(serveImage(event, image, caches, fetch));
+    return;
+  }
   var url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (CACHED_PATH.test(url.pathname)) {

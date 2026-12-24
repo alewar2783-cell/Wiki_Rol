@@ -529,3 +529,44 @@ test("Editor de imágenes (canario): una anotación oculta del GM nunca llega a 
     expect(await leaks(), email).toEqual([]);
   }
 });
+
+test("Una imagen se baja una sola vez por dispositivo y se borra al cerrar sesión", async ({
+  browser,
+}) => {
+  const gm = await person(browser, GM);
+  const { url } = await pageWithImage(gm, `Guardada ${Date.now().toString(36)}`);
+  await gm.evaluate(() => navigator.serviceWorker.ready);
+  await expect
+    .poll(() => gm.evaluate(() => navigator.serviceWorker.controller !== null))
+    .toBe(true);
+  const keys = () =>
+    gm.evaluate(async () => {
+      if (!(await caches.has("wiki-imagenes-v1"))) return [];
+      return (await (await caches.open("wiki-imagenes-v1")).keys()).map((one) => one.url);
+    });
+
+  await gm.goto(url);
+  await expect(blockImage(gm)).toBeVisible();
+  const file = fileOf(await blockImage(gm).getAttribute("src"))!;
+  await expect.poll(keys).toContain(file); // sin la firma
+
+  // Se cambia lo guardado por otra imagen: si al volver se ve esa, no se pidió de nuevo
+  await gm.evaluate(async (key) => {
+    const canvas = new OffscreenCanvas(7, 5);
+    canvas.getContext("2d");
+    const cache = await caches.open("wiki-imagenes-v1");
+    await cache.put(key, new Response(await canvas.convertToBlob()));
+  }, file);
+  await gm.goto("/w/eldoria");
+  await gm.goto(url);
+  await expect
+    .poll(() => blockImage(gm).evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(7);
+
+  await trashPage(gm, url);
+  await gm.goto("/panel");
+  await gm.getByRole("button", { name: "Cerrar sesión" }).click();
+  await gm.waitForURL((to) => to.pathname === "/");
+  expect(await keys()).toEqual([]);
+  await gm.context().close();
+});
