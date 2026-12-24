@@ -8,7 +8,7 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Todo lo programado está en la web** desde el 2026-12-23 a la noche, con el [PR 194](https://github.com/alewar2783-cell/Wiki_Rol/pull/194), que incluye del 173 al 193 salvo los dos planes. Las catorce migraciones, de `20261231190000` a `20261231238000`, se aplicaron con respaldo del momento.
 
-**Pedido de Tamara al probar la ficha publicada (2026-12-24), en revisión:**
+**Pedido de Tamara al probar la ficha publicada, en la web desde el 2026-12-24 (PR 197):**
 
 - **Un objeto o una habilidad se abre en otro panel de la página**, al lado de la ficha, con su dirección propia (`/fichas/<id>/objeto/<id>`, `/fichas/<id>/habilidad/<id>`). Cambia lo del PR 152: ya no es una pestaña. Las direcciones viejas (`?objeto=`) llevan a la nueva.
 - **Mazmorras está en Mundo**, y el apartado **Herramientas** junta Combate, Simulador, Música, Ruleta, Solicitudes y Dados. La pantalla Dados es la misma bandeja de la columna, en grande (`components/dice/dice-stage.tsx`).
@@ -16,9 +16,11 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 - **Carga más corta:** la sesión se averigua una vez por pedido, la ficha no espera al mundo, y la campana y el registro de tiradas ya no hacen fila con los paneles (van por `/avisos` y `/tiradas`). Lleva la migración `20261231239000`: el cuaderno de un diario se lee unas 10 veces más rápido.
 - **Falta saber por qué tardaba 6 o 7 segundos en la web real:** en local no se reproduce. Las lecturas de más de 0,8 s quedan ahora en el registro de Vercel, con la palabra `[lento]` y el nombre de la consulta (`src/server/supabase.ts`).
 
-**Descarga para el GM y abrir al instante (Tamara, 2026-12-24), en revisión:** cambia la decisión de Alejo del 2026-12-23 de dejar afuera al GM. El riesgo que la motivó sigue: en un dispositivo perdido quedan los secretos sin cifrar; la pantalla lo avisa y viene apagado. Lo guardado se muestra enseguida y la página de verdad lo reemplaza. No lleva migración. `OWN_FORMAT` pasó a 7: las fichas y los diarios guardados se bajan de nuevo solos.
+**Descarga para el GM y abrir al instante, en la web desde el 2026-12-24 (PR 198):** cambia la decisión de Alejo del 2026-12-23 de dejar afuera al GM. El riesgo que la motivó sigue: en un dispositivo perdido quedan los secretos sin cifrar; la pantalla lo avisa y viene apagado. Lo guardado se muestra enseguida y la página de verdad lo reemplaza. No lleva migración. `OWN_FORMAT` pasó a 7: las fichas y los diarios guardados se bajan de nuevo solos.
 
-**Próxima migración:** va después de `20261231239000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
+**Mapas, M1 (ver e importar un atlas), en la web desde el 2026-12-24 (PR 199).** Todavía no se importó ningún atlas en la base real.
+
+**Próxima migración:** va después de `20261231240000`, la última aplicada en la base real. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
 
 **Cambió la pantalla (A10, 2026-12-23), para tener en cuenta al programar:**
 
@@ -26,20 +28,22 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 - **Las páginas `/p/…` se abren para leer.** Para escribir hay que tocar «Editar»; en los e2e, `editPage` de `e2e/helpers.ts`. Lo recién creado, lo vacío, los borradores de plantilla y los resúmenes de sesión se abren en edición.
 - **En una ficha, la lista y los dados arrancan achicados**, y lo que se elija ahí no cambia el resto de las pantallas.
 
-**Probar a mano:** la T4 y la T6a a T6d en un Android real, con una página larga, una ficha cargada y un capítulo compartido ([guía](guias/F12d-pwa.md)).
+**Probado por Alejo (2026-12-24):** entrar con Google desde el celular, la app instalada y el modo avión funcionan. Lo que pide cambiar de la app sin internet está abajo, en el punto 1.
 
 **Reparto (Alejo, 2026-12-23):** Tamara toma todo lo pesado. Alejo carga datos en la base real, aplica migraciones y publica. Para Tamara, en este orden:
 
-1. **A8:** hay un [plan](PLAN-DM-INVITADOS.md), a confirmar. El de los [mapas que se acercan](PLAN-MAPAS.md), también.
-2. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
-3. **Ahora que está publicado:** `pages.parent_id` deja saber que una página visible está dentro de una carpeta oculta. Lo usan varias consultas del servidor y la IA; lleva migración.
+1. **T6e, que la app sin internet no quede vacía** (pedido de Alejo, 2026-12-24). Detalle en el [plan](PLAN-SIN-INTERNET-2.md#t6e-que-no-quede-vacía-ni-triste). Primero el arreglo de las secciones, en su propio PR.
+2. **e2e de «Importar atlas»:** el camino entero, con los archivos de verdad en Storage, y el visor en 375 px.
+3. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
+4. **En enero:** la [A8](PLAN-DM-INVITADOS.md) (Alejo ya dijo cuántos DM: 2 o 3) y la M2 de los [mapas](PLAN-MAPAS.md), que espera respuestas de Alejo.
+5. **`pages.parent_id`** deja saber que una página visible está dentro de una carpeta oculta. Lo usan varias consultas del servidor y la IA; lleva migración.
 
 ## Para retomar del lado de Alejo
 
-Al 2026-12-23 a la noche. En este orden:
+Al 2026-12-24. En este orden:
 
-1. **Encender la IA (T10), cuando Alejo quiera:** está publicada pero apagada. Antes, decidir si la IA del GM puede leer los secretos (hoy sí; se apaga en `ai_gm_reads_secrets()`, ver [PERMISSIONS §5.1](PERMISSIONS.md)). Solo con Supabase Auth 2.200.0 o posterior; con una anterior la IA podría cambiar la contraseña, y la app no deja conectar. Después, encender la entrada OAuth y probar con un Claude real ([PRUEBA-IA](PRUEBA-IA.md)).
-2. **Probar a mano:** restaurar una vez el ZIP real ([guía F12c](guias/F12c-restaurar.md)), y la app sin internet en un Android ([guía F12d](guias/F12d-pwa.md)).
+1. **Encender la IA (T10):** Alejo dio el OK el 2026-12-24. Lo comprobado: Auth de la web es 2.200.0 y el portero `check_ai_request` está puesto. Falta encender OAuth Server en Supabase, con la ruta `/oauth/consent` y el registro dinámico de clientes. La IA del GM lee los secretos (se apaga en `ai_gm_reads_secrets()`, ver [PERMISSIONS §5.1](PERMISSIONS.md)). Con una versión anterior de Auth la IA podría cambiar la contraseña, y la app no deja conectar. Después, probar con un Claude real ([PRUEBA-IA](PRUEBA-IA.md)).
+2. **Abrir un respaldo diario con la llave privada real** ([guía F12c](guias/F12c-restaurar.md)). El ZIP ya se restauró bien el 2026-12-24.
 3. **Mirar las decisiones** Z-71, Z-73, Z-74 y Z-75 de [QUESTIONS.md](QUESTIONS.md).
 4. **A2 y A3:** cargar las fichas que falten y qué saben los jugadores al empezar. Los textos van a la base, nunca al repo.
 

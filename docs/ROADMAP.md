@@ -2,7 +2,7 @@
 
 > Pendientes primero. Lo hecho está resumido con su PR; el detalle de cada entrega está en su [guía](guias/) (histórica) y en los specs de `docs/superpowers/` (históricos).
 > Los IDs remiten a [SPECS.md](SPECS.md). El **orden** de la cola y quién hace cada cosa están acá; cómo se trabaja cada entrega, en [CODESTYLE.md §10](CODESTYLE.md#10-flujo-de-trabajo).
-> Al 2026-12-23: `main` está al día y todas las migraciones, hasta `20261231170000`, están en la base real.
+> Al 2026-12-24: `main` está publicado y todas las migraciones, hasta `20261231240000`, están en la base real.
 
 ---
 
@@ -16,7 +16,7 @@
 | **Alejo y su Claude** | Revisan cada PR, aplican las migraciones a la base real, mergean y comprueban la web. Cargan fichas y datos en la base real. Solo programan arreglos mínimos (A1, A2, A3 y A5) |
 
 - **Publica siempre Alejo.** Cada migración pide su OK, un respaldo del momento y `--dry-run`, y va antes del merge.
-- **Dos migraciones a la vez, nunca.** La última en `main` es `20261231170000` (T5). La próxima, `20261231180000`, es de la primera tarea que llegue (T6, T9 o A10). Las programa Tamara; Alejo las aplica.
+- **Dos migraciones a la vez, nunca.** La última en `main` y en la base real es `20261231240000` (mapas, M1). La próxima lleva un número mayor. Las programa Tamara; Alejo las aplica.
 - **Para no pisarse:** Tamara toca el código de la app. Alejo, los datos, el importador de fichas y los documentos. `src/i18n/es.ts` y `e2e/helpers.ts` los tocan los dos: unir `main` antes de abrir cada PR.
 - Un PR por tarea, con `pnpm verificar` y los e2e de lo tocado antes de subir.
 
@@ -64,9 +64,8 @@ Las cuatro cosas las eligió el dueño: mazmorras seguras, entrada de jugadores,
 
 #### Solo el dueño puede hacerlo, antes del 2027-01-01
 
-- Que un jugador entre con su cuenta de Google desde su celular, con el enlace de invitación.
-- Instalar la app en un Android, abrirla desde el ícono y probar el modo avión: [guía F12d](guias/F12d-pwa.md).
-- Confirmar que la app de Google no siga «En prueba»: si lo está, solo entran los correos anotados ahí.
+- *Hecho el 2026-12-24:* entrar con Google desde el celular, instalar la app en un Android y usarla en modo avión.
+- Entrar a Supabase para encender OAuth Server (T10), y conectar su Claude.
 
 ### Después del 2027-01-01
 
@@ -75,15 +74,15 @@ Lo primero es lo que moleste en la primera sesión real. Las cuatro tareas que l
 | # | Qué | Quién |
 |---|---|---|
 | T5 | **Mazmorras, etapa 2:** descubrir pines por partida, turnos con luz y encuentros, trampas con tirada, y que cambiar el tamaño de un piso no borre la niebla. **Hecho** | Tamara |
-| T6 | **Usar la app sin internet:** ficha, diario, dados y las secciones de la wiki que cada uno elija, en cuatro entregas. [Plan](PLAN-SIN-INTERNET-2.md). Con el OK de Tamara (2026-12-23); reemplaza a A-18. **T6a, elegir qué bajar y leer ficha y diario: programada**, sin migración. **T6b, escribir el diario: programada**, con la migración `20261231200000`. **T6c, cambiar la ficha, los objetos y las habilidades: programada**, en dos PR, con la migración `20261231210000`. **T6d, los dados: programada**, con la migración `20261231232500`. **Publicada el 2026-12-23 (PR 194)** | Tamara |
+| T6 | **Usar la app sin internet:** ficha, diario, dados y las secciones de la wiki que cada uno elija, en cuatro entregas. [Plan](PLAN-SIN-INTERNET-2.md). Con el OK de Tamara (2026-12-23); reemplaza a A-18. **T6a, elegir qué bajar y leer ficha y diario: programada**, sin migración. **T6b, escribir el diario: programada**, con la migración `20261231200000`. **T6c, cambiar la ficha, los objetos y las habilidades: programada**, en dos PR, con la migración `20261231210000`. **T6d, los dados: programada**, con la migración `20261231232500`. **Publicada el 2026-12-23 (PR 194)**. **T6e, que no quede vacía** (la wiki, las imágenes y el aspecto de la ficha): pendiente, es lo próximo | Tamara |
 | T7 | **Árbol completo:** sin el corte de 1 000 filas y con una sola lectura por página (ver Rendimiento). **Hecho** ([PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163)) | Tamara |
 | T8 | **Páginas largas más rápidas** en el celular: texto en 2 s y todo en 4 s. **Hecho** (PR 170; quedó en 2,5 s y 5,1 s). [Plan](PLAN-RENDIMIENTO.md) | Tamara |
-| T9 | **Restaurar un mundo desde su ZIP** (F12a), siempre como mundo nuevo. Antes de sumar otros DM. [Plan](PLAN-RESTAURAR.md). T9a (la base, migración `20261231190000`) y T9b (la pantalla) hechas. Falta que Alejo restaure una vez el ZIP real. **Publicada el 2026-12-23 (PR 194)** | Tamara |
-| T10 | **Conectar la IA de cada uno** (MCP, AI-01 a AI-07), primero con Claude. [Plan](PLAN-IA.md). Quedan para después AI-08 y REQ-07. **T10a** (conectar, ver y desconectar), en PR con la migración `20261231230000`; ver la [prueba de seguridad](PRUEBA-IA.md). **T10b** (leer la wiki e instrucciones para la IA), en un PR que va después, con la migración `20261231231000`. **T10c** (la IA propone en la ficha y el diario, y la persona aprueba), en otro PR después, con la migración `20261231232000`. **T10d** (la IA del GM propone en la wiki), en el último PR, con la migración `20261231233000`. **Publicada el 2026-12-23 (PR 194)**, apagada hasta encender OAuth Server | Tamara |
+| T9 | **Restaurar un mundo desde su ZIP** (F12a), siempre como mundo nuevo. Antes de sumar otros DM. [Plan](PLAN-RESTAURAR.md). T9a (la base, migración `20261231190000`) y T9b (la pantalla) hechas. **Publicada el 2026-12-23 (PR 194).** Probada con el ZIP real el 2026-12-24: volvió todo | Tamara |
+| T10 | **Conectar la IA de cada uno** (MCP, AI-01 a AI-07), primero con Claude. [Plan](PLAN-IA.md). Quedan para después AI-08 y REQ-07. **T10a** (conectar, ver y desconectar), en PR con la migración `20261231230000`; ver la [prueba de seguridad](PRUEBA-IA.md). **T10b** (leer la wiki e instrucciones para la IA), en un PR que va después, con la migración `20261231231000`. **T10c** (la IA propone en la ficha y el diario, y la persona aprueba), en otro PR después, con la migración `20261231232000`. **T10d** (la IA del GM propone en la wiki), en el último PR, con la migración `20261231233000`. **Publicada el 2026-12-23 (PR 194)**, con el OK de Alejo para encenderla (2026-12-24); falta encender OAuth Server | Tamara |
 | T11 | **Enlaces lindos:** direcciones sin códigos para fichas y páginas, y un solo personaje con cada nombre por partida. [Plan aprobado](PLAN-ENLACES.md) el 2026-12-23. Migración `20261231150000`. Publicada el 2026-12-23 (PR 159 y 160) | Tamara |
 | A6 | **Reacomodar campos de la ficha:** mover uno propio entre módulos, cambiarle el tipo o pasarlo a Notas. **Programado**, con deshacer. Migración `20261231236000`. **Publicada el 2026-12-23 (PR 194)** | Tamara |
 | A7 | **Accesibilidad:** revisión automática (axe), teclado y contraste en ficha, dados, diario y lectura. **Programada**, sin migración, en su PR (va después del de la T6d); la cuida `e2e/accesibilidad.spec.ts`. **Publicada el 2026-12-23 (PR 194)** | Tamara |
-| A8 | **DM invitados:** tope de mundos por DM, uso a la vista, y qué pasa con los archivos al borrar un mundo y con los mundos al borrar una cuenta. [Plan propuesto](PLAN-DM-INVITADOS.md), a confirmar | Tamara |
+| A8 | **DM invitados:** tope de mundos por DM, uso a la vista, y qué pasa con los archivos al borrar un mundo y con los mundos al borrar una cuenta. [Plan](PLAN-DM-INVITADOS.md) para 2 o 3 DM invitados (Alejo, 2026-12-24). En enero | Tamara |
 | A9 | **Cerrar una lectura:** la plantilla habitual de una colección (`collections.default_template_id`) la lee solo el GM. **Hecho:** migración `20261231235000`. **Publicada el 2026-12-23 (PR 194)** | Tamara |
 
 **Sin dueño todavía, según lo que pida la mesa:**

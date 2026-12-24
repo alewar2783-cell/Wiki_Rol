@@ -1,6 +1,6 @@
 # Mapas que se acercan, dentro de la wiki: plan
 
-**Estado:** plan del 2026-12-23. **La M1 (ver e importar) está programada desde el 2026-12-24, sin publicar**; lo demás, no. Tamara probó la idea con una herramienta de escritorio, que desde el 2026-12-23 está en [scripts/mapas](../scripts/mapas/README.md), y quiere que termine dentro de la wiki. Contó que Alejo le delegó el sistema de mapas. La M1 no cambia `maps`, `map_fog` ni ninguna función que ya exista. Las [preguntas del final](#preguntas-para-alejo) que dependen de eso son para la M2 en adelante.
+**Estado:** plan del 2026-12-23. **La M1 (ver e importar) está publicada desde el 2026-12-24 (PR 199)**; lo demás, no. Tamara probó la idea con una herramienta de escritorio, que desde el 2026-12-23 está en [scripts/mapas](../scripts/mapas/README.md), y quiere que termine dentro de la wiki. Contó que Alejo le delegó el sistema de mapas. La M1 no cambia `maps`, `map_fog` ni ninguna función que ya exista. Las [preguntas del final](#preguntas-para-alejo) que dependen de eso son para la M2 en adelante.
 
 **Qué se logra:** un solo mapa del mundo que se explora como Google Maps. Al acercarse aparece el detalle de cada región, después la ciudad y después un edificio. Cada lugar abre su página de la wiki, y cada jugador ve solo lo que su partida descubrió.
 

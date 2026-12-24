@@ -79,6 +79,24 @@ Cada una es un PR y se publica sola, en este orden.
 
 *Terminado cuando:* una tirada hecha en modo avión aparece una vez, con etiqueta y hora, y una con un resultado imposible se rechaza.
 
+### T6e. Que no quede vacía ni triste
+
+Pedido de Alejo el 2026-12-24, después de probarla en su celular. Todo lo anterior funciona; lo que falta es que haya algo para llevarse y que se vea bien. Tres partes, en este orden, cada una en su PR:
+
+1. **Poder guardar la wiki.** Hoy «Usar sin internet» ofrece solo las **carpetas** de arriba del árbol (`wikiSections` en `src/lib/wiki/sections.ts`, usado por `src/server/queries/offline.ts`). Una wiki armada con páginas que tienen subpáginas adentro no ofrece nada, y así está armada la real.
+   - Cada página de arriba con subpáginas también es una sección, y se cuenta y se baja ella misma: hoy se cuenta solo lo de adentro.
+   - Las páginas sueltas de arriba van juntas en un renglón, y hay un «Toda la wiki» con su tamaño.
+   - No cambiar `wikiSections` para el resto de la app sin mirar quién más la usa.
+   - Sale del árbol que la persona ya ve. Una página visible dentro de algo oculto no puede nombrar ni insinuar lo que tiene arriba.
+2. **Elegir si se baja con imágenes.** Una llave «Con imágenes» para la ficha y otra para la wiki, con el tamaño a la vista antes de bajar. Hoy la ficha las trae siempre y la wiki nunca. El tope sigue en 30 MB, sumando las dos.
+3. **Que se vea como la app.** Hoy es un texto debajo de otro, con botones.
+   - La ficha: portada, retrato, datos, barras de recursos, módulos en tarjetas, habilidades e inventario con su imagen, y los colores y las letras del tema del mundo.
+   - El inicio: tarjetas con imagen para las fichas, el diario y las secciones guardadas, en lugar de una lista. Si no hay nada guardado, explica cómo guardar.
+   - Seguir [DESIGN.md](DESIGN.md) y mostrarle a Alejo una captura en celular antes de terminar.
+   - La app sin conexión sigue siendo liviana y aparte: se reusan estilos, no las pantallas de la web enteras.
+
+*Terminado cuando:* en un mundo armado con páginas y sin carpetas, un jugador guarda la wiki con imágenes, pasa a modo avión y abre una página y su ficha, que se reconoce como la de la web en 375 px; y un e2e muestra que una página oculta no aparece ni suma en los tamaños.
+
 ## Privacidad
 
 - **Lo no enviado queda en el celular después de cerrar sesión.** Es lo que se decidió. Al salir se avisa: «Quedan 2 cosas sin enviar guardadas en este celular», con la opción de borrarlas. Las copias para leer se borran igual que hoy.
