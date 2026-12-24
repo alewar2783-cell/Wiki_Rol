@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type Answer, ask, type Deps, device, type Outcome, post } from "./ask";
 import { type ImageWeight, journalImages, pageImages, sheetImages } from "./copy-images";
+import { letterId, letterOf } from "./letters";
 import type { JournalCopy, SheetCopy } from "./own-copy";
 import {
   anythingOn,
@@ -451,7 +452,10 @@ const hasReadOnly = ({ store }: Deps) =>
     (await tx.own.all()).some((row) => row.kind === "sheet" && row.copy.readOnly),
   );
 
-/** Las que hay que tener, de la más a la menos importante: la ficha, el diario y la wiki (de lo último que se abrió). */
+/**
+ * Las que hay que tener, de la más a la menos importante: la ficha, el diario y la wiki (de lo último que se abrió). Antes que
+ * todas, las letras de la ficha: son archivos chicos y van también sin imágenes.
+ */
 async function wantedImages(tx: Tx): Promise<Map<string, string>> {
   const state = await tx.state();
   if (!state) return new Map();
@@ -462,6 +466,8 @@ async function wantedImages(tx: Tx): Promise<Map<string, string>> {
   const add = (ids: readonly string[], worldSlug: string) => {
     for (const id of ids) if (!wanted.has(id)) wanted.set(id, worldSlug);
   };
+  for (const row of own)
+    if (row.kind === "sheet") add((row.copy.look?.fonts ?? []).map(letterId), row.copy.worldSlug);
   for (const row of [...(state.sheetImages ? of("sheet") : []), ...of("journal")])
     add(row.images, row.copy.worldSlug);
   for (const copy of pages.sort((a, b) => b.openedAt - a.openedAt))
@@ -474,6 +480,11 @@ const pruneImages = async (tx: Tx) => {
   for (const image of await tx.images.all())
     if (!wanted.has(image.id)) await tx.images.delete(image.id);
 };
+
+const smallImage = ({ fetch, shrink }: Deps, url: string) =>
+  fetch(url, { credentials: "same-origin" })
+    .then(async (response) => (response.ok ? shrink(await response.blob()) : null))
+    .catch(() => null);
 
 /** `total`: cuántas faltaban al empezar. */
 type ImageProgress = (done: number, total: number) => void;
@@ -496,7 +507,7 @@ async function pullImages(
     };
   });
   let bytes = [...sizes.values()].reduce((sum, size) => sum + size, 0);
-  const missing = wanted.filter(([id]) => !sizes.has(id)).length;
+  const missing = wanted.filter(([id]) => !sizes.has(id) && letterOf(id) === null).length;
   let done = 0;
   let fits = true;
   for (const [index, [id, worldSlug]] of wanted.entries()) {
@@ -507,12 +518,13 @@ async function pullImages(
       fits = false;
       break;
     }
-    const blob = await deps
-      .fetch(`/w/${encodeURIComponent(worldSlug)}/imagen/${id}`, { credentials: "same-origin" })
-      .then((response) => (response.ok ? response.blob() : null))
-      .catch(() => null);
-    const small = blob && (await deps.shrink(blob));
-    onProgress?.((done += 1), missing);
+    const font = letterOf(id);
+    const letter = font === null ? null : ((await deps.letter?.(font)) ?? null);
+    const small =
+      font === null
+        ? await smallImage(deps, `/w/${encodeURIComponent(worldSlug)}/imagen/${id}`)
+        : letter?.blob;
+    if (font === null) onProgress?.((done += 1), missing);
     if (!small) continue;
     const leave: string[] = [];
     let after = bytes + small.size;
@@ -529,7 +541,12 @@ async function pullImages(
       if ((await tx.state())?.account !== account) return false;
       if (!(await wantedImages(tx)).has(id)) return false;
       for (const other of leave) await tx.images.delete(other);
-      await tx.images.put({ id, blob: small, bytes: small.size });
+      await tx.images.put({
+        id,
+        blob: small,
+        bytes: small.size,
+        ...(letter ? { weight: letter.weight } : {}),
+      });
       return true;
     });
     if (!saved) continue;
@@ -814,7 +831,9 @@ export const readOffline = (
       usage: {
         pages: copies.length,
         text: copies.reduce((sum, copy) => sum + copy.bytes, own),
-        images: images.reduce((sum, image) => sum + image.bytes, 0),
+        images: images
+          .filter((image) => letterOf(image.id) === null)
+          .reduce((sum, image) => sum + image.bytes, 0),
       },
     };
   });

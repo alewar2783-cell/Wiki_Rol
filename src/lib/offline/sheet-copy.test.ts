@@ -4,6 +4,9 @@ import { defaultEffectRecipe } from "@/lib/sheets/effect-steps";
 import { type EffectLine, resolveSheetEffects, type SheetEffects } from "@/lib/sheets/effects";
 import type { SheetItem } from "@/lib/sheets/inventory";
 import { fieldDisplay, type SheetField, type SheetView } from "@/lib/sheets/variables";
+import { FACTORY_THEME } from "@/lib/theme/defaults";
+import { sheetImages } from "./copy-images";
+import { copyLook } from "./look";
 import { sheetNumbers } from "./sheet-numbers";
 import { buildSheetCopy } from "./sheet-copy";
 
@@ -145,6 +148,9 @@ const source: Parameters<typeof buildSheetCopy>[0] = {
   tabs: [],
   pages: new Map(),
   portrait: null,
+  cover: null,
+  images: {},
+  look: copyLook(FACTORY_THEME),
 };
 const copy = buildSheetCopy(source);
 
@@ -164,6 +170,29 @@ describe("buildSheetCopy", () => {
       ["target", "step", "value"],
       ["target", "step", "value"],
     ]);
+  });
+
+  it("lleva la portada, la imagen del mundo y las de lo que se ve, en el orden en que se bajan", () => {
+    const scene = "e1d00000-0000-4000-8000-000000000001";
+    const theme = {
+      ...FACTORY_THEME,
+      fonts: { display: "cinzel", body: "javascript:x" },
+      background: { ...FACTORY_THEME.background, assetId: scene },
+    };
+    const secret = { ...ability, id: "oculta" } as SheetAbility;
+    const dressed = buildSheetCopy({
+      ...source,
+      abilities: { ...source.abilities!, abilities: [secret, spark] },
+      portrait: "retrato",
+      cover: "portada",
+      images: { chispa: "rayo", objeto: "filo", oculta: "SECRETO-imagen" },
+      look: copyLook(theme),
+    });
+    expect(sheetImages(dressed)).toEqual(["retrato", "portada", scene, "rayo", "filo"]);
+    expect(JSON.stringify(dressed)).not.toContain("SECRETO");
+    // Una letra que no es de la lista no pasa; la imagen del mundo no viaja como dirección
+    expect(dressed.look.fonts).toEqual(["cinzel", "source-sans-3"]);
+    expect(JSON.stringify(dressed.look)).not.toMatch(/javascript|url\(/);
   });
 
   it("lleva las etapas de una invocación, y sin marcar ninguna la actual es la primera", () => {

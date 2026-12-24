@@ -6,7 +6,8 @@ import { readImage } from "./data";
 
 // Los bloques de una copia. Todo entra como texto de React, nunca como HTML: nada de lo guardado puede ejecutarse.
 
-function useImage(id: string | null): string | null | undefined {
+/** La dirección de una imagen guardada; null si no está. */
+export function useImage(id: string | null): string | null | undefined {
   const [url, setUrl] = useState<string | null>();
   useEffect(() => {
     let current: string | null = null;
@@ -29,12 +30,10 @@ function useImage(id: string | null): string | null | undefined {
 export function SavedPicture({
   id,
   caption,
-  portrait = false,
-  quiet = portrait,
+  quiet = false,
 }: {
   id: string;
   caption: string;
-  portrait?: boolean;
   /** Si no está guardada, no dice nada. */
   quiet?: boolean;
 }) {
@@ -43,9 +42,9 @@ export function SavedPicture({
   if (url === null)
     return quiet ? null : <p className="nota">{`${t.image}: ${caption || t.imageOnline}`}</p>;
   return (
-    <figure className={portrait ? "retrato" : undefined}>
+    <figure>
       <img src={url} alt={caption} />
-      {caption && !portrait && <figcaption className="nota">{caption}</figcaption>}
+      {caption && <figcaption className="nota">{caption}</figcaption>}
     </figure>
   );
 }

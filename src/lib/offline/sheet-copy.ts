@@ -12,7 +12,7 @@ import { defaultEffectRecipe } from "@/lib/sheets/effect-steps";
 import type { SheetInventory } from "@/lib/sheets/inventory";
 import type { SheetView } from "@/lib/sheets/variables";
 import type { VariableResult } from "@/engines/formula/variables";
-import type { SheetCopy, SheetCopyTabBlock } from "./own-copy";
+import type { CopyLook, SheetCopy, SheetCopyTabBlock } from "./own-copy";
 import { buildCopyContent, type CopyBlock, type CopySourceBlock } from "./reading-copy";
 
 // La copia de mi ficha (T6a, NFR-04c). Función pura: recibe lo que la base ya filtró para su dueño y pasa SOLO lo que hace
@@ -63,6 +63,10 @@ export function buildSheetCopy(input: {
   /** Las páginas que se pudieron leer, por id: las notas, las de los objetos y habilidades y las de las pestañas. */
   pages: ReadonlyMap<string, CopySourceBlock[]>;
   portrait: string | null;
+  cover: string | null;
+  /** La imagen de cada habilidad y objeto que tiene una, por su id. */
+  images: Readonly<Record<string, string>>;
+  look: CopyLook;
 }): SheetCopy {
   const { sheet, inventory } = input;
   // A su dueño no le llega nada oculto; por las dudas, acá tampoco pasa
@@ -84,6 +88,7 @@ export function buildSheetCopy(input: {
   const { variables } = resolveSheetEffects(fields, input.locked, effects, items, abilities);
   const page = (id: string | null) =>
     ownBlocks((id ? input.pages.get(id) : undefined) ?? [], { variables });
+  const image = (id: string) => (input.images[id] ? { image: input.images[id] } : {});
   const slots = new Set(fields.filter((field) => field.kind === "slot").map((field) => field.key));
   const moduleIds = new Set(sheet.modules.map((module) => module.id));
 
@@ -154,8 +159,11 @@ export function buildSheetCopy(input: {
     ...(gm ? { readOnly: true as const } : {}),
     path: input.path,
     portrait: input.portrait,
+    cover: input.cover,
+    look: input.look,
     modules: sheet.modules.map((module) => ({
       id: module.id,
+      key: module.key,
       label: module.label,
       group: module.group,
       fields: fields
@@ -169,6 +177,10 @@ export function buildSheetCopy(input: {
           ...(field.config.step ? { step: field.config.step } : {}),
           ...(field.config.coin_value !== undefined ? { coin: true as const } : {}),
           ...(field.config.negative ? { negative: true as const } : {}),
+          ...(field.config.display && field.config.display !== "bar"
+            ? { display: field.config.display }
+            : {}),
+          ...(field.kind === "resource" && field.config.color ? { color: field.config.color } : {}),
           value: field.value,
           formula: field.formula,
         })),
@@ -202,6 +214,7 @@ export function buildSheetCopy(input: {
         slotCost: item.slotCost,
         description,
         ...(fixed.length > 0 ? { fixed } : {}),
+        ...image(item.id),
         notes: page(item.pageId),
       };
     }),
@@ -244,6 +257,7 @@ export function buildSheetCopy(input: {
         ...(ability.useKind !== null ? { leaves: true as const } : {}),
         description,
         ...(fixed.length > 0 ? { fixed } : {}),
+        ...image(ability.id),
         notes: page(ability.pageId),
       };
     }),

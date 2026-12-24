@@ -2,8 +2,6 @@
 
 import { DiceFiveIcon } from "@/components/icons/dice-five";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
-import { HeartFillIcon } from "@/components/icons/heart-fill";
-import { LightningFillIcon } from "@/components/icons/lightning-fill";
 import { CaretDownIcon } from "@/components/icons/caret-down";
 import { LockSimpleIcon } from "@/components/icons/lock-simple";
 import { MinusIcon } from "@/components/icons/minus";
@@ -17,6 +15,7 @@ import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
 import type { EffectOutcome } from "@/server/actions/effects";
 import type { ResourceDisplay } from "@/lib/sheets/definition";
 import { type FieldArrange, FieldArrangeTools } from "./arrange-tools";
+import { ResourceIcon } from "./resource-icon";
 import { MAX_PIPS, ResourcePips } from "./resource-pips";
 import { type Breakdown, type EffectTarget, effectNumberText } from "@/lib/sheets/effects";
 import { atLeastZero } from "@/lib/sheets/inventory";
@@ -33,10 +32,6 @@ import { SheetStatusEffects, templateEffectsOf } from "./effects/status-effects"
 import { NegativeMark } from "./abilities/negative-mark";
 import { BarSettings, ColorDots, DisplayPicker } from "./bar-settings";
 import { barColorOf, barColorVar } from "@/lib/sheets/resource-colors";
-import { DiamondFillIcon } from "@/components/icons/diamond-fill";
-import { FlameFillIcon } from "@/components/icons/flame-fill";
-import type { IconComponent } from "@/components/icons/icon";
-import { ShieldCheckIcon } from "@/components/icons/shield-check";
 import { useSheetLayout } from "./use-sheet-layout";
 
 // Un campo de la ficha. Se edita en el lugar y se guarda solo al salir del campo (o con − y +).
@@ -259,19 +254,6 @@ function RollButton({ label, formula }: { label: string; formula: string }) {
       <DiceFiveIcon size={14} aria-hidden />
     </button>
   );
-}
-
-const RESOURCE_ICONS: readonly [RegExp, IconComponent][] = [
-  [/^(vida|hp|pv|salud)/, HeartFillIcon],
-  [/^(mana|mp|pm|magia|energia)/, LightningFillIcon],
-  [/^(armadura|escudo|defensa)/, ShieldCheckIcon],
-  [/^(poder|furia|ira|fuego)/, FlameFillIcon],
-];
-
-/** El ícono de una barra, por su nombre. */
-function ResourceIcon({ fieldKey, color }: { fieldKey: string; color: string }) {
-  const Icon = RESOURCE_ICONS.find(([name]) => name.test(fieldKey))?.[1] ?? DiamondFillIcon;
-  return <Icon size={18} aria-hidden className="shrink-0" style={{ color }} />;
 }
 
 /** La barra de un recurso, con el color de su tipo y un degradado hacia el fondo. */

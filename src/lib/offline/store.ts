@@ -42,7 +42,8 @@ type OwnRow = {
 export type SavedOwn = OwnRow &
   ({ kind: "sheet"; copy: SheetCopy } | { kind: "journal"; copy: JournalCopy });
 
-export type SavedImage = { id: string; blob: Blob; bytes: number };
+/** Una imagen o una letra del tema (letters.ts), que además dice qué grosores trae. */
+export type SavedImage = { id: string; blob: Blob; bytes: number; weight?: string };
 
 export type Tx = {
   state(): Promise<OfflineState | null>;

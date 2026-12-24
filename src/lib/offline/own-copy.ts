@@ -28,11 +28,15 @@ export type SheetCopyField = {
   step?: number;
   coin?: true;
   negative?: true;
+  /** Cómo se ve un recurso (sin esto, una barra) y de qué color. */
+  display?: "pips" | "boxes" | "counter";
+  color?: string;
   value: Record<string, unknown>;
   formula: string | null;
 };
 export type SheetCopyModule = {
   id: string;
+  key: string;
   label: string;
   group: SheetModuleGroup;
   fields: SheetCopyField[];
@@ -50,6 +54,7 @@ export type SheetCopyItem = {
   slot: string | null;
   slotCost: number;
   description: string;
+  image?: string;
   /** Lo que se cambia con internet: una descripción con enlaces, o un espacio que ya no está en su ficha. */
   fixed?: ("description" | "slot_key")[];
   notes: CopyBlock[];
@@ -70,6 +75,7 @@ export type SheetCopyAbility = {
   /** Al usarla deja un efecto temporal: se puede usar aunque no cueste nada. */
   leaves?: true;
   description: string;
+  image?: string;
   /** Lo que se cambia con internet: una descripción con enlaces, o un costo que ya no está en su ficha. */
   fixed?: ("description" | "costs")[];
   notes: CopyBlock[];
@@ -94,12 +100,24 @@ export type SheetCopyStage = {
   abilities: { name: string; text: string; passive: boolean }[];
 };
 
+/** Cómo se ve el mundo de la ficha (T6e): lo mismo que la web pone en su tema. */
+export type CopyLook = {
+  /** Las variables de color, forma y letra. */
+  vars: Record<string, string>;
+  /** Qué letras usan. */
+  fonts: string[];
+  /** La imagen del mundo, que va difusa de fondo. */
+  scene: string | null;
+};
+
 export type SheetCopy = OwnBase & {
   /** Con qué personaje se tiran los dados (T6d). */
   participation: string;
   /** La guardó el GM: se lee, pero no se cambia ni se tira. */
   readOnly?: true;
   portrait: string | null;
+  cover: string | null;
+  look: CopyLook;
   modules: SheetCopyModule[];
   /** Los nombres que usan sus fórmulas y no puede ver: la pantalla también dice «oculto» ahí. */
   locked: string[];
