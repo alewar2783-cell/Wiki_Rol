@@ -110,6 +110,7 @@ describe("tablas de exportación", () => {
         "atlas_maps",
         "atlas_spots",
         "atlas_roads",
+        "atlas_events",
       ].sort(),
     );
   });

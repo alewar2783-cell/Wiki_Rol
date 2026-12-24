@@ -134,6 +134,13 @@ export class Motor {
     this.vers++;
   } // se llama despues de editar: rehace mascaras y duenos
 
+  hereda(o) {
+    // los mismos mapas con datos nuevos: se queda con las imagenes que el otro ya bajo
+    for (const m in o.R) if (o.info[m].suelo !== this.info[m]?.suelo) o.tira(m);
+    for (const k of ["img", "suelos", "masc", "llego"]) this[k] = o[k];
+    this.vers = o.vers + 1;
+  }
+
   // --- quien manda en cada punto de un mapa: el submapa que lo cubre, o null
   zonaDe(h) {
     return this.R[this.arbol[h].en].zonas.find((z) => claveZ(z) === this.arbol[h].zona)?.puntos;

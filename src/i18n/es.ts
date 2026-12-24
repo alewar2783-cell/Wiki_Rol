@@ -3128,6 +3128,31 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       importSaving: "Guardando…",
       importBadFile: "Ese archivo no es un atlas de la herramienta de mapas.",
       importFailed: "No se pudo importar el atlas. Prueba otra vez.",
+      // Descubrir y enlazar (solo el GM)
+      gm: {
+        discover: (playthrough: string) => `Descubrir para ${playthrough}`,
+        conceal: (playthrough: string) => `Ocultar para ${playthrough}`,
+        seen: (playthrough: string) => `${playthrough} ya lo ve.`,
+        seenByAll: "Lo ven todos.",
+        withMap: "También se muestra su mapa de adentro.",
+        noPlaythrough: "Elige una partida en curso, arriba, para descubrir con un toque.",
+        hiddenMap: (map: string) =>
+          `Está descubierto, pero todavía no se ve: falta mostrar el mapa «${map}».`,
+        mapStillShown: "Su mapa de adentro sí se ve, desde la lista de Mapas.",
+        rootHidden: (playthrough: string) => `${playthrough} todavía no ve este mapa.`,
+        rootShow: "Mostrar el mapa",
+        island: "Las islas todavía las ve solo el GM.",
+        page: "Su página",
+        createPage: (name: string) => `Crear la página «${name}»`,
+        unlink: "Soltar la página",
+        pageHidden:
+          "Esa página está oculta para la partida: en el mapa verán «???» en vez del nombre.",
+        pageTaken: "Ya hay una página con ese nombre. Búscala para enlazarla.",
+        whoMark: "¿Quién lo ve?",
+        whoMap: "¿Quién ve su mapa de adentro?",
+        everyone: "Todos los que ven el mapa",
+        everyoneMap: "Todos los del mundo",
+      },
     },
     // F9b: niebla de guerra
     fog: {

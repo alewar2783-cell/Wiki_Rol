@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { type AtlasGm, MarkTools, RootNotice } from "@/components/atlas/gm-tools";
+import { useAtlasLive } from "@/components/atlas/use-atlas-live";
 import { ArrowsOutIcon } from "@/components/icons/arrows-out";
 import { MinusIcon } from "@/components/icons/minus";
 import { PlusIcon } from "@/components/icons/plus";
@@ -19,13 +21,32 @@ const CONTROLS = [
 ] as const;
 
 // Un atlas: un solo mapa que muestra más detalle al acercarse. La base ya sacó lo que esta persona no puede ver.
-export function AtlasScreen({ atlas, worldSlug }: { atlas: Atlas; worldSlug: string }) {
+export function AtlasScreen({
+  atlas,
+  worldId,
+  worldSlug,
+  gm,
+}: {
+  atlas: Atlas;
+  worldId: string;
+  worldSlug: string;
+  /** Las herramientas para descubrir y enlazar. Solo para el GM, y no en «Ver como…». */
+  gm?: AtlasGm | undefined;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<AtlasView | null>(null);
-  const [pick, setPick] = useState<AtlasPick | null>(null);
+  const [picked, setPick] = useState<AtlasPick | null>(null);
   const [trail, setTrail] = useState<string[]>([]);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
+
+  // Lo último que llegó: el visor se crea una sola vez por mundo y después solo se actualiza
+  const latest = useRef(atlas);
+  useEffect(() => {
+    latest.current = atlas;
+    viewRef.current?.update(atlas);
+  }, [atlas]);
+  useAtlasLive(worldId, !atlas.gm);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -35,7 +56,7 @@ export function AtlasScreen({ atlas, worldSlug }: { atlas: Atlas; worldSlug: str
     void import("@/lib/atlas/view").then(({ createAtlasView }) => {
       if (cancelled) return;
       viewRef.current = createAtlasView(canvas, {
-        atlas,
+        atlas: latest.current,
         worldSlug,
         onPick: setPick,
         onTrail: setTrail,
@@ -47,7 +68,7 @@ export function AtlasScreen({ atlas, worldSlug }: { atlas: Atlas; worldSlug: str
       viewRef.current?.destroy();
       viewRef.current = null;
     };
-  }, [atlas, worldSlug]);
+  }, [atlas.root, worldSlug]);
 
   const names = useMemo(() => new Map(atlas.maps.map((map) => [map.id, map.name])), [atlas]);
   const found = useMemo(() => searchMarks(atlas, query), [atlas, query]);
@@ -56,6 +77,13 @@ export function AtlasScreen({ atlas, worldSlug }: { atlas: Atlas; worldSlug: str
     setPick(target);
     setQuery("");
   };
+  // La marca elegida, como está ahora: pudo cambiar de nombre o dejar de verse
+  const pick = useMemo(() => {
+    const mark = atlas.maps
+      .find((map) => map.id === picked?.mapId)
+      ?.marks.find((one) => one.id === picked?.mark.id);
+    return picked && mark ? { mapId: picked.mapId, mark } : null;
+  }, [atlas, picked]);
   const inner = pick && atlas.maps.find((map) => map.parent?.mark === pick.mark.id);
 
   return (
@@ -122,10 +150,11 @@ export function AtlasScreen({ atlas, worldSlug }: { atlas: Atlas; worldSlug: str
             ))}
           </nav>
         )}
+        {gm && <RootNotice atlas={atlas} worldId={worldId} gm={gm} />}
       </div>
 
       {pick && (
-        <div className="wiki-float bg-wiki-bg! rounded-wiki absolute bottom-2 left-2 flex w-64 max-w-[calc(100%-5rem)] flex-col gap-2 p-3">
+        <div className="wiki-float bg-wiki-bg! rounded-wiki absolute bottom-2 left-2 flex max-h-[70%] w-72 max-w-[calc(100%-5rem)] flex-col gap-2 overflow-y-auto p-3">
           <div className="flex items-start justify-between gap-2">
             <h2 className="font-bold break-words">{pick.mark.name}</h2>
             <button
@@ -155,6 +184,16 @@ export function AtlasScreen({ atlas, worldSlug }: { atlas: Atlas; worldSlug: str
               {es.maps.atlas.goTo}
             </button>
           </div>
+          {gm && (
+            <MarkTools
+              key={pick.mark.id}
+              atlas={atlas}
+              mark={pick.mark}
+              worldId={worldId}
+              worldSlug={worldSlug}
+              gm={gm}
+            />
+          )}
         </div>
       )}
 

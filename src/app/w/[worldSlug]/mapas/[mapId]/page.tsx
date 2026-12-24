@@ -9,7 +9,7 @@ import { MapScreen } from "@/components/maps/map-screen";
 import { es } from "@/i18n/es";
 import { pageHref } from "@/lib/page-path";
 import type { MapData } from "@/lib/maps/types";
-import { getAtlas } from "@/server/queries/atlas";
+import { getAtlas, getAtlasGmInfo } from "@/server/queries/atlas";
 import { getExpansions } from "@/server/queries/expansions";
 import { getFogForViewer } from "@/server/queries/map-fog";
 import {
@@ -54,6 +54,13 @@ async function MapContent({
   const atlas = await getAtlas(world.id, data.id, viewAs?.id);
   const asImage = gmEditor && query.vista === "imagen";
   if (atlas && !asImage) {
+    const playthrough = world.currentPlaythrough;
+    const [info, groups] = gmEditor
+      ? await Promise.all([
+          getAtlasGmInfo(world.id, playthrough?.id ?? null),
+          getAudienceOptions(world.id),
+        ])
+      : [null, null];
     return (
       <MapPanel
         data={data}
@@ -66,7 +73,20 @@ async function MapContent({
           )
         }
       >
-        <AtlasScreen atlas={atlas} worldSlug={world.slug} />
+        <AtlasScreen
+          atlas={atlas}
+          worldId={world.id}
+          worldSlug={world.slug}
+          gm={
+            info && groups
+              ? {
+                  info,
+                  groups,
+                  playthrough: playthrough && { id: playthrough.id, name: playthrough.name },
+                }
+              : undefined
+          }
+        />
       </MapPanel>
     );
   }
