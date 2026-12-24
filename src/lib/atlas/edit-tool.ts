@@ -1,26 +1,63 @@
-import type {
-  EngineHit,
-  EnginePiece,
-  EnginePlace,
-  Motor,
-  Point,
-} from "../../../scripts/mapas/kit/atlas/motor";
-import { type EditItem, isLoose, moveItems, sameItem, type ScaleOf } from "./edit";
+import {
+  aTrazo,
+  curva,
+  type EngineHit,
+  type EnginePiece,
+  type EnginePlace,
+  H,
+  type Motor,
+  type Point,
+  W,
+} from "../../../scripts/mapas/kit/atlas/motor.js";
+import { type EditItem, isLoose, moveItems, removeItems, sameItem, type ScaleOf } from "./edit";
 import { engineId, markIdOf } from "./engine-data";
+import {
+  addPieces,
+  addPlace,
+  detailOf,
+  kindOf,
+  type LoosePiece,
+  loosePiece,
+  type MixName,
+  pickPiece,
+  type PieceName,
+  widthOf,
+} from "./pieces";
 import type { Atlas } from "./types";
 import type { AtlasTool, Gesture, Stage } from "./view";
 
-// Elegir y mover con el mouse. Mientras se arrastra solo cambia lo que dibuja el motor; el atlas cambia una vez, al soltar.
+// Lo que hace el mouse en el editor: elegir y mover, poner una pieza, y pintar o borrar paisaje.
+// Mientras se arrastra solo cambia lo que dibuja el motor; el atlas cambia una vez, al soltar.
+
+export type EditMode =
+  | { kind: "select" }
+  | { kind: "piece"; piece: PieceName; size: number }
+  /** `radius`, en píxeles de la pantalla. `density`, de 0 a 1. */
+  | {
+      kind: "brush";
+      paint: MixName | { piece: PieceName };
+      radius: number;
+      density: number;
+      size: number;
+    }
+  | { kind: "eraser"; radius: number };
 
 export type EditTool = AtlasTool & {
-  /** Lo que se edita y lo elegido, cada vez que cambian. */
-  sync: (atlas: Atlas, items: readonly EditItem[]) => void;
+  /** Lo que se edita, lo elegido y la herramienta, cada vez que cambian. */
+  sync: (atlas: Atlas, items: readonly EditItem[], mode: EditMode) => void;
 };
 
 type Hooks = {
   onSelect: (items: EditItem[]) => void;
   onChange: (atlas: Atlas) => void;
+  /** Se puso un lugar: falta decir cómo se llama. */
+  onPlace: (atlas: Atlas, item: EditItem) => void;
+  /** Cómo se llama un lugar recién puesto. */
+  newName: string;
 };
+
+/** Las que acepta la base por mapa. */
+const MAX_PIECES = 5000;
 
 const GOLD = "#ffd75e";
 const INK = "#1b140c";
@@ -28,10 +65,12 @@ const INK = "#1b140c";
 export function createEditTool(
   stage: Stage,
   start: Atlas,
-  { onSelect, onChange }: Hooks,
+  { onSelect, onChange, onPlace, newName }: Hooks,
 ): EditTool {
   let atlas = start;
   let items: readonly EditItem[] = [];
+  let mode: EditMode = { kind: "select" };
+  let mouse: Point | null = null;
   /** Lo que se está arrastrando: `shown` es cómo se ve en este momento. */
   let moving: { from: Point; shown: Atlas } | null = null;
   let grabbed: { item: EditItem; from: Point } | null = null;
@@ -99,6 +138,141 @@ export function createEditTool(
     if (moving) moving.shown = next;
     stage.redraw();
   };
+
+  // --- pincel y goma: mientras se arrastra se cambia la lista del motor; al soltar, el atlas
+  type Line = { points: Point[]; half: number };
+  let stroke: {
+    last: Point;
+    added: Map<string, LoosePiece[]>;
+    /** Cómo estaba la lista de cada mapa que se tocó. */
+    before: Map<string, EnginePiece[]>;
+    lines: Map<string, Line[]>;
+  } | null = null;
+
+  /** La lista de dibujos de un mapa, lista para cambiarla sin perder cómo estaba. */
+  const touch = (mapId: string) => {
+    const recipe = stage.motor.R[mapId]!;
+    if (stroke && !stroke.before.has(mapId)) {
+      stroke.before.set(mapId, recipe.relieve);
+      recipe.relieve = [...recipe.relieve];
+    }
+    return recipe;
+  };
+  /** Los caminos y las calles de un mapa, que el pincel esquiva. */
+  const linesOf = (mapId: string): Line[] => {
+    const known = stroke?.lines.get(mapId);
+    if (known) return known;
+    const { motor } = stage;
+    const recipe = motor.R[mapId]!;
+    const lines = [
+      ...recipe.caminos.flatMap((road) => {
+        const path = motor.camino(mapId, road, motor.a ?? {});
+        return path ? [{ points: path.map((p) => motor.aMapa(mapId, p)), half: 5 }] : [];
+      }),
+      ...recipe.calles.map((street) => ({ points: curva(street.puntos), half: street.ancho / 2 })),
+    ];
+    stroke?.lines.set(mapId, lines);
+    return lines;
+  };
+  const details = new Map<string, number>();
+  const sizeIn = (mapId: string, piece: PieceName) => {
+    let detail = details.get(mapId);
+    if (detail === undefined) {
+      const map = atlas.maps.find((one) => one.id === mapId);
+      detail = map ? detailOf(map, scaleOf(mapId)) : 1;
+      details.set(mapId, detail);
+    }
+    return widthOf(piece, detail);
+  };
+
+  const spread = (world: Point) => {
+    if (mode.kind !== "brush" || !stroke) return;
+    const { motor, zoom } = stage;
+    const { paint, density, size } = mode;
+    const radius = mode.radius / zoom;
+    const gap = 1.25 - density * 0.85;
+    for (let i = 0; i < 6 + density * 22; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const far = radius * Math.sqrt(Math.random());
+      const at: Point = [world[0] + Math.cos(angle) * far, world[1] + Math.sin(angle) * far];
+      const mapId = motor.mapaEn(at);
+      const [x, y] = motor.aMapa(mapId, at);
+      if (x < 0 || y < 0 || x > W || y > H) continue;
+      const piece = typeof paint === "string" ? pickPiece(paint) : paint.piece;
+      const width = sizeIn(mapId, piece) * size * (0.85 + Math.random() * 0.33);
+      const recipe = touch(mapId);
+      if (recipe.relieve.length >= MAX_PIECES) continue;
+      const crowded = recipe.relieve.some((o) => {
+        const reach = ((o.ancho + width) / 2) * gap;
+        return Math.abs(o.x - x) < reach && Math.abs(o.y - y) < reach * 0.62;
+      });
+      const onPlaceMark = recipe.lugares.some(
+        (o) =>
+          Math.abs(o.x - x) < (o.ancho + width) * 0.52 &&
+          y > o.y - o.ancho * 0.85 &&
+          y < o.y + width * 0.9 + 8,
+      );
+      if (crowded || onPlaceMark) continue;
+      if (linesOf(mapId).some((one) => aTrazo(one.points, x, y) < one.half + width * 0.3)) continue;
+      const added = loosePiece(piece, x, y, width);
+      recipe.relieve.push({ ...added });
+      stroke.added.set(mapId, [...(stroke.added.get(mapId) ?? []), added]);
+    }
+    stage.redraw();
+  };
+  const erase = ([px, py]: Point) => {
+    if (mode.kind !== "eraser" || !stroke) return;
+    const { radius } = mode;
+    const gone = new Map<string, Set<EngineHit["o"]>>();
+    for (const hit of stage.motor.vistos) {
+      if (hit.k !== "relieve" || hit.sx === undefined || hit.sy === undefined) continue;
+      const middle = hit.sy - (hit.sh ?? 0) * 0.3;
+      const reach = radius + Math.min(hit.sw ?? 0, 40) * 0.2;
+      if (Math.hypot(hit.sx - px, middle - py) >= reach) continue;
+      gone.set(hit.m, (gone.get(hit.m) ?? new Set()).add(hit.o));
+    }
+    for (const [mapId, pieces] of gone) {
+      const recipe = touch(mapId);
+      recipe.relieve = recipe.relieve.filter((o) => !pieces.has(o));
+    }
+    if (gone.size > 0) stage.redraw();
+  };
+  const dab = (at: Gesture) => (mode.kind === "brush" ? spread(at.world) : erase(at.point));
+  const isPainting = () => mode.kind === "brush" || mode.kind === "eraser";
+  const finishStroke = () => {
+    const done = stroke;
+    stroke = null;
+    if (!done) return;
+    if (done.added.size > 0) return onChange(addPieces(atlas, done.added));
+    // Lo borrado, por su lugar en la lista de antes
+    const removed = [...done.before].flatMap(([mapId, before]) => {
+      const left = new Set(stage.motor.R[mapId]!.relieve);
+      return before.flatMap((o, index): EditItem[] =>
+        left.has(o) ? [] : [{ mapId, kind: "relieve", index }],
+      );
+    });
+    if (removed.length > 0) onChange(removeItems(atlas, removed));
+  };
+  const dropStroke = () => {
+    for (const [mapId, before] of stroke?.before ?? []) stage.motor.R[mapId]!.relieve = before;
+    stroke = null;
+  };
+
+  const put = (at: Gesture) => {
+    if (mode.kind !== "piece") return;
+    const mapId = stage.motor.mapaEn(at.world);
+    const [x, y] = stage.motor.aMapa(mapId, at.world);
+    if (x < 0 || y < 0 || x > W || y > H) return;
+    const { piece } = mode;
+    const width = sizeIn(mapId, piece) * mode.size;
+    if (kindOf(piece) === "lugares") {
+      const placed = addPlace(atlas, mapId, piece, newName, [x, y], width);
+      return onPlace(placed.atlas, placed.item);
+    }
+    if (stage.motor.R[mapId]!.relieve.length >= MAX_PIECES) return;
+    onChange(addPieces(atlas, new Map([[mapId, [loosePiece(piece, x, y, width)]]])));
+  };
+
   const stop = () => {
     moving = null;
     grabbed = null;
@@ -107,12 +281,25 @@ export function createEditTool(
   };
 
   return {
-    sync(next, chosen) {
+    sync(next, chosen, tool) {
+      if (next !== atlas) {
+        // Se deshizo algo a mitad de un arrastre: lo que se estaba haciendo ya no vale
+        stroke = null;
+        stop();
+        details.clear();
+      }
       atlas = next;
       items = chosen;
+      mode = tool;
       stage.redraw();
     },
     down(at) {
+      if (isPainting()) {
+        stroke = { last: at.point, added: new Map(), before: new Map(), lines: new Map() };
+        dab(at);
+        return true;
+      }
+      if (mode.kind !== "select") return false; // al poner piezas, arrastrar mueve el mapa
       if (at.shift) {
         box = { from: at.point, to: at.point };
         return true;
@@ -125,6 +312,16 @@ export function createEditTool(
       return takes !== null;
     },
     drag(at) {
+      mouse = at.point;
+      if (stroke) {
+        const step = mode.kind === "brush" ? mode.radius * 0.35 : 4;
+        const { last } = stroke;
+        if (Math.hypot(at.point[0] - last[0], at.point[1] - last[1]) > step) {
+          stroke.last = at.point;
+          dab(at);
+        }
+        return stage.redraw();
+      }
       if (box) {
         box.to = at.point;
         return stage.redraw();
@@ -141,6 +338,7 @@ export function createEditTool(
       preview(moveItems(atlas, items, by, scaleOf));
     },
     drop() {
+      if (stroke) return finishStroke();
       const area = box;
       const done = moving?.shown;
       stop();
@@ -160,10 +358,13 @@ export function createEditTool(
       } else if (done) onChange(done);
     },
     cancel() {
+      dropStroke();
       if (moving) preview(atlas);
       stop();
     },
     tap(at) {
+      if (stroke) return finishStroke();
+      if (mode.kind === "piece") return put(at);
       stop();
       const item = itemAt(at);
       if (!at.shift) return onSelect(item ? [item] : []);
@@ -172,10 +373,19 @@ export function createEditTool(
       onSelect(isSelected(item) ? others : [...others, item]);
     },
     hover(at) {
+      if (mode.kind !== "select") {
+        mouse = at.point;
+        stage.redraw();
+        return mode.kind === "piece" ? "copy" : "crosshair";
+      }
       const item = itemAt(at);
       if (!item) return "grab";
       if (isLoose(atlas, item) && (item.kind === "mark" || isSelected(item))) return "move";
       return item.kind === "mark" ? "grab" : "pointer";
+    },
+    leave() {
+      mouse = null;
+      stage.redraw();
     },
     key(event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return false;
@@ -219,6 +429,23 @@ export function createEditTool(
           }
           if (k === "muros" && o.cerrado) context.closePath();
           outline();
+        }
+      }
+      if (mouse && (mode.kind === "brush" || mode.kind === "eraser")) {
+        context.beginPath();
+        context.arc(mouse[0], mouse[1], mode.radius, 0, 7);
+        outline();
+      } else if (mouse && mode.kind === "piece") {
+        // Cómo va a quedar, antes de ponerla
+        const world = stage.toWorld(mouse);
+        const mapId = motor.mapaEn(world);
+        const image = motor.sprite(mode.piece);
+        if (image?.i.lista) {
+          const width = sizeIn(mapId, mode.piece) * mode.size * scaleOf(mapId) * zoom;
+          const height = (width * image.a.h) / image.a.w;
+          context.globalAlpha = 0.65;
+          context.drawImage(image.i, mouse[0] - width / 2, mouse[1] - height, width, height);
+          context.globalAlpha = 1;
         }
       }
       if (box) {

@@ -112,6 +112,35 @@ test("el GM edita un atlas en la wiki y nada se pisa sin preguntar", async ({
   await finds(gm, SECOND, true);
   await expect(saved(gm)).toBeVisible();
 
+  // ── Poner un lugar: queda elegido, con el cursor en su nombre ──
+  await gm.getByRole("button", { name: "Poner", exact: true }).click();
+  await gm.getByRole("button", { name: "Faro", exact: true }).click();
+  await gm.mouse.click(x + 150, y + 60);
+  await expect(nameField(gm)).toBeFocused();
+  await nameField(gm).fill("Faro de prueba");
+  await nameField(gm).press("Enter");
+  await expect(gm.getByText("Oculto para los jugadores")).toBeVisible();
+  await finds(gm, "Faro de prueba", true);
+
+  // ── Pintar paisaje y borrarlo ──
+  await gm.getByRole("button", { name: "Pincel", exact: true }).click();
+  await gm.getByRole("button", { name: "Montañas", exact: true }).click();
+  await gm.mouse.move(x + 40, y + 140);
+  await gm.mouse.down();
+  await gm.mouse.move(x + 260, y + 160, { steps: 12 });
+  await gm.screenshot({ path: testInfo.outputPath("editor-pincel.png") });
+  await gm.mouse.up();
+  await expect(gm.getByText("Guardando…")).toBeVisible(); // algo se pintó
+  await expect(saved(gm)).toBeVisible();
+  await gm.getByRole("button", { name: "Goma", exact: true }).click();
+  await gm.mouse.move(x + 40, y + 140);
+  await gm.mouse.down();
+  await gm.mouse.move(x + 260, y + 160, { steps: 12 });
+  await gm.mouse.up();
+  await expect(gm.getByText("Guardando…")).toBeVisible(); // y algo se borró
+  await expect(saved(gm)).toBeVisible();
+  await gm.keyboard.press("v");
+
   // ── Otra pestaña lo cambia: acá no se pisa, se pregunta ──
   const other = await gm.context().newPage();
   await other.goto(`${url}?vista=editar`);

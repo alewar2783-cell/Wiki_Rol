@@ -8,13 +8,24 @@ import {
   AtlasSearch,
   AtlasTrail,
 } from "@/components/atlas/atlas-parts";
+import {
+  DEFAULT_MODES,
+  ModePanel,
+  RADIUS,
+  SIZE,
+  type ToolMode,
+} from "@/components/atlas/mode-panel";
 import { useEditSession } from "@/components/atlas/use-edit-session";
 import { VersionList } from "@/components/atlas/version-list";
 import { ArrowUUpLeftIcon } from "@/components/icons/arrow-u-up-left";
 import { ArrowUUpRightIcon } from "@/components/icons/arrow-u-up-right";
 import { ClockCounterClockwiseIcon } from "@/components/icons/clock-counter-clockwise";
 import { CopyIcon } from "@/components/icons/copy";
+import { CursorIcon } from "@/components/icons/cursor";
+import { EraserIcon } from "@/components/icons/eraser";
+import { MapPinIcon } from "@/components/icons/map-pin";
 import { MinusIcon } from "@/components/icons/minus";
+import { PaintBrushIcon } from "@/components/icons/paint-brush";
 import { PlusIcon } from "@/components/icons/plus";
 import { TrashIcon } from "@/components/icons/trash";
 import { es } from "@/i18n/es";
@@ -29,13 +40,23 @@ import {
   resizeItems,
 } from "@/lib/atlas/edit";
 import type { EditSession, OpenAtlas, SessionState } from "@/lib/atlas/edit-session";
-import type { EditTool } from "@/lib/atlas/edit-tool";
+import type { EditMode, EditTool } from "@/lib/atlas/edit-tool";
 import type { Atlas } from "@/lib/atlas/types";
 import type { AtlasView } from "@/lib/atlas/view";
 import { restoreAtlasVersion } from "@/server/actions/atlas";
 
 const text = es.maps.atlas.edit;
 const STEP = 1.12;
+const TOOLS = [
+  ["select", CursorIcon, "v"],
+  ["piece", MapPinIcon, "p"],
+  ["brush", PaintBrushIcon, "b"],
+  ["eraser", EraserIcon, "e"],
+] as const;
+const SELECT: EditMode = { kind: "select" };
+type Tool = (typeof TOOLS)[number][0];
+const clamp = (value: number, { min, max }: { min: number; max: number }) =>
+  Math.max(min, Math.min(max, value));
 
 /** Editar un atlas adentro de la wiki. Solo para el GM, y solo con mouse: en un celular dice que hace falta una computadora. */
 export function AtlasEditor({
@@ -60,6 +81,10 @@ export function AtlasEditor({
   );
   const [trail, setTrail] = useState<string[]>([]);
   const [failed, setFailed] = useState(false);
+  const [tool, setTool] = useState<Tool>("select");
+  const [modes, setModes] = useState(DEFAULT_MODES); // cada herramienta recuerda sus ajustes
+  const mode: EditMode = tool === "select" ? SELECT : modes[tool];
+  const [naming, setNaming] = useState<string | null>(null); // el lugar recién puesto, para escribir su nombre
   const [showVersions, setShowVersions] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -68,9 +93,9 @@ export function AtlasEditor({
   const latest = useRef(atlas);
   useEffect(() => {
     latest.current = atlas;
-    toolRef.current?.sync(atlas, items);
+    toolRef.current?.sync(atlas, items, mode);
     viewRef.current?.update(atlas);
-  }, [atlas, items]);
+  }, [atlas, items, mode]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -89,6 +114,13 @@ export function AtlasEditor({
             (toolRef.current = createEditTool(stage, latest.current, {
               onSelect: setItems,
               onChange: (next) => session.change(next),
+              onPlace: (next, item) => {
+                session.change(next);
+                setItems([item]);
+                setTool("select");
+                setNaming(item.kind === "mark" ? item.id : null);
+              },
+              newName: text.newPlace,
             })),
         });
       },
@@ -117,7 +149,17 @@ export function AtlasEditor({
     setItems([]);
     session.change(next);
   };
-  const resize = (factor: number) => session.change(resizeItems(atlas, items, factor));
+  const choose = (next: Tool) => {
+    setTool(next);
+    if (next !== "select") setItems([]);
+    canvasRef.current?.focus({ preventScroll: true }); // para que la barra espaciadora mueva el mapa
+  };
+  const setMode = (next: ToolMode) => setModes((now) => ({ ...now, [next.kind]: next }));
+  const resize = (factor: number) => {
+    if (mode.kind === "select") session.change(resizeItems(atlas, items, factor));
+    else if (mode.kind === "piece") setMode({ ...mode, size: clamp(mode.size * factor, SIZE) });
+    else setMode({ ...mode, radius: clamp(mode.radius * factor, RADIUS) });
+  };
   const duplicate = () => {
     const copy = duplicateItems(atlas, items, viewRef.current?.offset() ?? [20, 20], (id) =>
       viewRef.current ? viewRef.current.scaleOf(id) : 1,
@@ -128,9 +170,10 @@ export function AtlasEditor({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.target instanceof HTMLInputElement) return;
+    if (event.target instanceof HTMLInputElement && event.target.type !== "range") return;
     const key = event.key.toLowerCase();
     const control = event.ctrlKey || event.metaKey;
+    const shortcut = TOOLS.find(([, , letter]) => letter === key);
     const action =
       control && key === "z"
         ? event.shiftKey
@@ -145,12 +188,14 @@ export function AtlasEditor({
               : key === "delete" || key === "backspace"
                 ? remove
                 : key === "escape"
-                  ? () => setItems([])
+                  ? () => (tool === "select" ? setItems([]) : choose("select"))
                   : key === "]"
                     ? () => resize(STEP)
                     : key === "["
                       ? () => resize(1 / STEP)
-                      : undefined;
+                      : shortcut && !event.altKey
+                        ? () => choose(shortcut[0])
+                        : undefined;
     if (!action) return;
     event.preventDefault();
     action();
@@ -187,6 +232,20 @@ export function AtlasEditor({
           aria-label={text.open}
           className="border-wiki-border flex flex-wrap items-center gap-1 border-b px-4 pb-2"
         >
+          <div role="group" aria-label={text.tools} className="mr-2 flex gap-1">
+            {TOOLS.map(([name, Icon, letter]) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={tool === name}
+                title={`${text.modes[name]} (${letter.toUpperCase()})`}
+                onClick={() => choose(name)}
+                className={`btn btn-sm ${tool === name ? "btn-primary" : "btn-quiet"}`}
+              >
+                <Icon size={16} aria-hidden /> {text.modes[name]}
+              </button>
+            ))}
+          </div>
           <ToolButton label={text.undo} disabled={!state.canUndo} onClick={undo}>
             <ArrowUUpLeftIcon size={16} aria-hidden />
           </ToolButton>
@@ -229,6 +288,7 @@ export function AtlasEditor({
               atlas={atlas}
               onPick={({ mapId: at, mark }) => {
                 viewRef.current?.goToMark(at, mark.id);
+                choose("select");
                 setItems([{ mapId: at, kind: "mark", id: mark.id }]);
               }}
             />
@@ -248,7 +308,9 @@ export function AtlasEditor({
               />
             )}
             <div className="wiki-float bg-wiki-bg! rounded-wiki flex flex-col gap-2 overflow-y-auto p-3 text-sm">
-              {items.length === 0 ? (
+              {mode.kind !== "select" ? (
+                <ModePanel mode={mode} onChange={setMode} />
+              ) : items.length === 0 ? (
                 <>
                   <p>{text.hint}</p>
                   <p className="text-wiki-muted text-xs">{text.secret}</p>
@@ -257,6 +319,7 @@ export function AtlasEditor({
                 <Selected
                   atlas={atlas}
                   items={items}
+                  naming={naming}
                   onRename={(id, name) => session.change(renameMark(atlas, id, name))}
                   onResize={resize}
                   onDuplicate={duplicate}
@@ -350,6 +413,7 @@ function Conflict({
 function Selected({
   atlas,
   items,
+  naming,
   onRename,
   onResize,
   onDuplicate,
@@ -357,6 +421,8 @@ function Selected({
 }: {
   atlas: Atlas;
   items: EditItem[];
+  /** El lugar recién puesto: el cursor va a su nombre. */
+  naming: string | null;
   onRename: (markId: string, name: string) => void;
   onResize: (factor: number) => void;
   onDuplicate: () => void;
@@ -380,7 +446,12 @@ function Selected({
             <p className="text-wiki-muted text-xs">{text.pageName}</p>
           </div>
         ) : (
-          <NameField key={`${mark.id}:${mark.name}`} mark={mark} onRename={onRename} />
+          <NameField
+            key={`${mark.id}:${mark.name}`}
+            mark={mark}
+            fresh={naming === mark.id && mark.name === text.newPlace}
+            onRename={onRename}
+          />
         )
       ) : (
         <h2 className="font-bold">
@@ -417,17 +488,24 @@ function Selected({
 
 function NameField({
   mark,
+  fresh,
   onRename,
 }: {
   mark: { id: string; name: string };
+  fresh: boolean;
   onRename: (markId: string, name: string) => void;
 }) {
   const [name, setName] = useState(mark.name);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (fresh) inputRef.current?.select();
+  }, [fresh]);
   const save = () => (name.trim() ? onRename(mark.id, name) : setName(mark.name));
   return (
     <label className="flex flex-col gap-1">
       <span className="text-wiki-muted text-xs">{text.name}</span>
       <input
+        ref={inputRef}
         value={name}
         maxLength={120}
         onChange={(event) => setName(event.target.value)}

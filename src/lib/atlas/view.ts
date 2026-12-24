@@ -21,6 +21,7 @@ export type Stage = {
   readonly motor: Motor;
   readonly zoom: number;
   toScreen: (world: Point) => Point;
+  toWorld: (screen: Point) => Point;
   redraw: () => void;
 };
 /** El editor: ve cada gesto antes que la cámara, y dibuja encima del mapa. */
@@ -34,6 +35,7 @@ export type AtlasTool = {
   /** Tocó sin arrastrar. */
   tap: (at: Gesture) => void;
   hover: (at: Gesture) => string;
+  leave: () => void;
   /** ¿Usó la tecla? */
   key: (event: KeyboardEvent) => boolean;
   selected: () => EngineHit[];
@@ -148,6 +150,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
       return camera.k;
     },
     toScreen,
+    toWorld: ([px, py]) => toWorld(px, py),
     redraw,
   });
 
@@ -223,6 +226,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
   // --- gestos
   const fingers = new Map<number, Point>();
   let drag: { px: number; py: number; x: number; y: number; moved: boolean } | null = null;
+  let space = false; // con la barra apretada se mueve el mapa, esté la herramienta que esté
   let held = false; // la herramienta se quedó con este arrastre
   let pinch: { distance: number; k: number } | null = null;
   let box = canvas.getBoundingClientRect();
@@ -262,7 +266,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
       drag = null;
     } else if (fingers.size === 1) {
       startDrag(point, false);
-      held = tool?.down(gesture(event)) ?? false;
+      held = (!space && tool?.down(gesture(event))) || false;
     }
   };
   const move = (event: PointerEvent) => {
@@ -270,7 +274,8 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     if (!fingers.has(event.pointerId)) {
       if (event.pointerType === "mouse") {
         canvas.style.cursor =
-          tool?.hover(gesture(event)) ?? (hit(point)?.k === "lugares" ? "pointer" : "grab");
+          (!space && tool?.hover(gesture(event))) ||
+          (hit(point)?.k === "lugares" ? "pointer" : "grab");
       }
       return;
     }
@@ -313,7 +318,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     }
     if (fingers.size === 0) pinch = null;
     if (!tapped) return;
-    if (tool) return tool.tap(gesture(event));
+    if (tool) return space ? undefined : tool.tap(gesture(event));
     const found = hit(local(event));
     const key =
       found?.k === "zonas"
@@ -333,7 +338,15 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
   const doubleClick = (event: MouseEvent) => {
     if (hit(local(event))?.k !== "lugares") zoomAt(1.9, ...local(event));
   };
+  const leave = () => tool?.leave();
+  const release = (event: KeyboardEvent) => {
+    if (event.key === " ") space = false;
+  };
   const key = (event: KeyboardEvent) => {
+    if (tool && event.key === " ") {
+      space = true;
+      return event.preventDefault();
+    }
     if (tool?.key(event)) return event.preventDefault();
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const step = 80 / camera.k;
@@ -362,6 +375,8 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
   canvas.addEventListener("wheel", wheel, { passive: false });
   canvas.addEventListener("dblclick", doubleClick);
   canvas.addEventListener("keydown", key);
+  canvas.addEventListener("pointerleave", leave);
+  window.addEventListener("keyup", release);
 
   const adopt = (next: Atlas) => {
     atlas = next;
@@ -456,6 +471,8 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
       canvas.removeEventListener("wheel", wheel);
       canvas.removeEventListener("dblclick", doubleClick);
       canvas.removeEventListener("keydown", key);
+      canvas.removeEventListener("pointerleave", leave);
+      window.removeEventListener("keyup", release);
       for (const map of atlas.maps) motor.tira(map.id); // suelta las imágenes grandes
     },
   };

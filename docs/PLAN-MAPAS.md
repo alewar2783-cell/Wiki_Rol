@@ -154,6 +154,13 @@ Va en tres partes, cada una en su PR:
 - **Los jugadores** no reciben revisiones, versiones ni avisos porque algo se movió o se quitó: lo ven la próxima vez que el mapa se actualiza. Un lugar nuevo nace oculto. Cambiarle el nombre a algo que ya ven avisa como siempre.
 - **Borrar un mapa** lo saca enseguida de la pantalla de quien lo veía. Avisa la función que lo borra, sin otro disparador en `maps`.
 
+*Segunda parte (2026-12-24):* sin migración.
+
+- **Poner** un lugar o un dibujo suelto, de los 75 que hay. Un lugar nuevo nace oculto y queda listo para escribir su nombre.
+- **Pincel** con las doce mezclas de la herramienta, o con un solo dibujo, y **goma**. Esquiva lugares, calles y caminos.
+- **Diferencia con la herramienta:** acá el pincel también pinta sobre el agua, porque la costa no se sube a la wiki. Lo que caiga en el mar se saca con la goma.
+- El tamaño de cada pieza sale de lo que ese mapa ya tiene dibujado.
+
 **Qué pasa al volver a importar un mapa.** Si no se editó en la wiki, se actualiza como siempre. Si se editó, el importador pregunta antes de guardar nada:
 
 | Qué | «Conservar lo editado» | «Reemplazar por el archivo» |

@@ -73,6 +73,11 @@ export type EngineHit =
   | InMap<"calles", EngineStreet>
   | InMap<"muros", EngineWall>;
 
+/** Pasa una curva suave por esos puntos. */
+export function curva(puntos: Point[], n?: number): Point[];
+/** A cuánto queda un punto de una línea. */
+export function aTrazo(linea: Point[], x: number, y: number): number;
+
 export class Motor {
   constructor(datos: EngineData, ruta?: string);
   /** Cuántos suelos grandes se guardan en memoria. */
@@ -83,7 +88,9 @@ export class Motor {
   arbol: Record<string, EngineNode>;
   hijos: Record<string, string[]>;
   /** Lo que se dibujó la última vez, con su lugar en la pantalla. */
-  vistos: (EngineHit & { sx?: number; sy?: number })[];
+  vistos: (EngineHit & { sx?: number; sy?: number; sw?: number; sh?: number })[];
+  /** Cuánto se ve cada mapa en este momento, de 0 a 1. */
+  a?: Record<string, number>;
   /** Cambia cuando cambian las zonas: con eso se rehacen las máscaras y los dueños. */
   vers: number;
   alCargar: () => void;
@@ -92,6 +99,14 @@ export class Motor {
   urlSuelo(mapa: string): string;
   urlIsla(mapa: string, isla: string): string;
   aMundo(mapa: string, p: Point): Point;
+  aMapa(mapa: string, q: Point): Point;
+  /** Por dónde pasa un camino, en el mundo. */
+  camino(mapa: string, camino: EngineRoad, a: Record<string, number>): Point[] | null;
+  /** El dibujo de una pieza. `lista`: ya se bajó. */
+  sprite(
+    pieza: string,
+    v?: number,
+  ): { i: HTMLImageElement & { lista?: boolean }; a: { w: number; h: number } } | null;
   marco(mapa: string): { x: number; y: number; w: number; h: number };
   dueno(mapa: string, x: number, y: number): string | null;
   lugar(mapa: string, id: string): EnginePlace | undefined;
