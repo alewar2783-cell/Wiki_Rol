@@ -1,0 +1,135 @@
+# Mapas que se acercan, dentro de la wiki: plan
+
+**Estado:** propuesta del 2026-12-23, solo documentos. **No hay nada programado.** Tamara probó la idea con una herramienta en su PC y quiere que termine dentro de la wiki. Contó que Alejo le delegó el sistema de mapas. Como `maps` y `map_fog` no se tocan sin su permiso expreso, falta que Alejo conteste [las preguntas del final](#preguntas-para-alejo).
+
+**Qué se logra:** un solo mapa del mundo que se explora como Google Maps. Al acercarse aparece el detalle de cada región, después la ciudad y después un edificio. Cada lugar abre su página de la wiki, y cada jugador ve solo lo que su partida descubrió.
+
+Los mapas de hoy, una imagen con pines, siguen igual. Lo nuevo es otra clase de mapa que convive con ellos.
+
+## Qué existe y qué falta
+
+| Ya está en la app | Se reutiliza | Qué falta |
+|---|---|---|
+| Un mapa con nombre, imagen, página asociada, expansión y visibilidad (`maps`) | **Sí.** Cada nivel (mundo, región, ciudad) es una fila de `maps`, y su imagen es el suelo pintado | Decir qué mapa va dentro de cuál, y en qué punto |
+| Pines que llevan a una página o a otro mapa (`map_pins`) | **La regla, no la tabla.** Un pin es de un solo mapa, y hay un tope de 300 | Un lugar que aparece en varios niveles con un solo nombre, una sola página y una sola visibilidad |
+| Capas de imagen (`map_layers`) | No | Dibujos sueltos: árboles, casas, calles y murallas |
+| Visor y edición de pines (Leaflet) | No. Muestra una imagen por pantalla | El motor de la herramienta de Tamara, que ya dibuja por niveles y está separado del editor |
+| Subida directa, dirección estable `/w/<mundo>/mapa/<id>` y copia en el dispositivo | **Sí** | Un tamaño mediano de cada suelo |
+| Buscador de páginas del formulario de un pin, y elección de quién ve algo | **Sí** | Nada |
+| Niebla por mapa y por partida (`map_fog`) | **Sí, más adelante** | Leer la de varios mapas a la vez y pintarla en el visor nuevo |
+| Bloque «Mapa» dentro de una página | **Sí** | Abrir en un lugar determinado |
+
+## Cómo se enlaza un lugar con su página
+
+- Al tocar un lugar, el GM elige una página con el buscador que ya existe, o crea una nueva con ese nombre.
+- **El lugar es uno solo aunque se vea en tres niveles.** Se enlaza, se renombra y se descubre una vez.
+- Con página, el lugar muestra el título de la página, y cambia si la página cambia de título. Sin página, muestra el nombre que escribió el GM.
+- Quien mira toca el lugar y ve la vista previa de siempre. Otro toque abre la página sin recargar.
+- Si el lugar es visible pero su página está oculta, sale «???» sin enlace, como los pines (S-06).
+- Se guarda el id de la página, no la dirección: cambiar un título no rompe nada.
+- En la página, el GM puede poner el bloque «Mapa» centrado en ese lugar.
+
+## Cómo se respeta lo oculto
+
+**Lo que un jugador no puede ver no sale del servidor.** Taparlo en la pantalla no alcanza.
+
+1. **Una sola función de lectura en la base** (`get_atlas`) arma el mapa para quien pregunta. Las tablas nuevas no se leen directo, igual que las de la ficha.
+2. Un lugar o una zona ocultos no viajan: ni nombre, ni posición, ni id, ni cuántos hay.
+3. Un camino viaja solo si se ven sus dos puntas.
+4. **Un mapa de adentro aparece solo si se ven el mapa y el lugar o la zona que lo contiene.** Si no, no viajan su dibujo, su imagen ni el dato de que existe.
+5. Todo nace oculto. Se descubre para todos, una campaña, una partida o un personaje, con las audiencias de hoy.
+6. «Ver como…» funciona desde el primer día. En los mapas de hoy todavía no (M-05).
+7. **El suelo y los dibujos sueltos se ven con el mapa.** Un secreto no se pinta en el suelo: se pone como lugar o zona. El editor lo avisa. Una isla secreta va en una imagen aparte.
+
+Al descubrir algo en plena sesión, a los jugadores les llega un aviso sin datos, como el de la niebla, y cada uno vuelve a pedir su mapa.
+
+## Cuánto ocupa
+
+Medido el 2026-12-23 con un juego de 9 mapas: 204 lugares (contando los que se repiten en varios niveles), 1 654 dibujos y suelos de 4 000 × 3 000 píxeles.
+
+| Qué | Peso | Dónde |
+|---|---|---|
+| 9 suelos grandes | 12,5 MB | Archivos de Supabase |
+| 9 suelos medianos (2 000 px) | 1,9 MB | Archivos de Supabase |
+| 9 miniaturas | 0,4 MB | Archivos de Supabase |
+| Las 161 piezas de dibujo, en WebP | 1,8 MB | En la app, iguales para todos |
+| Lugares, zonas, caminos y dibujos | 0,3 MB | Base de datos |
+
+- **Espacio:** unos 15 MB de archivos, el 1,5 % del plan gratis (1 GB). En la base (500 MB) casi no se nota.
+- **Primera visita:** unos 2 MB, porque baja el suelo mediano del mundo y las piezas. El resto se baja al acercarse.
+- **Recorrer todo de cerca:** unos 16 MB por dispositivo. Los 5 GB por mes de Supabase alcanzan para unos 300 recorridos completos, si no se usaran para otra cosa. Lo ya bajado queda en el dispositivo.
+- **Riesgo 1, el historial.** Guardar el dibujo entero en la auditoría con cada cambio sumaría hasta 100 KB por guardado: 1 000 guardados serían 100 MB. Por eso el dibujo va fuera de la auditoría, con sus últimas 20 versiones por mapa (unos 6 MB en total). Lugares, zonas y visibilidad sí quedan en la auditoría.
+- **Riesgo 2, los suelos viejos.** Cada vez que se repinta un suelo se sube otro archivo, de hasta 2 MB. Hay que borrar el que ya no se usa; hoy la app no lo hace (M-16).
+- **Riesgo 3, la copia en el dispositivo.** Audios y mapas comparten 50 lugares. Estos mapas usarían hasta 27, así que necesitan un tope propio.
+
+## Qué se toca en la base
+
+**Tablas nuevas**, que apuntan a `maps` y se borran con él:
+
+| Tabla | Qué guarda |
+|---|---|
+| `atlas_maps` | Mapa de arriba, centro, escala, qué lo contiene, dibujo y número de versión |
+| `atlas_places` | El lugar: nombre, página y quién lo ve |
+| `atlas_spots` | Dónde está ese lugar en cada mapa, con qué pieza y tamaño |
+| `atlas_zones` | Zonas e islas: borde, color, página y quién las ve |
+| `atlas_roads` | Caminos entre dos lugares |
+| `atlas_versions` | Las últimas 20 versiones de cada dibujo |
+
+**Lo que ya existe:**
+
+| Pieza | Cambio | ¿Se puede evitar? |
+|---|---|---|
+| `maps` | Ninguno en columnas, permisos ni disparadores. Recibe claves foráneas desde las tablas nuevas, y filas nuevas por el alta normal | — |
+| `map_layers`, `map_pins` | Ninguno | — |
+| `map_fog`, `map_fog_events` | Ninguno en la base. En la entrega 4, el código lee y guarda la niebla con las acciones de hoy | Sí, si se deja la niebla afuera |
+| `can_read_asset` | Una condición más: el suelo mediano y la imagen de una isla se leen si se ve su mapa o su isla | Sí para el mediano, bajando siempre el grande: la primera visita pasa de 2,1 a 2,4 MB, y las siguientes regiones pesan unas seis veces más |
+| `prune_deleted_audience` y el recálculo al entrar o salir de una partida | Sumar las tablas nuevas. Sin esto, borrar una partida puede fallar, como pasó con los mapas | No |
+| Exportar y restaurar un mundo (F12a) | Sumar las tablas nuevas a `EXPORT_TABLES` | No |
+
+La visibilidad del mapa se consulta al leer, no se copia a las tablas nuevas. Así no hace falta ningún disparador en `maps`.
+
+**Cómo se combina con la niebla:** cada mapa conserva la suya, y la del mapa de arriba también tapa a los de adentro. Sigue siendo solo visual (S-05): lo secreto se protege ocultando el lugar, no con niebla. Si un suelo se repinta con el mismo tamaño, su niebla no se borra.
+
+## Entregas
+
+Cada una es un PR y se publica sola.
+
+### M1. Ver
+
+- Tablas nuevas, `get_atlas` y el visor, también en celular. Una migración.
+- El GM importa un archivo que exporta la herramienta de Tamara. Los mapas de la campaña entran por ahí: **nunca pasan por el repositorio**.
+- Todo entra oculto, aunque el archivo diga otra cosa.
+
+*Terminado cuando:* pgTAP prueba que una jugadora no recibe un lugar oculto, un camino con una punta oculta ni un mapa de adentro sin descubrir, y un e2e con un mapa inventado se acerca del mundo a una ciudad en 375 px.
+
+### M2. Enlazar y descubrir
+
+- Elegir la página de cada lugar, decidir quién lo ve, un botón «Descubrir para esta partida», «Ver como…» y el aviso en vivo.
+
+*Terminado cuando:* el GM descubre un lugar y aparece en la pantalla de la jugadora sin recargar; el jugador de otra partida no lo recibe.
+
+### M3. Editar
+
+- El editor completo dentro de la wiki, solo en escritorio: mover, piezas, pincel, caminos, zonas, deshacer y guardado automático.
+- Si el mapa cambió en otra pestaña, avisa antes de pisar.
+- **Pintar el suelo sigue en la PC de Tamara:** es un programa en Python que tarda medio minuto. En la web se sube la imagen terminada. Pasarlo al navegador es otra tarea.
+
+*Terminado cuando:* se puede hacer desde la wiki todo lo que hoy hace la herramienta, menos pintar el suelo.
+
+### M4. Niebla (opcional)
+
+- Ver y pintar la niebla en estos mapas, sin cambiar sus tablas.
+
+**Afuera por ahora:** usar estos mapas sin internet, pines de los jugadores (M-04) y fichas que se mueven por el mapa.
+
+## Preguntas para Alejo
+
+1. **¿Autorizás tablas nuevas que apunten a `maps`, y que un mapa con dibujo se abra con el visor nuevo?** No cambian columnas, permisos ni disparadores de `maps`, `map_layers` ni `map_pins`. *Recomendado: sí. Sin esto no hay plan.*
+2. **¿Autorizás sumar una condición a `can_read_asset`** para el suelo mediano y las islas? *Recomendado: sí. Si no, se baja siempre el suelo grande y las islas secretas quedan para después.*
+3. **¿Autorizás sumar las tablas nuevas a la limpieza de audiencias y a exportar y restaurar?** Son funciones que hoy también usan `maps`. *Recomendado: sí. Va junto con la 1.*
+4. **Niebla: ¿la dejamos afuera hasta la M4, o autorizás desde ahora que el visor nuevo lea y guarde en `map_fog`?** *Recomendado: afuera. Descubrir lugares ya cubre lo secreto.*
+5. **¿El dibujo puede quedar fuera de la auditoría, con sus últimas 20 versiones aparte?** *Recomendado: sí, por espacio.*
+6. **¿Las 161 piezas (árboles, casas, torres) pueden ir en el repositorio?** Son dibujos genéricos hechos por código, sin nada de la campaña. Así no gastan la transferencia de Supabase. También hace falta el OK de Tamara, que las hizo. *Recomendado: sí.*
+7. **¿Cuándo entra?** *Recomendado: después de publicar T6, T9 y T10, y nunca antes del 2027-01-01. La migración toma el primer número libre ese día.*
+
+Aplicar cualquier migración a la base real sigue pidiendo un OK aparte, con respaldo y `--dry-run`.
