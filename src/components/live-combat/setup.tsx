@@ -6,6 +6,7 @@ import { BandaidsIcon } from "@/components/icons/bandaids";
 import { CheckIcon } from "@/components/icons/check";
 import { EyeIcon } from "@/components/icons/eye";
 import { EyeSlashIcon } from "@/components/icons/eye-slash";
+import { DiceFiveIcon } from "@/components/icons/dice-five";
 import { InfoIcon } from "@/components/icons/info";
 import { PlusIcon } from "@/components/icons/plus";
 import { SwordIcon } from "@/components/icons/sword";
@@ -16,6 +17,7 @@ import { lower } from "@/lib/live-combat/fight";
 import { MAX_FIGHTERS } from "@/lib/live-combat/schema";
 import type { CombatDesk } from "@/server/queries/live-combat";
 import { Catalog, type Incoming } from "./catalog";
+import { PastNotes } from "./notes";
 import { Avatar, Count, list, Note } from "./parts";
 
 const t = esLiveCombat.setup;
@@ -27,10 +29,13 @@ export function Setup({
   worldSlug,
   desk,
   onStart,
+  onSimulate,
 }: {
   worldSlug: string;
   desk: CombatDesk;
   onStart: (fighters: FighterInput[]) => Promise<boolean>;
+  /** La misma pelea, jugada sola: se decide después si va a la partida. */
+  onSimulate: (fighters: FighterInput[]) => Promise<void>;
 }) {
   const { past, room } = desk;
   // Cada personaje, su color: así se distinguen de un vistazo
@@ -84,23 +89,28 @@ export function Setup({
       }),
     );
 
+  const fighters = () => [
+    ...going.map(({ fighter, participationId }): FighterInput => ({
+      ...fighter,
+      side: "party",
+      effects: (past.lasting.find((one) => one.pj === participationId)?.effects ?? []).map(
+        (one) => ({ ...one, rounds: null, until: null, causes: {} }),
+      ),
+    })),
+    ...enemies.flatMap(({ fighter, count, hidden }) =>
+      Array.from({ length: count }, (): FighterInput => ({ ...fighter, side: "enemy", hidden })),
+    ),
+  ];
   const start = async () => {
     setStarting(true);
-    const fighters = [
-      ...going.map(({ fighter, participationId }): FighterInput => ({
-        ...fighter,
-        side: "party",
-        effects: (past.lasting.find((one) => one.pj === participationId)?.effects ?? []).map(
-          (one) => ({ ...one, rounds: null, until: null, causes: {} }),
-        ),
-      })),
-      ...enemies.flatMap(({ fighter, count, hidden }) =>
-        Array.from({ length: count }, (): FighterInput => ({ ...fighter, side: "enemy", hidden })),
-      ),
-    ];
-    const started = await onStart(fighters);
-    if (!started) setStarting(false);
+    if (!(await onStart(fighters()))) setStarting(false);
   };
+  const simulate = async () => {
+    setStarting(true);
+    await onSimulate(fighters());
+    setStarting(false);
+  };
+  const notReady = starting || going.length === 0 || enemies.length === 0 || total > MAX_FIGHTERS;
 
   const lasting = past.lasting.flatMap((one) =>
     one.effects.map((effect) => `${one.name}: ${lower(effect.name)}`),
@@ -235,6 +245,16 @@ export function Setup({
           )}
         </section>
       </div>
+      {past.last && past.last.notes.length > 0 && (
+        <details className="wiki-glass px-4 py-2">
+          <summary className="text-wiki-link flex min-h-9 cursor-pointer items-center text-sm">
+            {esLiveCombat.notes.ofLast}
+          </summary>
+          <div className="pb-2">
+            <PastNotes notes={past.last.notes} />
+          </div>
+        </details>
+      )}
       <div className="bg-wiki-canvas border-wiki-glass-line-strong rounded-wiki-panel sticky -bottom-8 z-10 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border p-2 max-md:pr-20">
         {total > MAX_FIGHTERS ? (
           <p className="text-wiki-danger text-sm">{t.tooMany}</p>
@@ -247,7 +267,16 @@ export function Setup({
         )}
         <button
           type="button"
-          disabled={starting || going.length === 0 || enemies.length === 0 || total > MAX_FIGHTERS}
+          disabled={notReady}
+          onClick={() => void simulate()}
+          className="btn btn-lg text-base"
+        >
+          <DiceFiveIcon size={20} />
+          {esLiveCombat.sim.open}
+        </button>
+        <button
+          type="button"
+          disabled={notReady}
           onClick={() => void start()}
           className="btn btn-primary btn-lg text-base font-bold"
         >

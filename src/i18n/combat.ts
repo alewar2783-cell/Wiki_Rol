@@ -14,8 +14,9 @@ export const esCombat = {
       `«${name}»: solo se descuenta el maná; sus otros costos se ignoran en la pelea.`,
   },
   setup: {
-    title: "Simulador de combate",
-    intro: "Armá los bandos y corré la pelea. Las fichas no cambian.",
+    title: "Combate",
+    intro:
+      "Armá los bandos y corré la pelea. Nada de esto toca la partida; para simular y aplicar, usá «En la partida».",
     system: (name: string) => `Sistema: ${name}`,
     count: (n: number, max: number) => `${n} / ${max}`,
     sideName: "Nombre del bando",

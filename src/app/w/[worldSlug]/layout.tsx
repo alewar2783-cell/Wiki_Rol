@@ -85,7 +85,6 @@ async function WorldFrame({
     viewAs,
     scope,
     seen: viewAsTree && treeIds(viewAsTree),
-    hasSimulator: editing && !!combat && combat.system !== "none",
     hasCombat: combat?.system === "rolleandou",
   });
   // El tema (F7): el del mundo con lo que cambia la campaña del contexto. Si la persona prefiere el aspecto estándar,

@@ -27,7 +27,7 @@ async function setSystem(gm: Page, value: "none" | "rolleandou") {
 async function buildFight(gm: Page) {
   await gm.goto("/w/eldoria/simulador");
   await gm.waitForLoadState("networkidle");
-  await expect(gm.getByRole("heading", { name: "Simulador de combate", level: 1 })).toBeVisible();
+  await expect(gm.getByRole("heading", { name: "Combate", level: 1 })).toBeVisible();
   const one = sideOf(gm, 0);
   await one.locator("select").selectOption({ label: "Lyra" });
   await one.getByRole("button", { name: "Agregar", exact: true }).click();
@@ -116,12 +116,14 @@ test("el GM activa Rolleandou, arma y corre una pelea sin tocar las fichas, y An
   // 1. Ajustes → Combate → Rolleandou → Guardar
   await setSystem(gm, "rolleandou");
 
-  // …y en el menú aparece «Simulador»
+  // …y en el menú aparece «Combate», con el Simulador adentro
   await gm.goto("/w/eldoria");
   await gm.waitForLoadState("networkidle");
   await openSection(gm, "Herramientas");
-  const menu = gm.getByRole("link", { name: "Simulador", exact: true }).filter({ visible: true });
+  const menu = gm.getByRole("link", { name: "Combate", exact: true }).filter({ visible: true });
   await expect(menu.first()).toBeVisible();
+  await gm.goto("/w/eldoria/combate");
+  await expect(gm.getByRole("link", { name: "Simulador", exact: true })).toBeVisible();
 
   // Lo que tienen las fichas antes de pelear (el GM juega en «Los Lobos»: su registro de tiradas trae las del seed)
   await playLosLobos(gm);
@@ -170,7 +172,7 @@ test("el GM activa Rolleandou, arma y corre una pelea sin tocar las fichas, y An
   await ana.goto("/w/eldoria/simulador");
   // (la pantalla se transmite con 200 aunque sea un 404: se comprueba lo que se ve)
   await expect(ana.getByText("Página no encontrada")).toBeVisible();
-  await expect(ana.getByRole("heading", { name: "Simulador de combate" })).toHaveCount(0);
+  await expect(ana.getByRole("heading", { name: "Combate", exact: true })).toHaveCount(0);
   await ana.goto("/w/eldoria");
   await ana.waitForLoadState("networkidle");
   await expect(ana.getByRole("link", { name: "Simulador", exact: true })).toHaveCount(0);

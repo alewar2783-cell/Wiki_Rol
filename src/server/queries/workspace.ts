@@ -88,7 +88,6 @@ export async function getWorkspaceCards({
   viewAs,
   scope = null,
   seen,
-  hasSimulator,
   hasCombat,
 }: {
   world: WorldContext;
@@ -97,7 +96,6 @@ export async function getWorkspaceCards({
   scope?: PlaythroughScope | null;
   /** «Ver como…»: las páginas que ve ese personaje. */
   seen: ReadonlySet<string> | null;
-  hasSimulator: boolean;
   /** Combate en vivo: el sistema del mundo es Rolleandou. */
   hasCombat: boolean;
 }): Promise<{ cards: Card[]; sections: Section[] }> {
@@ -170,7 +168,6 @@ export async function getWorkspaceCards({
   if (editing) {
     const bestiary = tool("bestiario", "bestiary", es.nav.bestiary);
     const music = tool("musica", "music", es.nav.music);
-    const simulator = tool("simulador", "simulator", es.nav.simulator);
     const allSheetsCard = tool("fichas", "sheets", es.nav.sheets);
     const requestCard = (request: GmRequest): Card => ({
       href: `${root}/solicitudes/${request.id}`,
@@ -206,7 +203,6 @@ export async function getWorkspaceCards({
         ...time,
         allDungeons,
         ...(hasCombat ? [combat] : []),
-        ...(hasSimulator ? [simulator] : []),
         music,
         roulette,
         bestiary,
@@ -263,13 +259,7 @@ export async function getWorkspaceCards({
           title: text.sections.tools,
           count: pending.length,
           groups: [
-            group(text.groups.table, [
-              hasCombat && combat,
-              hasSimulator && simulator,
-              dice,
-              music,
-              roulette,
-            ]),
+            group(text.groups.table, [hasCombat && combat, dice, music, roulette]),
             group(es.nav.requests, [
               ...pending.map(requestCard),
               ...answered.slice(0, ANSWERED_SHOWN).map(requestCard),

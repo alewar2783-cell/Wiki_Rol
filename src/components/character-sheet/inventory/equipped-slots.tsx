@@ -12,14 +12,17 @@ import { DiamondIcon } from "@/components/icons/diamond";
 import { HandIcon } from "@/components/icons/hand";
 import { ShieldCheckIcon } from "@/components/icons/shield-check";
 import { SwordIcon } from "@/components/icons/sword";
+import { XIcon } from "@/components/icons/x";
 import type { IconComponent } from "@/components/icons/icon";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ImageInfo } from "@/server/queries/assets";
 import { FoldSection } from "../fold-section";
 import { sheetCard, sheetTile } from "../look";
 import { NumberBox } from "../sheet-field";
 import type { ModuleContext } from "../sheet-module";
+import type { ItemChange } from "./item-changes";
+import { SlotSelect } from "./slot-select";
 
 const ZONE_ICONS: Record<EquipmentZone, IconComponent> = {
   cabeza: CrownIcon,
@@ -33,19 +36,27 @@ const ZONE_ICONS: Record<EquipmentZone, IconComponent> = {
 // Lo que el personaje lleva puesto, por espacio. Si el GM baja un límite por debajo de lo usado no
 // se desequipa nada: se ve en rojo y no entra nada más.
 
-function ItemLinks({ items }: { items: SheetItem[] }) {
+function ItemLinks({
+  items,
+  extra,
+}: {
+  items: SheetItem[];
+  /** Lo que va al lado de cada uno: quitarlo o elegirle un espacio. */
+  extra?: (item: SheetItem) => ReactNode;
+}) {
   const { itemHref } = useSheetLinks();
   return items.length > 0 ? (
     <ul className="flex flex-col">
       {items.map((item) => (
-        <li key={item.id} className="min-w-0 truncate">
+        <li key={item.id} className="flex min-w-0 items-center gap-2">
           <Link
             href={itemHref(item.id)}
             scroll={false}
-            className="text-wiki-link text-sm hover:underline"
+            className="text-wiki-link min-w-0 flex-1 truncate text-sm hover:underline"
           >
             {item.name}
           </Link>
+          {extra?.(item)}
         </li>
       ))}
     </ul>
@@ -59,6 +70,8 @@ export function EquippedSlots({
   context,
   sheetId,
   figure = null,
+  change,
+  itemErrors,
 }: {
   sheetId: string;
   modules: SheetModule[];
@@ -67,6 +80,8 @@ export function EquippedSlots({
   context: ModuleContext;
   /** El retrato del personaje; sin él, una silueta. */
   figure?: ImageInfo | null;
+  change: (id: string, patch: ItemChange) => void;
+  itemErrors: Record<string, string>;
 }) {
   const [openZone, setOpenZone] = useState<EquipmentZone | null>(null);
   const t = es.inventory;
@@ -85,6 +100,17 @@ export function EquippedSlots({
     .filter((group) => group.slots.length > 0);
   if (groups.length === 0 && loose.length === 0) return null;
   const canChangeLimit = context.isGm && context.canEdit;
+  const { canEdit } = context;
+  const slotList = usage.map(({ key, label }) => ({ key, label }));
+  const withErrors = items.filter((item) => itemErrors[item.id]);
+  // Primero lo que ya lleva puesto sin espacio, después lo que por su nombre va en la misma zona, y el resto
+  const candidates = (slot: (typeof usage)[number]) => {
+    const rank = (item: SheetItem) =>
+      loose.includes(item) ? 0 : itemZone(item) === zoneOf(slot.label) ? 1 : 2;
+    return items
+      .filter((item) => !slot.items.includes(item))
+      .toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "es"));
+  };
   const slotCard = (slot: (typeof usage)[number]) => {
     const error = context.errors[slot.fieldId];
     return (
@@ -120,9 +146,39 @@ export function EquippedSlots({
           </span>
         </div>
         {slot.items.length > 0 ? (
-          <ItemLinks items={slot.items} />
+          <ItemLinks
+            items={slot.items}
+            extra={(item) =>
+              canEdit && (
+                <button
+                  type="button"
+                  aria-label={t.takeOff(item.name)}
+                  title={t.takeOff(item.name)}
+                  onClick={() => change(item.id, { equipped: false })}
+                  className="text-wiki-muted hover:text-wiki-text grid size-7 shrink-0 place-items-center pointer-coarse:size-11"
+                >
+                  <XIcon size={14} aria-hidden />
+                </button>
+              )
+            }
+          />
         ) : (
           <span className="text-wiki-muted text-sm">—</span>
+        )}
+        {canEdit && slot.used < slot.capacity && items.length > slot.items.length && (
+          <select
+            aria-label={t.putInSlot(slot.label)}
+            value=""
+            onChange={(event) => change(event.target.value, { slotKey: slot.key, equipped: true })}
+            className="border-wiki-border bg-wiki-control rounded-wiki mt-1 h-9 w-full min-w-0 border px-2 text-sm pointer-coarse:h-11"
+          >
+            <option value="">{t.putHere}</option>
+            {candidates(slot).map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
         )}
         {error && (
           <p role="alert" className="text-wiki-danger text-xs">
@@ -241,6 +297,11 @@ export function EquippedSlots({
                   {t.zoneClose}
                 </button>
               </div>
+              {withErrors.map((item) => (
+                <p key={item.id} role="alert" className="text-wiki-danger text-sm">
+                  {item.name}: {itemErrors[item.id]}
+                </p>
+              ))}
               <div className="grid gap-2.5 pane-md:grid-cols-2">
                 {(byZone.get(openZone) ?? []).map(slotCard)}
               </div>
@@ -249,7 +310,22 @@ export function EquippedSlots({
                   <h4 className="text-wiki-muted text-xs font-semibold tracking-wide uppercase">
                     {t.noSlot}
                   </h4>
-                  <ItemLinks items={looseIn.get(openZone) ?? []} />
+                  {canEdit && slotList.length > 0 && (
+                    <p className="text-wiki-muted text-xs">{t.looseHint}</p>
+                  )}
+                  <ItemLinks
+                    items={looseIn.get(openZone) ?? []}
+                    extra={(item) =>
+                      canEdit &&
+                      slotList.length > 0 && (
+                        <SlotSelect
+                          item={item}
+                          slots={slotList}
+                          onChange={(slotKey) => change(item.id, { slotKey })}
+                        />
+                      )
+                    }
+                  />
                 </section>
               )}
             </div>

@@ -36,18 +36,10 @@ async function ToolsHomeContent({ params }: { params: Promise<{ worldSlug: strin
       id: "combat",
       href: `${root}/combate`,
       title: es.nav.liveCombat,
-      note: t.combatNote,
+      note: editing ? t.combatGmNote : t.combatNote,
     },
-    // El simulador y la música son solo del GM: un jugador no se entera de que existen
-    editing &&
-      !!combat &&
-      combat.system !== "none" && {
-        id: "simulator",
-        href: `${root}/simulador`,
-        title: es.nav.simulator,
-        note: t.simulatorNote,
-      },
     { id: "dice", href: `${root}/dados`, title: es.nav.dice, note: t.diceNote },
+    // La música es solo del GM: un jugador no se entera de que existe
     editing && {
       id: "music",
       href: `${root}/musica`,

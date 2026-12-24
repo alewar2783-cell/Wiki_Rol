@@ -48,7 +48,7 @@ const emptyAdjust = (): StatAdjust => ({
 });
 
 /** Recalcula `Combatant.mods` sumando todos sus efectos activos (sin entradas vacías). */
-function recomputeMods(ctx: AttackContext, targetId: string): void {
+export function recomputeMods(ctx: AttackContext, targetId: string): void {
   const target = getCombatant(ctx, targetId);
   const mods: Partial<Record<StatKey, StatAdjust>> = {};
   for (const effect of ctx.effects[targetId] ?? []) {

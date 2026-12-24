@@ -1,7 +1,16 @@
 import { diceMax, rollStat } from "@/engines/combat/dice";
 import { ATTACK_STATS, type BasicAttackKind, type StatKey } from "@/engines/combat/types";
 import { esLiveCombat } from "@/i18n/live-combat";
-import type { Fight, Fighter, LiveEffect, Notice, NoticeTopic, Shown } from "./types";
+import type {
+  EffectMod,
+  Fight,
+  Fighter,
+  LiveEffect,
+  Notice,
+  NoticeTopic,
+  PublicNote,
+  Shown,
+} from "./types";
 
 // La pelea: orden, turnos, vida y efectos. No toca la pantalla ni la base. Las funciones CAMBIAN la pelea que reciben:
 // quien las llama trabaja sobre una copia. Lo que ve un jugador se arma aparte, en player-view.ts.
@@ -115,7 +124,10 @@ export const alreadyPaid = (f: Fight, c: Fighter, abilityId: string | null) =>
 /** Gasta el maná de una habilidad. */
 export function spend(f: Fight, c: Fighter, abilityId: string | null, cost: number) {
   if (cost > 0) c.mana = Math.max(0, c.mana - cost);
-  if (abilityId) c.used = { abilityId, round: roundOf(f, c) };
+  if (!abilityId) return;
+  c.used = { abilityId, round: roundOf(f, c) };
+  const ability = c.abilities.find((one) => one.id === abilityId);
+  if (ability?.uses) ability.uses -= 1;
 }
 
 // ── Empezar ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -318,7 +330,7 @@ export function changeHp(
 export function putEffect(
   f: Fight,
   ids: readonly string[],
-  effect: { name: string; damage: number },
+  effect: { name: string; damage: number; mods?: EffectMod[] },
   rounds: number | null,
   cause: string | null = null,
 ) {
@@ -365,6 +377,35 @@ export function removeEffect(f: Fight, id: string, name: string) {
   const c = get(f, id);
   if (c) c.effects = c.effects.filter((one) => one.name !== name);
 }
+
+// ── Notas de cada turno ──────────────────────────────────────────────────────────────────────────────────────────
+// Lo que la app no pudo reflejar. Son del GM; los jugadores ven solo las que él muestra.
+
+export const MAX_NOTES = 200;
+export const MAX_NOTE = 500;
+export function addNote(f: Fight, text: string, shown = false) {
+  const clean = text.trim().slice(0, MAX_NOTE);
+  if (!clean) return;
+  const note = { id: newId(), round: f.round, who: f.turn, text: clean, shown };
+  f.notes = [...(f.notes ?? []), note].slice(-MAX_NOTES);
+}
+export function showNote(f: Fight, id: string, shown: boolean) {
+  const note = f.notes?.find((one) => one.id === id);
+  if (note) note.shown = shown;
+}
+export function removeNote(f: Fight, id: string) {
+  f.notes = f.notes?.filter((one) => one.id !== id);
+}
+
+/** Las notas mostradas, de la más nueva a la más vieja. Nunca dicen que había alguien oculto. */
+export const publicNotes = (f: Fight): PublicNote[] =>
+  (f.notes ?? [])
+    .filter((one) => one.shown)
+    .map((one) => {
+      const c = get(f, one.who);
+      return { who: c && !c.hidden ? publicName(f, c) : null, text: one.text };
+    })
+    .reverse();
 
 // ── Lo que hace el GM con cada uno ───────────────────────────────────────────────────────────────────────────────
 
@@ -477,6 +518,11 @@ export function finish(f: Fight, now = Date.now()) {
   });
   const rivals = f.people.filter((c) => c.side === "enemy");
   const seen = lastSeen(f);
+  const notes = (f.notes ?? []).map(({ round, who, text, shown }) => {
+    const c = get(f, who);
+    return { round, who: c ? nameOf(f, c) : "", text, shown };
+  });
+  const shown = publicNotes(f);
   f.summary = {
     rounds: f.round,
     minutes: Math.max(1, Math.round((now - f.startedAt) / 60000)),
@@ -489,12 +535,14 @@ export function finish(f: Fight, now = Date.now()) {
         .map(({ name, damage }) => ({ name, damage }));
       return c.pj && effects.length > 0 ? [{ pj: c.pj, name: c.name, effects }] : [];
     }),
+    ...(notes.length > 0 ? { notes } : {}),
     // Si nunca vieron un turno, para ellos no hubo pelea
     pub: seen && {
       rounds: seen.round,
       enemies: rivals
         .filter((c) => !c.hidden)
         .map((c) => ({ name: publicName(f, c), word: c.show.hp ? wordOf(c) : null })),
+      ...(shown.length > 0 ? { notes: shown } : {}),
     },
   };
   f.attack = null;

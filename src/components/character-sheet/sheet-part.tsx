@@ -91,7 +91,7 @@ export function SheetItemScreen({
   page,
   itemId,
 }: Shared & { itemId: string }) {
-  const changes = useItemChanges(inventory?.items ?? NO_ITEMS, worldSlug);
+  const changes = useItemChanges(inventory?.items ?? NO_ITEMS, worldSlug, sheet.fields);
   const item = changes.items.find((one) => one.id === itemId);
   const targets = useMemo(() => effectTargets(sheet.fields), [sheet.fields]);
   const lines = useMemo(

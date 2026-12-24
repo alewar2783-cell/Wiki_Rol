@@ -248,7 +248,7 @@ export function SheetScreen({
       }),
     [sheet.fields, pending],
   );
-  const itemChanges = useItemChanges(inventory?.items ?? NO_ITEMS, worldSlug);
+  const itemChanges = useItemChanges(inventory?.items ?? NO_ITEMS, worldSlug, fields);
   const saveAbility = useCallback(
     (id: string, patch: AbilityChange) => updateAbility({ worldSlug, id, patch }),
     [worldSlug],

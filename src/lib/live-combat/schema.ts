@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { abilityCombatSchema } from "@/lib/combat/ability-schema";
+import { MAX_NOTE, MAX_NOTES } from "./fight";
 import type { Fight } from "./types";
 
 // La forma de una pelea guardada. La escribe la pantalla del GM (y la lee solo él): se comprueba al guardar y al leer
@@ -6,6 +8,7 @@ import type { Fight } from "./types";
 
 const text = z.string().max(400);
 const id = z.string().max(60);
+const noteText = z.string().max(MAX_NOTE);
 const int = z.number().int().min(-99999).max(99999);
 const round = z.number().int().min(0).max(9999);
 const kind = z.enum(["melee", "unarmed", "ranged", "magic"]);
@@ -42,6 +45,8 @@ const fighter = z.object({
         attack: z.object({ kind, mult: z.number(), crit: z.number() }).nullable(),
         onHit: z.string().max(600),
         secret: z.boolean(),
+        combat: abilityCombatSchema.nullish(),
+        uses: int.nullish(),
       }),
     )
     .max(80),
@@ -57,6 +62,17 @@ const fighter = z.object({
         rounds: round.nullable(),
         until: round.nullable(),
         causes: z.record(z.string(), round.nullable()),
+        mods: z
+          .array(
+            z.object({
+              stat,
+              op: z.enum(["flat", "percent"]),
+              value: z.number().min(-1e6).max(1e6),
+              appliesTo: z.enum(["roll", "max", "both"]),
+            }),
+          )
+          .max(30)
+          .optional(),
       }),
     )
     .max(60),
@@ -144,10 +160,18 @@ const summary = z.object({
   enemies: z.array(summaryRow),
   rested: z.boolean(),
   lasting,
+  notes: z
+    .array(z.object({ round, who: text, text: noteText, shown: z.boolean() }))
+    .max(MAX_NOTES)
+    .optional(),
   pub: z
     .object({
       rounds: round,
       enemies: z.array(z.object({ name: text, word: text.nullable() })),
+      notes: z
+        .array(z.object({ who: text.nullable(), text: noteText }))
+        .max(MAX_NOTES)
+        .optional(),
     })
     .nullable(),
 });
@@ -181,6 +205,10 @@ export const fightSchema: z.ZodType<Fight> = z.object({
     .nullable(),
   proposal: proposal.nullable(),
   startedAt: z.number(),
+  notes: z
+    .array(z.object({ id, round, who: id.nullable(), text: noteText, shown: z.boolean() }))
+    .max(MAX_NOTES)
+    .optional(),
   summary: summary.nullable(),
   origin: z
     .object({

@@ -10,6 +10,8 @@
 /* Dos columnas en una notebook de 1280 px con las listas abiertas (bestiario) */
 @custom-variant pane-duo (@container panel (width >= 40rem));
 @custom-variant pane-lg (@container panel (width >= 48rem));
+/* La pelea en dos columnas: entra una tablet apaisada con la columna de la izquierda abierta */
+@custom-variant pane-desk (@container panel (width >= 44rem));
 @custom-variant pane-xl (@container panel (width >= 64rem));
 
 /*

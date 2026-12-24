@@ -18,6 +18,7 @@ import { TrashIcon } from "@/components/icons/trash";
 import { XIcon } from "@/components/icons/x";
 import { MenuSeparator } from "@/components/shell/ui";
 import { esLiveCombat } from "@/i18n/live-combat";
+import { effectParts } from "@/lib/combat/log-text";
 import { coverWith, evaluate } from "@/lib/live-combat/attack";
 import {
   activeEffects,
@@ -332,6 +333,11 @@ export function EffectMenu({
     <>
       <p className="px-2.5 pt-1.5 pb-1">
         <b>{esLiveCombat.desk.effectOf(effect.name, nameOf(fight, c))}</b>
+        {effect.mods && effect.mods.length > 0 && (
+          <span className="text-wiki-muted block text-sm">
+            {t.changes(effectParts(effect.mods, null).join(", "))}
+          </span>
+        )}
         {causes.length > 0 && (
           <span className="text-wiki-muted block text-sm">
             {t.caused(list(causes.map((one) => one.name)))}

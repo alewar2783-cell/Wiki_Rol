@@ -26,6 +26,7 @@ import { visibleLines } from "../effects/effect-lines-model";
 import { GiveForm } from "./give-form";
 import type { ItemChange } from "./item-changes";
 import { ItemForm } from "./item-form";
+import { SlotSelect } from "./slot-select";
 import { ItemPage } from "./item-page";
 
 // Un objeto abierto. El de una ficha va en su propio panel, al lado (/fichas/<id>/objeto/<id>); en el catálogo ocupa el
@@ -287,7 +288,6 @@ export function SheetItemPanel({
           <div className="divide-wiki-line border-wiki-line flex flex-col divide-y border-y text-sm">
             <label className="flex min-h-10 items-center gap-2 pointer-coarse:min-h-11">
               <span className="text-wiki-muted mr-auto">{t.columns.equipped}</span>
-              {slot && <span className="text-wiki-muted text-xs">{slot.label}</span>}
               <input
                 type="checkbox"
                 aria-label={t.columns.equipped}
@@ -297,6 +297,20 @@ export function SheetItemPanel({
                 className="size-4"
               />
             </label>
+            {!editing && (slots.length > 0 || slot) && (
+              <div className="flex min-h-10 items-center gap-2 pointer-coarse:min-h-11">
+                <span className="text-wiki-muted mr-auto">{t.goesIn}</span>
+                {canEdit ? (
+                  <SlotSelect
+                    item={item}
+                    slots={slots}
+                    onChange={(slotKey) => change(item.id, { slotKey })}
+                  />
+                ) : (
+                  <span>{slot?.label ?? t.noSlot}</span>
+                )}
+              </div>
+            )}
             {!editing && (
               <div className="flex min-h-10 items-center gap-1 pointer-coarse:min-h-11">
                 <span className="text-wiki-muted mr-auto">{t.form.quantity}</span>

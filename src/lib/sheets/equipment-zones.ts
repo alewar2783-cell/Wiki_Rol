@@ -46,3 +46,29 @@ export function itemZone(item: { name: string; types: readonly string[] }): Equi
   if (types.some((type) => /\breliquias?\b/.test(type))) return "reliquias";
   return zoneMatch(item.name) ?? "reliquias";
 }
+
+const FILLER = new Set(["de", "del", "la", "las", "el", "los", "y", "o", "un", "una"]);
+// «anillos» y «anillo», «brazaletes» y «brazalete», «collares» y «collar» quedan iguales
+const stem = (word: string) => word.replace(/(es|s|e)$/, "");
+const wordsOf = (text: string) =>
+  normalize(text)
+    .split(/[^a-z0-9ñ]+/)
+    .filter((word) => word.length > 2 && !FILLER.has(word))
+    .map(stem);
+
+/**
+ * El espacio que le toca a un objeto por su nombre o su tipo («Anillo de fuego» a «Anillos»), si es uno solo y tiene
+ * lugar. Sin una respuesta clara, ninguno: lo elige la persona.
+ */
+export function slotFor(
+  item: { name: string; types: readonly string[]; slotCost: number },
+  slots: readonly { key: string; label: string; used: number; capacity: number }[],
+): string | null {
+  const words = new Set([item.name, ...item.types].flatMap(wordsOf));
+  const match = slots.filter((slot) => {
+    const own = wordsOf(slot.label);
+    return own.length > 0 && own.every((word) => words.has(word));
+  });
+  const [only] = match;
+  return match.length === 1 && only && only.used + item.slotCost <= only.capacity ? only.key : null;
+}

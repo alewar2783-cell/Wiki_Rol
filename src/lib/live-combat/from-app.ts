@@ -1,4 +1,4 @@
-import type { AbilityCombat, EffectRoll } from "@/engines/combat/ability";
+import type { AbilityCombat, CombatStatMod, EffectRoll } from "@/engines/combat/ability";
 import { rollStat } from "@/engines/combat/dice";
 import type { Combatant, StatKey } from "@/engines/combat/types";
 import { type Node, parseFormula, variablesOf } from "@/engines/formula/parse";
@@ -71,6 +71,31 @@ const describeRolls = (rolls: readonly EffectRoll[]): string =>
     .join(", ")
     .slice(0, 600);
 
+/** La habilidad para el motor, con las variables ya puestas (lo que falte vale 0). */
+function resolveCombat(
+  combat: AbilityCombat | null,
+  vars: Record<string, number>,
+): AbilityCombat | null {
+  if (!combat) return null;
+  const put = (formula: string) => resolveNotation(formula, vars) || "0";
+  const mods = (list: CombatStatMod[]) => list.map((one) => ({ ...one, value: put(one.value) }));
+  const rolls = (list: EffectRoll[]): EffectRoll[] =>
+    list.map((roll) => ({
+      ...roll,
+      options: roll.options.map((option) => ({
+        ...option,
+        modifiers: mods(option.modifiers),
+        damagePerTurn: option.damagePerTurn === null ? null : put(option.damagePerTurn),
+        then: rolls(option.then),
+      })),
+    }));
+  return parseAbilityCombat(
+    combat.type === "attack"
+      ? { ...combat, damageMult: put(combat.damageMult), onHit: rolls(combat.onHit) }
+      : { ...combat, modifiers: mods(combat.modifiers) },
+  );
+}
+
 function attackPart(combat: AbilityCombat | null, vars: Record<string, number>) {
   if (combat?.type !== "attack") return { attack: null, onHit: "" };
   // `damageMult` no lleva dados: la «tirada» es solo la cuenta
@@ -135,6 +160,8 @@ export function fromSheet(input: {
       .filter((one) => one.nature !== "passive" || one.costs.length > 0)
       .slice(0, 80)
       .map((one): LiveAbility => ({
+        combat: resolveCombat(parseAbilityCombat(one.combat), combatant.vars),
+        uses: one.usesCurrent,
         id: one.id,
         name: one.name,
         text: one.description.slice(0, 1000),
@@ -157,7 +184,9 @@ export function fromBeast(lib: Library, beast: Beast): FighterInput {
     ...fromCombatant(toCombatant(beast)),
     icon: beast.species.icon ?? type?.icon ?? null,
     tone: type?.tone ?? 8,
-    abilities: beast.abilities.map(({ id, name, text, combat, manaCost }) => ({
+    abilities: beast.abilities.map(({ id, name, text, combat, manaCost, uses }) => ({
+      combat: resolveCombat(combat, {}),
+      uses,
       id,
       name,
       text,

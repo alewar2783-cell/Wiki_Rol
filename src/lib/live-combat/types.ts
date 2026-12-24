@@ -1,3 +1,5 @@
+import type { AbilityCombat } from "@/engines/combat/ability";
+import type { ActiveEffect } from "@/engines/combat/rolleandou/effects";
 import type { BasicAttackKind, Defense, StatKey } from "@/engines/combat/types";
 
 // Combate en vivo: los datos de una pelea. Todo es JSON: se guarda tal cual en `live_combats.state`, que lee solo el GM.
@@ -14,7 +16,14 @@ export type LiveAbility = {
   onHit: string;
   /** El GM se la ocultó a su jugador: nunca sale en su celular. */
   secret: boolean;
+  /** Lo que hace en el motor, con los números ya puestos: para simular o que la app juegue el turno. */
+  combat?: AbilityCombat | null | undefined;
+  /** Los usos que le quedan (null: sin límite). Solo los cuenta la app cuando juega sola. */
+  uses?: number | null | undefined;
 };
+
+/** Lo que un estado le cambia a sus dados («Velocidad −4»). A mano lo aplica el GM; la app, cuando juega sola. */
+export type EffectMod = ActiveEffect["modifiers"][number];
 
 export type LiveEffect = {
   name: string;
@@ -26,6 +35,17 @@ export type LiveEffect = {
   until: number | null;
   /** Qué personajes lo causaron y hasta cuándo dura lo que puso cada uno. */
   causes: Record<string, number | null>;
+  mods?: EffectMod[] | undefined;
+};
+
+/** Algo que el GM anotó en un turno. Es solo suyo hasta que la muestra. */
+export type TurnNote = {
+  id: string;
+  round: number;
+  /** De quién era el turno. */
+  who: string | null;
+  text: string;
+  shown: boolean;
 };
 
 /** Lo que el GM mostró de alguien que no es un personaje. */
@@ -157,6 +177,9 @@ export type SummaryRow = {
   hidden: boolean;
   pj: string | null;
 };
+export type SummaryNote = { round: number; who: string; text: string; shown: boolean };
+/** Una nota mostrada, como la ven los jugadores. `who` null: el turno era de alguien que no conocen. */
+export type PublicNote = { who: string | null; text: string };
 export type Summary = {
   rounds: number;
   minutes: number;
@@ -165,8 +188,14 @@ export type Summary = {
   rested: boolean;
   /** Los estados «hasta quitarlo» con los que terminó cada personaje: siguen en la próxima pelea. */
   lasting: { pj: string; name: string; effects: { name: string; damage: number }[] }[];
+  /** Lo que se anotó, con el nombre que ve el GM. */
+  notes?: SummaryNote[] | undefined;
   /** Lo que ven los jugadores al terminar. */
-  pub: { rounds: number; enemies: { name: string; word: string | null }[] } | null;
+  pub: {
+    rounds: number;
+    enemies: { name: string; word: string | null }[];
+    notes?: PublicNote[] | undefined;
+  } | null;
 };
 
 /** La sala de la mazmorra donde se armó la pelea. Solo del GM. */
@@ -196,6 +225,7 @@ export type Fight = {
   } | null;
   proposal: Proposal | null;
   startedAt: number;
+  notes?: TurnNote[] | undefined;
   summary: Summary | null;
   origin?: FightOrigin | null | undefined;
 };
