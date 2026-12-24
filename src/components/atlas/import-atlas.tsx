@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, startTransition, useState } from "react";
 import { UploadSimpleIcon } from "@/components/icons/upload-simple";
 import { es } from "@/i18n/es";
 import { type AtlasPayload, hashOf, MAX_ATLAS_ZIP_BYTES, readAtlasZip } from "@/lib/atlas/import";
@@ -147,8 +147,14 @@ export function ImportAtlas({ worldId, worldSlug }: { worldId: string; worldSlug
     setError(null);
     try {
       const mapId = await importAtlas(worldId, file, setStep, ask);
-      if (mapId) router.push(`/w/${worldSlug}/mapas/${mapId}`);
-      else setStep(null);
+      if (!mapId) return setStep(null);
+      // Next deja esta pantalla viva, oculta: sin esto, al volver seguiría «Guardando…»
+      startTransition(() => {
+        router.push(`/w/${worldSlug}/mapas/${mapId}`);
+        setOpen(false);
+        setFile(undefined);
+        setStep(null);
+      });
     } catch (caught) {
       setError(caught instanceof ImportError ? caught.message : es.maps.atlas.importFailed);
       setStep(null);

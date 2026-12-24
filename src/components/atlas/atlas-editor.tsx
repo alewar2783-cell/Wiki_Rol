@@ -90,9 +90,9 @@ export function AtlasEditor({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<AtlasView | null>(null);
   const toolRef = useRef<EditTool | null>(null);
-  const latest = useRef(atlas);
+  const latest = useRef({ atlas, items, mode });
   useEffect(() => {
-    latest.current = atlas;
+    latest.current = { atlas, items, mode };
     toolRef.current?.sync(atlas, items, mode);
     viewRef.current?.update(atlas);
   }, [atlas, items, mode]);
@@ -105,13 +105,13 @@ export function AtlasEditor({
       ([{ createAtlasView }, { createEditTool }]) => {
         if (cancelled) return;
         viewRef.current = createAtlasView(canvas, {
-          atlas: latest.current,
+          atlas: latest.current.atlas,
           worldSlug,
           onPick: () => {},
           onTrail: setTrail,
           onFail: () => setFailed(true),
           tool: (stage) =>
-            (toolRef.current = createEditTool(stage, latest.current, {
+            (toolRef.current = createEditTool(stage, latest.current.atlas, {
               onSelect: setItems,
               onChange: (next) => session.change(next),
               onPlace: (next, item) => {
@@ -123,6 +123,8 @@ export function AtlasEditor({
               newName: text.newPlace,
             })),
         });
+        const now = latest.current;
+        toolRef.current?.sync(now.atlas, now.items, now.mode);
       },
     );
     return () => {
@@ -130,6 +132,7 @@ export function AtlasEditor({
       viewRef.current?.destroy();
       viewRef.current = null;
       toolRef.current = null;
+      setItems([]); // al volver, el atlas puede ser otro
     };
   }, [session, worldSlug]);
 

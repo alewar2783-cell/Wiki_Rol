@@ -54,7 +54,9 @@ async function chooseFile(gm: Page): Promise<Locator> {
 const atMap = (gm: Page) => gm.waitForURL(/\/mapas\/[0-9a-f-]{36}$/, { timeout: 90_000 });
 
 const drawing = (page: Page) => page.getByRole("application", { name: `Mapa: ${ROOT}.` });
-const saved = (page: Page) => page.getByText("Todo guardado", { exact: true });
+const bar = (page: Page) => page.getByRole("toolbar", { name: "Editar" });
+const saved = (page: Page) => bar(page).getByText("Todo guardado", { exact: true });
+const saving = (page: Page) => bar(page).getByText("Guardando…", { exact: true });
 const nameField = (page: Page) => page.getByLabel("Nombre", { exact: true });
 
 /** Elige un lugar buscándolo: el visor lo deja en el centro. */
@@ -87,7 +89,7 @@ test("el GM edita un atlas en la wiki y nada se pisa sin preguntar", async ({
   await choose(gm, FIRST);
   await nameField(gm).fill(RENAMED);
   await nameField(gm).press("Enter");
-  await expect(gm.getByText("Guardando…")).toBeVisible();
+  await expect(saving(gm)).toBeVisible();
   await expect(saved(gm)).toBeVisible();
   await gm.waitForTimeout(1500); // el viaje de la cámara
   await gm.screenshot({ path: testInfo.outputPath("editor-elegido.png") });
@@ -99,7 +101,7 @@ test("el GM edita un atlas en la wiki y nada se pisa sin preguntar", async ({
   await gm.mouse.down();
   await gm.mouse.move(x + 60, y + 30, { steps: 6 });
   await gm.mouse.up();
-  await expect(gm.getByText("Guardando…")).toBeVisible(); // se movió el lugar, no el mapa
+  await expect(saving(gm)).toBeVisible(); // se movió el lugar, no el mapa
   await expect(saved(gm)).toBeVisible();
   await gm.screenshot({ path: testInfo.outputPath("editor-movido.png") });
 
@@ -130,14 +132,14 @@ test("el GM edita un atlas en la wiki y nada se pisa sin preguntar", async ({
   await gm.mouse.move(x + 260, y + 160, { steps: 12 });
   await gm.screenshot({ path: testInfo.outputPath("editor-pincel.png") });
   await gm.mouse.up();
-  await expect(gm.getByText("Guardando…")).toBeVisible(); // algo se pintó
+  await expect(saving(gm)).toBeVisible(); // algo se pintó
   await expect(saved(gm)).toBeVisible();
   await gm.getByRole("button", { name: "Goma", exact: true }).click();
   await gm.mouse.move(x + 40, y + 140);
   await gm.mouse.down();
   await gm.mouse.move(x + 260, y + 160, { steps: 12 });
   await gm.mouse.up();
-  await expect(gm.getByText("Guardando…")).toBeVisible(); // y algo se borró
+  await expect(saving(gm)).toBeVisible(); // y algo se borró
   await expect(saved(gm)).toBeVisible();
   await gm.keyboard.press("v");
 

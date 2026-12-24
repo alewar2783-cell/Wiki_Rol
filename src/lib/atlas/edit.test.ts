@@ -217,6 +217,18 @@ describe("guardar lo editado", () => {
     expect(spot(session.getState().atlas, 0, TOWN).y).toBe(150);
   });
 
+  it("al volver a la pantalla trae lo que cambió, y si no cambió nada deja «Deshacer»", async () => {
+    const { server, session, move } = await begin();
+    move(TOWER);
+    await session.flush();
+    await session.refresh();
+    expect(session.getState().canUndo).toBe(true);
+    await server.other(TOWN);
+    await session.refresh();
+    expect(session.getState()).toMatchObject({ status: "saved", canUndo: false });
+    expect(spot(session.getState().atlas, 0, TOWN).y).toBe(150);
+  });
+
   it("«Quedarme con lo mío» pisa los mapas que cambié y conserva los demás", async () => {
     const { server, session, move } = await begin();
     await server.other(TOWN, FOREST);

@@ -214,6 +214,17 @@ export class EditSession {
     this.set({ status: "saving", conflicts: [] });
     await this.flush();
   }
+  /** Al volver a la pantalla: si no hay nada a medias y algo cambió en otro lado, lo trae. */
+  async refresh(): Promise<void> {
+    while (this.running) await this.running;
+    if (this.dirty) return; // al guardar se entera igual
+    const before = this.state.atlas;
+    const fresh = await this.io.open().catch(() => undefined);
+    if (fresh === undefined || this.dirty || this.state.atlas !== before) return;
+    if (fresh === null) return this.set({ status: "gone" });
+    const same = JSON.stringify(fresh.revisions) === JSON.stringify(this.revisions);
+    if (!same) this.restart(fresh);
+  }
   /** Empieza de nuevo desde lo guardado (se volvió a una versión anterior). */
   restart(opened: OpenAtlas) {
     clearTimeout(this.timer);
