@@ -10,6 +10,7 @@ import { AppearanceApplier } from "@/components/profile/appearance";
 import { AccountMenu } from "@/components/shell/account-menu";
 import { HubView } from "@/components/worlds/hub-view";
 import { JoinByLink } from "@/components/worlds/join-by-link";
+import { MyUsagePanel } from "@/components/worlds/my-usage";
 import { WorldCreators } from "@/components/worlds/world-creators";
 import { es } from "@/i18n/es";
 import { esRestore } from "@/i18n/restore";
@@ -19,7 +20,7 @@ import { getTrashedWorlds } from "@/server/queries/trash";
 import { listHubWorlds } from "@/server/queries/hub";
 import { getPendingRestore } from "@/server/queries/restore";
 import { getThemePrefs } from "@/server/queries/theme";
-import { canCreateWorlds, listWorldCreators } from "@/server/queries/world-creators";
+import { getAppUsage, getMyUsage } from "@/server/queries/usage";
 import { buildThemeCss } from "@/lib/theme/css";
 import { presetToTheme, THEME_PRESETS } from "@/lib/theme/presets";
 
@@ -41,12 +42,13 @@ async function Hub() {
     // Sin sesión: de vuelta a la portada
     redirect("/");
   }
-  const [worlds, themePrefs, canCreate, creators] = await Promise.all([
+  const [worlds, themePrefs, usage, everyone] = await Promise.all([
     listHubWorlds(),
     getThemePrefs(),
-    canCreateWorlds(),
-    listWorldCreators(),
+    getMyUsage(),
+    getAppUsage(),
   ]);
+  const canCreate = usage?.canCreate ?? false;
   // El hub no es de ningún mundo: solo se ve con «Tu tema» si la persona apagó los temas de cada mundo
   const personal = themePrefs.useWorldThemes
     ? null
@@ -78,7 +80,8 @@ async function Hub() {
         footer={
           <>
             {canCreate && <UnfinishedRestore />}
-            {creators && <WorldCreators creators={creators} />}
+            {usage && <MyUsagePanel usage={usage} />}
+            {everyone && <WorldCreators usage={everyone} />}
             <TrashedWorlds />
           </>
         }

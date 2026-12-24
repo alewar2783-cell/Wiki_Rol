@@ -1,5 +1,7 @@
 // Textos de «Restaurar desde un respaldo» (T9). Aparte de es.ts: es una pantalla que casi nunca se abre (T8).
 
+import { esUsage } from "@/i18n/usage";
+
 const many = (count: number, one: string, more: string) => `${count} ${count === 1 ? one : more}`;
 
 export const esRestore = {
@@ -20,6 +22,9 @@ export const esRestore = {
     files: (n: number, size: string) => `${many(n, "archivo", "archivos")} (${size})`,
     space: "Lugar libre para archivos",
     spaceLeft: (left: string, total: string) => `${left} de ${total}, entre todos los mundos`,
+    ownSpaceLeft: (left: string, total: string) => `${left} de ${total}`,
+    noOwnSpace:
+      "Los archivos no entran en tu lugar, así que no se puede restaurar. Pídele más a quien administra la wiki.",
     noSpace:
       "Los archivos no entran en el lugar libre. Si sigues, puede que algunos no se suban: mejor borra antes lo que no uses.",
     missing: (n: number) =>
@@ -81,6 +86,9 @@ export const esRestore = {
     pending:
       "Ya hay una restauración sin terminar, o todavía se está comprobando. Recarga la página.",
     tooBig: "El respaldo es demasiado grande.",
+    worldCap: esUsage.worldCapShort,
+    noRoom:
+      "Los archivos no entran en tu lugar, así que el mundo no aparece. Pídele más a quien administra la wiki para seguir, o descarta la restauración.",
     invalid:
       "El respaldo tiene datos que no son válidos y no se puede restaurar. Nadie vio nada: descártala.",
     lost: "Se perdió la última respuesta. Mira tu panel: es posible que el mundo ya esté listo.",

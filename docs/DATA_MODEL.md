@@ -708,6 +708,12 @@ Lo escribe un trigger genérico `audit_row()` en **todas** las tablas de conteni
 
 **`world_restores`** (T9a) — un mundo a medio restaurar: `world_id` (PK), `user_id` (único: una a la vez por persona), `source` (huella del ZIP), `expected` y `loaded` (`{tabla: filas}`), `step` (0 = recibiendo filas; 1 a 4 = pasos de la comprobación ya hechos), `report`. Sin políticas ni permisos: solo la tocan sus funciones. Mientras existe la fila, el mundo tiene `deleted_at`. Al terminar se borra.
 
+**`world_creators`** — quién puede crear mundos: `id`, `user_id` (solo un administrador), `email` (solo un invitado), `is_admin`, `created_at`, y desde A8a su tope (`max_worlds`, 2; `max_bytes`, 200 MB), `last_seen_at` (la última vez que entró; la anota el robot nocturno) y `absence_noticed_at` (cuándo se avisó que no entra). La lee y la cambia solo el administrador.
+
+**`world_leftovers`** (A8a) — un mundo borrado del todo: `folder` (su número, que es el nombre de su carpeta de archivos), `owner_id` y `deleted_at`. No guarda el nombre. La escribe un disparador al borrar el mundo, y sirve para saber de quién son los archivos que quedaron. Sin políticas ni permisos.
+
+`notifications.creator_id` apunta a la fila de `world_creators` en los avisos `dm_absent`. Reglas en [PERMISSIONS §3.17](PERMISSIONS.md).
+
 ### 3.12 Agentes de IA y propuestas
 
 **`agent_connections`**

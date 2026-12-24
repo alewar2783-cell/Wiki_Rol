@@ -5,6 +5,7 @@ import { createAudioUpload, finalizeAudioUpload, getAudioSignedUrl } from "./aud
 vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({
+  rpc: vi.fn(),
   createSignedUploadUrl: vi.fn(),
   info: vi.fn(),
   remove: vi.fn(),
@@ -26,6 +27,7 @@ vi.mock("@/server/supabase", () => ({
       return { eq: mocks.updateEq };
     };
     return {
+      rpc: mocks.rpc,
       from: () => query,
       storage: {
         from: () => ({
@@ -45,6 +47,7 @@ const MB = 1024 * 1024;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.rpc.mockResolvedValue({ data: true, error: null });
   mocks.createSignedUploadUrl.mockResolvedValue({
     data: { signedUrl: "https://storage/upload", token: "tok", path: "x" },
     error: null,

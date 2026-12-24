@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { es } from "@/i18n/es";
+import { esUsage } from "@/i18n/usage";
 import { slugify } from "@/lib/slug";
 import { createSupabaseServerClient } from "@/server/supabase";
 
@@ -46,6 +47,8 @@ export async function createWorld(_previous: FormState, formData: FormData): Pro
   if (error) {
     // La única regla para crear es estar habilitado (can_create_worlds)
     if (error.code === "42501") return { error: es.worlds.errors.notAllowed };
+    // Ya tiene todos sus mundos (check_world_cap)
+    if (error.code === "WC001") return { error: esUsage.worldCapShort };
     return {
       error: error.code === "23505" ? es.worlds.errors.slugTaken : dbErrorMessage(error.code),
     };

@@ -1759,17 +1759,23 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "created_at": string,"id": string,"kind": string,"note_id": string | null,"page_id": string | null,"proposal_id": string | null,"read_at": string | null,"request_id": string | null,"user_id": string,"world_id": string
+                    "created_at": string,"creator_id": string | null,"id": string,"kind": string,"note_id": string | null,"page_id": string | null,"proposal_id": string | null,"read_at": string | null,"request_id": string | null,"user_id": string,"world_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"kind": string,"note_id"?: string | null,"page_id"?: string | null,"proposal_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id": string,"world_id": string
+                    "created_at"?: string,"creator_id"?: string | null,"id"?: string,"kind": string,"note_id"?: string | null,"page_id"?: string | null,"proposal_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id": string,"world_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"kind"?: string,"note_id"?: string | null,"page_id"?: string | null,"proposal_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id"?: string,"world_id"?: string
+                    "created_at"?: string,"creator_id"?: string | null,"id"?: string,"kind"?: string,"note_id"?: string | null,"page_id"?: string | null,"proposal_id"?: string | null,"read_at"?: string | null,"request_id"?: string | null,"user_id"?: string,"world_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "notifications_creator_id_fkey"
+      columns: ["creator_id"]
+isOneToOne: false
+      referencedRelation: "world_creators"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "notifications_note_id_fkey"
       columns: ["note_id"]
 isOneToOne: false
@@ -3288,14 +3294,14 @@ isOneToOne: false
                   ]
                 },"world_creators": {
                   Row: {
-                    "created_at": string,"email": string | null,"id": string,"is_admin": boolean,"user_id": string | null
+                    "absence_noticed_at": string | null,"created_at": string,"email": string | null,"id": string,"is_admin": boolean,"last_seen_at": string | null,"max_bytes": number,"max_worlds": number,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"is_admin"?: boolean,"user_id"?: string | null
+                    "absence_noticed_at"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"is_admin"?: boolean,"last_seen_at"?: string | null,"max_bytes"?: number,"max_worlds"?: number,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"is_admin"?: boolean,"user_id"?: string | null
+                    "absence_noticed_at"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"is_admin"?: boolean,"last_seen_at"?: string | null,"max_bytes"?: number,"max_worlds"?: number,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -3335,6 +3341,26 @@ isOneToOne: false
       columns: ["world_id"]
 isOneToOne: false
       referencedRelation: "worlds"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"world_leftovers": {
+                  Row: {
+                    "deleted_at": string,"folder": string,"owner_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "deleted_at"?: string,"folder": string,"owner_id"?: string | null
+                  }
+                  Update: {
+                    "deleted_at"?: string,"folder"?: string,"owner_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "world_leftovers_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -3591,6 +3617,9 @@ isOneToOne: false
                            },
 "app_schema_version":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"app_usage":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "apply_block_ops":
 { Args: { "p_ops": Json,"p_page_id": string }; Returns: undefined
@@ -4497,11 +4526,17 @@ isOneToOne: false
 "my_world_restore":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_world_usage":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "name_key":
 { Args: { "p_text": string }; Returns: string
                            },
 "normalize_text":
 { Args: { "p_text": string }; Returns: string
+                           },
+"notice_absent_creators":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "notion_imports_list":
 { Args: { "p_participation_id": string }; Returns: Json
@@ -5522,6 +5557,12 @@ isOneToOne: false
               "label": string,"uses": number
             }[]
                            }
+"world_folder_has_room":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"world_has_room":
+{ Args: { "p_bytes": number,"p_world_id": string }; Returns: boolean
+                           },
           }
           Enums: {
             "asset_kind": "image"|"audio"|"map"|"other","campaign_status": "planned"|"active"|"finished","character_status": "active"|"retired"|"dead","member_role": "gm"|"player","page_kind": "page"|"folder"|"item"|"ability","participation_status": "active"|"left"|"dead","playthrough_status": "active"|"paused"|"finished","property_type": "text"|"number"|"select"|"checkbox"|"image"|"multi_select"|"relation"|"audio"|"date","request_status": "pending"|"approved"|"partially_approved"|"rejected","roll_visibility": "all"|"private"|"gm","sheet_field_kind": "number"|"dice"|"text"|"checkbox"|"resource"|"training"|"status"|"slot","sheet_field_origin": "template"|"player","visibility_level": "gm"|"all"|"custom"|"private"

@@ -34,6 +34,8 @@ const html = (stage: RestoreStage, extra: Partial<RestoreViewProps> = {}) =>
       stage={stage}
       pending={null}
       usedBytes={0}
+      totalBytes={1024 ** 3}
+      own={false}
       message={null}
       discarding={false}
       onFile={nothing}
@@ -62,6 +64,16 @@ describe("pantalla de restaurar", () => {
 
   it("avisa si los archivos no entran", () => {
     expect(html({ kind: "summary", backup }, { usedBytes: 1024 ** 3 })).toContain("no entran");
+  });
+
+  it("si no entran en el lugar propio de un DM invitado, no deja empezar", () => {
+    const own = { own: true, totalBytes: 2048 };
+    expect(html({ kind: "summary", backup }, { ...own, usedBytes: 1024 })).not.toContain(
+      "disabled",
+    );
+    const out = html({ kind: "summary", backup }, { ...own, usedBytes: 1025 });
+    expect(out).toContain("no entran en tu lugar");
+    expect(out).toContain("disabled");
   });
 
   it("con una sin terminar ofrece seguir con el mismo ZIP o descartarla", () => {

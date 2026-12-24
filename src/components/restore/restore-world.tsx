@@ -170,6 +170,8 @@ export function RestoreWorld({
       stage={stage}
       pending={pending}
       usedBytes={limits.usedBytes}
+      totalBytes={limits.totalBytes}
+      own={limits.own}
       message={message}
       discarding={discarding}
       onFile={(file) => void open(file)}

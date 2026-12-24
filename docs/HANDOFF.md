@@ -50,7 +50,7 @@ Falta probar a mano: el mapa con dos personas conectadas (que un lugar aparezca 
 2. **e2e de «Importar atlas»:** escrita, `e2e/atlas.spec.ts`. Usa el mundo de ejemplo de la herramienta.
 3. **A4:** la suite e2e completa, el 29 o el 30, con todo unido. Desde el 30, solo arreglos: lo que no llegue pasa a enero.
 4. **M3 de los [mapas](PLAN-MAPAS.md), el editor:** en marcha desde el 2026-12-24, adelantada por Tamara.
-5. **[A8](PLAN-DM-INVITADOS.md), DM invitados:** sin empezar. Alejo ya contestó todo (2026-12-24).
+5. **[A8](PLAN-DM-INVITADOS.md), DM invitados:** la A8a (tope de mundos y archivos, uso a la vista y aviso de DM ausente) está programada, con la migración `20261231250000`, que va después de la `20261231244000` de los mapas. Primero la migración y después la web: el robot nocturno llama a una función nueva. Sigue la A8b (borrado).
 
 ## Para retomar del lado de Alejo
 

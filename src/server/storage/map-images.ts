@@ -2,6 +2,7 @@ import "server-only";
 import { es } from "@/i18n/es";
 import { MAX_MAP_BYTES, MAX_MAP_SIDE } from "@/lib/maps/limits";
 import { UUID } from "@/lib/theme/schema";
+import { dropOverflow, roomProblem } from "@/server/storage/room";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Imágenes de mapa en Supabase Storage (F8b). Misma mecánica que el audio (F8a): el navegador sube la imagen
@@ -57,6 +58,10 @@ export async function createMapImageUpload(input: {
   const supabase = await createSupabaseServerClient();
   const bucket = supabase.storage.from(BUCKET);
 
+  const size = input.size + (input.thumbSize ?? 0);
+  const full = await roomProblem(supabase, input.worldId, size, failed.error);
+  if (full) return { error: full };
+
   const { data, error } = await bucket.createSignedUploadUrl(path);
   if (error || !data) return failed;
 
@@ -111,8 +116,18 @@ export async function finalizeMapImage(input: {
   });
   // Ojo: si la fila no se pudo crear NO se toca ningún objeto. Puede ser que ese mapa ya esté registrado (una segunda
   // confirmación con los mismos datos) y borrarlo dejaría roto el mapa que lo usa. Quien no es GM nunca llega
-  // acá con un archivo: Storage no le da permiso de subida.
-  if (insertError) return failed;
+  // acá con un archivo: Storage no le da permiso de subida. La excepción es el que pasó el tope de espacio (A8a).
+  if (insertError) {
+    const { worldId, assetId } = input;
+    const full = await dropOverflow(supabase, {
+      worldId,
+      assetId,
+      paths: objects,
+      bucket: BUCKET,
+      generic: failed.error,
+    });
+    return full ? { error: full } : failed;
+  }
 
   const discard = async (error: string) => {
     await supabase

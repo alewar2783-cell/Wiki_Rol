@@ -11,6 +11,14 @@ A esa persona le aparece «Nuevo mundo» en su panel. Vos no ves los mundos que 
 
 **Quitar** le impide crear otros. Los que ya tiene los conserva.
 
+## Cuánto puede usar cada uno
+Cada invitado empieza con **2 mundos y 200 MB de archivos**. Para cambiarlo, tocá **Cambiar el tope** debajo de su email. Vos no tenés tope.
+
+- Cuentan también los mundos en la papelera, los que están a medio restaurar y los archivos que quedaron de mundos ya borrados.
+- Al llegar al tope no se sube nada más, pero lo demás sigue andando. Bajar un tope no borra nada.
+- En la misma lista ves cuánto usa cada persona, cuándo entró por última vez y el total de la wiki. No ves los nombres de sus mundos.
+- Si alguien pasa 3 meses sin entrar, te llega un aviso a la campana. Nada se borra solo.
+
 ## Quién es administrador
 La migración `20261229130000` dejó como administradores a los dueños de los mundos que ya existían. Desde la app no se nombran ni se quitan administradores.
 
@@ -24,4 +32,4 @@ select id, true from auth.users where email = 'tu-email@ejemplo.com';
 ## Por dentro
 - La regla está en la base: la política `worlds_insert_own` pide `can_create_worlds()`. Esconder el botón es solo comodidad.
 - `can_create_worlds()` compara el email confirmado de la cuenta con la lista `world_creators`. La lista la lee solo el administrador.
-- Falta, de los DM invitados: tope de mundos por persona, uso de espacio visible y qué pasa al borrar una cuenta.
+- Los topes y el uso están en la migración `20261231250000`; las reglas, en [PERMISSIONS §3.17](../PERMISSIONS.md).

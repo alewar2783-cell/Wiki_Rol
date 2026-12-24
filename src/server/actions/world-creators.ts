@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { es } from "@/i18n/es";
+import { esUsage } from "@/i18n/usage";
 import type { FormState } from "@/server/actions/worlds";
 import { createSupabaseServerClient } from "@/server/supabase";
 
@@ -21,6 +22,32 @@ export async function allowWorldCreator(
   if (error) return { error: error.code === "23505" ? t.taken : t.generic };
   refresh();
   return { error: null, done: email.data };
+}
+
+const limitsInput = z.object({
+  id: z.uuid(),
+  maxWorlds: z.coerce.number().int().min(0).max(100),
+  maxMb: z.coerce.number().int().min(0).max(1024),
+});
+
+/** Cambia el tope de mundos y de archivos de un invitado (A8a). Bajarlo no borra nada. */
+export async function setCreatorLimits(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const input = limitsInput.safeParse(Object.fromEntries(formData));
+  if (!input.success) return { error: esUsage.admin.badLimits };
+  const { id, maxWorlds, maxMb } = input.data;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("world_creators")
+    .update({ max_worlds: maxWorlds, max_bytes: maxMb * 1024 ** 2 })
+    .eq("id", id)
+    .select("id");
+  // RLS devuelve cero filas, no un error, a quien no administra
+  if (error || data.length === 0) return { error: t.generic };
+  refresh();
+  return { error: null, done: id };
 }
 
 /** La saca de la lista: conserva sus mundos, pero no crea más. */
