@@ -41,6 +41,16 @@ export function findNode(nodes: readonly TreeNode[], id: string): TreeNode | und
   return undefined;
 }
 
+/** Las páginas que contienen a esta, de afuera hacia adentro. Vacío si está suelta o no se ve. */
+export function ancestorsOf(nodes: readonly TreeNode[], id: string): TreeNode[] {
+  for (const node of nodes) {
+    if (node.children.some((child) => child.id === id)) return [node];
+    const inside = ancestorsOf(node.children, id);
+    if (inside.length > 0) return [node, ...inside];
+  }
+  return [];
+}
+
 /** Las páginas que se ven en el árbol (con «Ver como…», las que ve ese personaje). */
 export function treeIds(tree: readonly TreeNode[]): Set<string> {
   const seen = new Set<string>();

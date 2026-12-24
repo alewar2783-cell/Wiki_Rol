@@ -1,11 +1,32 @@
 import Link from "next/link";
 import { FileTextIcon } from "@/components/icons/file-text";
+import { IdentificationCardIcon } from "@/components/icons/identification-card";
 import { WarningIcon } from "@/components/icons/warning";
 import { PageIconView } from "@/components/pages/page-icon-view";
 import { es } from "@/i18n/es";
 import { pageHref } from "@/lib/page-path";
+import { sheetPath } from "@/lib/sheet-path";
 import { hasPageIcon } from "@/lib/theme/page-icon";
 import type { BacklinkGroup } from "@/server/queries/links";
+
+function SheetLink({
+  sheet,
+  worldSlug,
+}: {
+  sheet: { id: string; title: string } | undefined;
+  worldSlug: string;
+}) {
+  if (!sheet) return null;
+  return (
+    <Link
+      href={sheetPath(worldSlug, sheet.id)}
+      className="text-wiki-link flex w-fit items-center gap-1 text-sm hover:underline pointer-coarse:min-h-11"
+    >
+      <IdentificationCardIcon size={14} className="shrink-0" aria-hidden />
+      {es.mentions.openSheet(sheet.title)}
+    </Link>
+  );
+}
 
 const MAX_SNIPPET = 200;
 
@@ -14,7 +35,16 @@ const shorten = (text: string) =>
 
 // "Páginas que mencionan esto" al final de cada página (PG-06, NAV-03). La lista ya llega
 // filtrada por la base: solo las menciones cuyo bloque puede ver quien lee. Sin ninguna, no se dibuja.
-export function Backlinks({ groups, worldSlug }: { groups: BacklinkGroup[]; worldSlug: string }) {
+// Una página que cuelga de una ficha lleva además el enlace a la ficha.
+export function Backlinks({
+  groups,
+  worldSlug,
+  sheets,
+}: {
+  groups: BacklinkGroup[];
+  worldSlug: string;
+  sheets: ReadonlyMap<string, { id: string; title: string }>;
+}) {
   if (groups.length === 0) return null;
   return (
     <section aria-label={es.mentions.backlinksTitle} className="flex flex-col gap-1">
@@ -38,6 +68,7 @@ export function Backlinks({ groups, worldSlug }: { groups: BacklinkGroup[]; worl
               <span className="min-w-0 break-words">{group.title}</span>
             </Link>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <SheetLink sheet={sheets.get(group.pageId)} worldSlug={worldSlug} />
               {group.mentions.map((mention, index) => (
                 <p
                   key={mention.blockId ?? `relation-${index}`}

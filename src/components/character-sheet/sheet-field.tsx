@@ -448,8 +448,7 @@ function ResourceControl({
 }) {
   const current = asNumber(field.value.current);
   const max = asNumber(field.value.max);
-  const shownMax =
-    display.kind === "value" ? Number(display.text.split("/")[1]?.replace(",", ".")) : NaN;
+  const shownMax = display.kind === "value" ? (display.max ?? NaN) : NaN;
   // Un máximo calculado que no se puede mostrar no cae en el número guardado: sería uno viejo
   const limit = Number.isFinite(shownMax) ? shownMax : field.formula ? 0 : (max ?? 0);
   const invalid = () => actions.onError(field.id, es.sheets.errors.invalid);

@@ -471,6 +471,7 @@ export const es = {
     aliasesHint: "Otros nombres para encontrarla al buscar o al mencionarla, separados por comas.",
     aliasesTooMany: "Como máximo 20 alias de hasta 100 letras.",
     backlinksTitle: "Páginas que mencionan esto",
+    openSheet: (title: string) => `Abrir «${title}»`,
     viaRelation: (label: string) => `La enlaza en su propiedad «${label}»`,
     previewLoading: "Cargando…",
     previewOpen: "Abrir página",
@@ -725,6 +726,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
   sheets: {
     title: "Ficha",
     open: "Abrir ficha",
+    pageOfSheet: (title: string) => `Esta página es parte de «${title}».`,
     playedBy: (name: string) => `Juega ${name}`,
     portrait: (name: string) => `Retrato de ${name}`,
     changePortrait: "Cambiar retrato",

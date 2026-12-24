@@ -82,11 +82,16 @@ export type FieldDisplay =
       number: number | null;
       fromFormula: boolean;
       overridden: boolean;
+      /** El máximo de un recurso, como número: el texto lleva puntos de miles y no se vuelve a leer. */
+      max?: number | null;
     }
   | { kind: "locked" }
   | { kind: "error"; message: string };
 
-const plain = (text: string, number: number | null = null): FieldDisplay => ({
+const plain = (
+  text: string,
+  number: number | null = null,
+): Extract<FieldDisplay, { kind: "value" }> => ({
   kind: "value",
   text,
   number,
@@ -128,7 +133,7 @@ export function fieldDisplay(
         if (result?.value === LOCKED) return { kind: "locked" };
         max = result?.value ?? null;
       }
-      return plain(`${blank(current)}/${blank(max)}`, current);
+      return { ...plain(`${blank(current)}/${blank(max)}`, current), max };
     }
     case "training": {
       const current = asNumber(field.value.current);
