@@ -61,9 +61,13 @@ const nameField = (page: Page) => page.getByLabel("Nombre", { exact: true });
 
 /** Elige un lugar buscándolo: el visor lo deja en el centro. */
 async function choose(page: Page, name: string) {
-  await page.getByRole("searchbox", { name: "Buscar un lugar" }).fill(name);
-  await page.getByRole("listitem").getByRole("button", { name, exact: true }).click();
-  await expect(nameField(page)).toHaveValue(name);
+  // Recién abierta, la página puede perder lo escrito antes de terminar de cargar
+  await expect(async () => {
+    await page.getByRole("searchbox", { name: "Buscar un lugar" }).fill(name);
+    const found = page.getByRole("listitem").getByRole("button", { name, exact: true });
+    await found.click({ timeout: 2_000 });
+    await expect(nameField(page)).toHaveValue(name, { timeout: 2_000 });
+  }).toPass();
 }
 /** Lo busca y dice si está. */
 async function finds(page: Page, name: string, found: boolean) {
