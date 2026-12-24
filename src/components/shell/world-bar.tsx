@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type DragEvent, type ReactNode, useState } from "react";
+import { DownloadSimpleIcon } from "@/components/icons/download-simple";
 import { BookOpenTextIcon } from "@/components/icons/book-open-text";
 import { BookOpenTextFillIcon } from "@/components/icons/book-open-text-fill";
 import { CaretDownIcon } from "@/components/icons/caret-down";
@@ -23,7 +24,6 @@ import { UsersThreeIcon } from "@/components/icons/users-three";
 import { UsersThreeFillIcon } from "@/components/icons/users-three-fill";
 import { XIcon } from "@/components/icons/x";
 import { useSignOut } from "@/components/auth/use-sign-out";
-import { OfflineToggle } from "@/components/offline/offline-toggle";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
 import { AppearanceControls } from "@/components/profile/appearance";
@@ -33,6 +33,7 @@ import { CardPicker } from "@/components/panels/card-picker";
 import { useWorkspace } from "@/components/panels/workspace";
 import { openSearch } from "@/components/search/search-dialog";
 import { es } from "@/i18n/es";
+import { OFFLINE_MENU } from "@/i18n/offline-menu";
 import type { SectionId } from "@/lib/panels/cards";
 import { cardFromDrag, dragsCard, startCardDrag } from "@/lib/panels/drag";
 import { samePanel } from "@/lib/panels/routes";
@@ -54,6 +55,7 @@ export type WorldBarProps = {
   viewAs: ReactNode;
   viewAsActive: boolean;
   profile: {
+    id: string;
     name: string;
     avatarUrl: string | null;
     email: string | null;
@@ -282,8 +284,8 @@ export function ProfileOptions({
   worlds: WorldBarProps["worlds"];
   profile: WorldBarProps["profile"];
 }) {
-  const { pending, run } = useSignOut();
-  const { sections, isGm, userId, open } = useWorkspace();
+  const { pending, run } = useSignOut(profile.id);
+  const { sections, isGm, open } = useWorkspace();
   const characters = isGm
     ? []
     : (sections
@@ -328,7 +330,11 @@ export function ProfileOptions({
       <MenuLabel>{es.profile.preferences}</MenuLabel>
       <ThemePrefs useWorldThemes={profile.useWorldThemes} personalTheme={profile.personalTheme} />
       <AppearanceControls />
-      {!isGm && <OfflineToggle account={userId} />}
+      {!isGm && (
+        <MenuOption icon={DownloadSimpleIcon} href="/sin-internet">
+          {OFFLINE_MENU}
+        </MenuOption>
+      )}
       <MenuSeparator />
       <MenuOption icon={SquaresFourIcon} href="/panel">
         {es.panels.allWorlds}

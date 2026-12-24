@@ -36,6 +36,7 @@ import {
   TrashPageButton,
 } from "@/components/pages/lazy-tools";
 import { BlockView } from "@/components/editor/block-view";
+import { PendingProposals, WikiAiMark } from "@/components/agents/pending-proposals";
 import { JournalNotebook } from "@/components/journals/journal-notebook";
 import { LiveSheet } from "@/components/sheet/live-sheet";
 import { RequestInfo } from "@/components/requests/request-info";
@@ -489,6 +490,12 @@ async function PageContent({
                 ?.characterName ?? "—",
           )}
         />
+      )}
+      {/* T10c: lo que propuso la IA de cada uno para su diario */}
+      {myJournal && <PendingProposals worldId={world.id} worldSlug={world.slug} />}
+      {/* T10d: lo que propuso o escribió la IA del GM en esta página */}
+      {editing && page.kind === "page" && !journal && (
+        <WikiAiMark worldSlug={world.slug} pageId={page.id} />
       )}
       {/* Una sección ajena (compartida conmigo, o el GM): volver a su cuaderno */}
       {journal?.kind === "page" && !writingEntry && (

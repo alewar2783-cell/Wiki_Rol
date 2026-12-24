@@ -5,11 +5,12 @@ import { splitText, type Note } from "./split-notes";
 
 const num = (value: unknown) => (typeof value === "number" ? String(value) : "?");
 
-/** Un valor de campo, corto y legible: «16», «7 / 10», «2 / 8», «1d8+3», «sí». */
+/** Un valor de campo, corto y legible: «16», «7 / 10», «2 / 8», «1d8+3», «sí». `max`: desde dónde se corta un texto. */
 export function describeValue(
   kind: string | undefined,
   value: Record<string, unknown> | undefined,
   texts: { yes: string; no: string; empty: string },
+  max = 140,
 ): string {
   if (!value) return texts.empty;
   switch (kind) {
@@ -21,8 +22,8 @@ export function describeValue(
       return typeof value.notation === "string" && value.notation ? value.notation : texts.empty;
     case "text":
       return typeof value.text === "string" && value.text !== ""
-        ? value.text.length > 140
-          ? `${value.text.slice(0, 140)}…`
+        ? value.text.length > max
+          ? `${value.text.slice(0, max)}…`
           : value.text
         : texts.empty;
     case "checkbox":
@@ -78,13 +79,26 @@ const objectFields = [
 ] as const;
 export type ObjectField = (typeof objectFields)[number];
 
-const plain = (value: unknown, texts: { yes: string; no: string; empty: string }) => {
+const plain = (value: unknown, texts: { yes: string; no: string; empty: string }, max: number) => {
   if (value === null || value === undefined || value === "") return texts.empty;
   if (typeof value === "boolean") return value ? texts.yes : texts.no;
   if (Array.isArray(value)) return value.length === 0 ? texts.empty : value.join(", ");
   const text = String(value);
-  return text.length > 80 ? `${text.slice(0, 80)}…` : text;
+  return text.length > max ? `${text.slice(0, max)}…` : text;
 };
+
+/** Todo lo que trae un objeto nuevo, entero: «Cantidad: 2». El nombre va aparte. */
+export function listObject(
+  object: Record<string, unknown> | undefined,
+  labels: Record<ObjectField, string>,
+  texts: { yes: string; no: string; empty: string },
+): string[] {
+  return objectFields
+    .filter((field) => field !== "nombre")
+    .map((field) => ({ field, text: plain(object?.[field], texts, Number.POSITIVE_INFINITY) }))
+    .filter(({ text }) => text !== texts.empty)
+    .map(({ field, text }) => `${labels[field]}: ${text}`);
+}
 
 /** Qué cambia de un objeto que ya estaba: «Cantidad: 1 → 4». Solo lo que cambia. */
 export function diffObject(
@@ -92,6 +106,7 @@ export function diffObject(
   after: Record<string, unknown> | undefined,
   labels: Record<ObjectField, string>,
   texts: { yes: string; no: string; empty: string },
+  max = 80,
 ): string[] {
   if (!before || !after) return [];
   return objectFields
@@ -99,6 +114,7 @@ export function diffObject(
       (field) => JSON.stringify(before[field] ?? null) !== JSON.stringify(after[field] ?? null),
     )
     .map(
-      (field) => `${labels[field]}: ${plain(before[field], texts)} → ${plain(after[field], texts)}`,
+      (field) =>
+        `${labels[field]}: ${plain(before[field], texts, max)} → ${plain(after[field], texts, max)}`,
     );
 }

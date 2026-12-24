@@ -14,7 +14,7 @@ import { getWorldBySlug, getWorldContext } from "@/server/queries/worlds";
 export const metadata: Metadata = { title: `${es.audit.title} — ${es.app.name}` };
 
 const when = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
-const VIAS = ["web", "ai", "system", "restore"] as const;
+const VIAS = ["web", "ai", "system", "restore", "offline"] as const;
 const OPS = ["insert", "update", "delete"] as const;
 
 // Panel de auditoría (AUDIT-03): todo lo que se ha creado, cambiado o borrado en el mundo, con
@@ -199,7 +199,8 @@ async function AuditContent({
                     </Link>
                   )}
                   <span className="text-wiki-muted ml-auto text-xs">
-                    {es.audit.vias[entry.via] ?? entry.via} · {when.format(new Date(entry.at))}
+                    {es.audit.vias[entry.via] ?? entry.via}
+                    {entry.agent && ` (${entry.agent})`} · {when.format(new Date(entry.at))}
                   </span>
                 </p>
                 {entry.op === "update" && changes.length > 0 && (

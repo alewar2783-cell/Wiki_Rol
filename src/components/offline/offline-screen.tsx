@@ -1,0 +1,283 @@
+"use client";
+
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { offlineText as t } from "@/i18n/offline";
+import {
+  emptyState,
+  MAX_BYTES,
+  MAX_COPIES,
+  MAX_IMAGE_BYTES,
+  type OfflineState,
+  type SavedSection,
+} from "@/lib/offline/policy";
+import {
+  type OfflineUsage,
+  readOffline,
+  type Saved,
+  sectionBytes,
+  setOwn,
+  setSection,
+  stopVisits,
+  syncOffline,
+} from "@/lib/offline/sync";
+
+type World = {
+  id: string;
+  name: string;
+  slug: string;
+  sections: { id: string; title: string; pages: number }[];
+};
+/** Lo que se está guardando, y el aviso que dejó cada cosa: por «sheet», «journal» o el id de la sección. */
+type Busy = { key: string; done?: number };
+
+const number = new Intl.NumberFormat("es");
+const decimal = new Intl.NumberFormat("es", { maximumFractionDigits: 1 });
+const size = (bytes: number) =>
+  bytes >= 1024 * 1024
+    ? `${decimal.format(bytes / 1024 / 1024)} MB`
+    : `${number.format(Math.ceil(bytes / 1024))} KB`;
+
+const NOTICE: Record<Saved, string | null> = {
+  ok: null,
+  partial: t.partial,
+  later: t.failed,
+  gone: t.failed,
+  stop: t.failed,
+};
+
+/** Elegir qué se guarda en este dispositivo (T6a): mi ficha, mi diario y la wiki por secciones. */
+export function OfflineScreen({ account, worlds }: { account: string; worlds: World[] }) {
+  const [saved, setSaved] = useState<{ state: OfflineState; usage: OfflineUsage } | null>(null);
+  const [broken, setBroken] = useState(false);
+  const [busy, setBusy] = useState<Busy | null>(null);
+  const [notices, setNotices] = useState<Record<string, string | null>>({});
+  const [updated, setUpdated] = useState(false);
+  const sizes = useSectionSizes(account, worlds);
+
+  const reload = useCallback(
+    () => readOffline(account).then(setSaved, () => setBroken(true)),
+    [account],
+  );
+  useEffect(() => void reload(), [reload]);
+
+  /** De a una cosa por vez: dos descargas juntas competirían por el mismo lugar. */
+  const act = async (key: string, work: () => Promise<Saved | void>) => {
+    setBusy({ key });
+    setUpdated(false);
+    let notice: string | null = null;
+    try {
+      notice = NOTICE[(await work()) ?? "ok"];
+    } catch {
+      notice = t.noStorage;
+    }
+    setNotices((all) => ({ ...all, [key]: notice }));
+    await reload();
+    setBusy(null);
+  };
+
+  if (broken) return <p role="alert">{t.noStorage}</p>;
+  const state = saved?.state ?? emptyState(account);
+  const usage = saved?.usage ?? { pages: 0, text: 0, images: 0 };
+  const locked = saved === null || busy !== null;
+
+  const tick = (section: SavedSection, pages: number, on: boolean) => {
+    const bytes = sizes[section.id] ?? 0;
+    if (on && (usage.pages + pages > MAX_COPIES || usage.text + bytes > MAX_BYTES)) {
+      setNotices((all) => ({ ...all, [section.id]: t.noRoom }));
+      return;
+    }
+    void act(section.id, () =>
+      setSection(account, section, on, (done) => setBusy({ key: section.id, done })),
+    );
+  };
+  const saving = (key: string) => (busy?.key === key ? t.saving : (notices[key] ?? null));
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-wiki-muted">{t.intro}</p>
+      <div className="wiki-glass divide-wiki-line divide-y px-4">
+        {(["sheet", "journal"] as const).map((kind) => (
+          <Row
+            key={kind}
+            title={kind === "sheet" ? t.sheet : t.journal}
+            hint={kind === "sheet" ? t.sheetHint : t.journalHint}
+            notice={saving(kind)}
+          >
+            <Switch
+              label={kind === "sheet" ? t.sheet : t.journal}
+              on={state[kind]}
+              disabled={locked}
+              onToggle={() => {
+                // Que el navegador no borre lo guardado cuando le falte lugar; si no quiere, funciona igual
+                if (!state[kind]) void navigator.storage?.persist?.().catch(() => false);
+                void act(kind, () => setOwn(account, kind, !state[kind]));
+              }}
+            />
+          </Row>
+        ))}
+        {state.visits && (
+          <Row title={t.visits} hint={t.visitsHint} notice={saving("visits")}>
+            <Switch
+              label={t.visits}
+              on
+              disabled={locked}
+              onToggle={() => act("visits", () => stopVisits(account))}
+            />
+          </Row>
+        )}
+      </div>
+
+      <section className="flex flex-col gap-2" aria-labelledby="offline-wiki">
+        <h2 id="offline-wiki" className="font-display text-xl font-bold">
+          {t.wiki}
+        </h2>
+        <p className="text-wiki-muted text-sm">{t.wikiHint}</p>
+        {worlds.map((world) => (
+          <div key={world.id} className="wiki-glass px-4 py-2">
+            {worlds.length > 1 && <h3 className="pt-1 font-bold">{world.name}</h3>}
+            {world.sections.length === 0 && (
+              <p className="text-wiki-muted py-2 text-sm">{t.noSections}</p>
+            )}
+            <div className="divide-wiki-line divide-y">
+              {world.sections.map((section) => {
+                const on = state.sections.some((one) => one.id === section.id);
+                const downloading =
+                  busy?.key === section.id && busy.done !== undefined
+                    ? t.downloading(busy.done, section.pages)
+                    : null;
+                return (
+                  <Row
+                    key={section.id}
+                    title={section.title}
+                    hint={`${t.pages(section.pages)} · ${sizeText(sizes[section.id])}`}
+                    notice={downloading ?? saving(section.id)}
+                  >
+                    <Switch
+                      label={section.title}
+                      on={on}
+                      disabled={locked}
+                      onToggle={() =>
+                        tick(
+                          {
+                            id: section.id,
+                            title: section.title,
+                            worldSlug: world.slug,
+                            worldName: world.name,
+                          },
+                          section.pages,
+                          !on,
+                        )
+                      }
+                    />
+                  </Row>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-1 text-sm" aria-labelledby="offline-usage">
+        <h2 id="offline-usage" className="font-bold">
+          {t.usage}
+        </h2>
+        <p>{t.usagePages(number.format(usage.pages), number.format(MAX_COPIES))}</p>
+        <p>{t.usageText(size(usage.text), size(MAX_BYTES))}</p>
+        <p>{t.usageImages(size(usage.images), size(MAX_IMAGE_BYTES))}</p>
+        {state.partial && <p className="text-wiki-warning">{t.partial}</p>}
+        <p className="text-wiki-muted">{t.expires}</p>
+        <div className="flex items-center gap-3 pt-1">
+          <button
+            type="button"
+            className="btn"
+            disabled={locked}
+            onClick={() =>
+              act("update", async () => {
+                const complete = await syncOffline(true);
+                setUpdated(complete);
+                return complete ? "ok" : "later";
+              })
+            }
+          >
+            {busy?.key === "update" ? t.updating : t.update}
+          </button>
+          <span role="status">{updated ? t.updated : (notices.update ?? "")}</span>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+const sizeText = (bytes: number | null | undefined) =>
+  bytes === undefined ? t.measuring : bytes === null ? t.sizeUnknown : size(bytes);
+
+/** Cuánto ocupa cada sección: se calcula después de mostrar la pantalla, de a una, porque el servidor las arma enteras. */
+function useSectionSizes(account: string, worlds: World[]): Record<string, number | null> {
+  const [sizes, setSizes] = useState<Record<string, number | null>>({});
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void (async () => {
+      for (const world of worlds) {
+        for (const section of world.sections) {
+          const bytes = await sectionBytes(account, {
+            id: section.id,
+            worldSlug: world.slug,
+          }).catch(() => null);
+          setSizes((all) => ({ ...all, [section.id]: bytes }));
+        }
+      }
+    })();
+  }, [account, worlds]);
+  return sizes;
+}
+
+function Row({
+  title,
+  hint,
+  notice,
+  children,
+}: {
+  title: string;
+  hint: string;
+  notice: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-12 items-center gap-3 py-2.5">
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        <span className="text-wiki-muted block text-sm">{hint}</span>
+        <span role="status" className="text-wiki-warning block text-sm empty:hidden">
+          {notice}
+        </span>
+      </span>
+      {children}
+    </div>
+  );
+}
+
+function Switch({
+  label,
+  on,
+  disabled,
+  onToggle,
+}: {
+  label: string;
+  on: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onToggle}
+      className="bg-wiki-control aria-checked:bg-wiki-accent relative h-6 w-10 shrink-0 rounded-full transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:transition-transform aria-checked:after:translate-x-4 max-md:my-2.5 disabled:opacity-60"
+    />
+  );
+}

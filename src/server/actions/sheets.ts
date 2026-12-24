@@ -6,7 +6,6 @@ import { z } from "zod";
 import { es } from "@/i18n/es";
 import type { Json } from "@/lib/database.types";
 import { uniqueKey } from "@/lib/sheet/sheet";
-import { convertibleKinds } from "@/lib/sheets/arrangement";
 import { fieldValueSchema, playerFieldKinds } from "@/lib/sheets/definition";
 import { getPageBlocks } from "@/server/queries/blocks";
 import { storeWebpImage, type UploadImageResult } from "@/server/upload-image";
@@ -265,25 +264,6 @@ export async function updateSheetField(
 }
 
 const fieldInput = z.object({ worldSlug: worldSlugSchema, fieldId: z.uuid() });
-
-const convertInput = fieldInput.extend({ kind: z.enum(convertibleKinds) });
-
-/** Cambia el tipo de un campo conservando su valor; la base rechaza lo que perdería algo o rompería. */
-export async function convertSheetField(raw: z.input<typeof convertInput>): Promise<SheetOutcome> {
-  const parsed = convertInput.safeParse(raw);
-  if (!parsed.success) return failure(es.sheets.errors.invalid);
-  const blocked = await blockedWriter(parsed.data.worldSlug);
-  if (blocked) return blocked;
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("convert_sheet_field", {
-    p_field_id: parsed.data.fieldId,
-    p_kind: parsed.data.kind,
-  });
-  if (!error) return { ok: true };
-  if (error.code === "55006") return failure(es.sheets.arrange.inUse);
-  if (error.code === "22000") return failure(es.sheets.arrange.lossy);
-  return sheetFailure(error.code);
-}
 
 /** Quita un campo: lo propio se borra y lo del molde se archiva. */
 export async function deleteSheetField(raw: z.input<typeof fieldInput>): Promise<SheetOutcome> {

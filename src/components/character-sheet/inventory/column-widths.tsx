@@ -5,6 +5,8 @@ import { es } from "@/i18n/es";
 import {
   type ColumnWidths,
   columnsStorageKey,
+  MAX_COLUMN,
+  MIN_COLUMN,
   readColumns,
   setColumn,
 } from "@/lib/sheets/column-widths";
@@ -90,6 +92,10 @@ export function ColumnGrip({
   return (
     <span
       role="separator"
+      // El ancho de ahora, para el lector de pantalla: de entrada lo decide la tabla, así que se mide
+      ref={(grip) => grip?.setAttribute("aria-valuenow", `${widthOf(grip)}`)}
+      aria-valuemin={MIN_COLUMN}
+      aria-valuemax={MAX_COLUMN}
       aria-orientation="vertical"
       aria-label={es.inventory.resizeColumn(label)}
       title={es.inventory.resizeColumn(label)}

@@ -189,7 +189,7 @@ Las páginas **no heredan** visibilidad de su padre (S-01). Para jugadores, el �
 ### 3.4 Propiedades, Infobox y colecciones
 
 **`collections`**
-`id`, `world_id`, `name`, `icon`, `root_page_id → pages` (carpeta donde viven las entradas), `default_template_id`.
+`id`, `world_id`, `name`, `icon`, `root_page_id → pages` (carpeta donde viven las entradas), `default_template_id` (no se lee por la API: el GM la pide con `get_default_template_id`).
 
 **`property_definitions`** — definición de una propiedad/columna
 
@@ -283,7 +283,10 @@ Unique `(world_id, campaign_id)`. El tema de una campaña guarda **solo lo que c
 | `character_sheets` | Una por participación (`participation_id` único): `page_id` (la página de sus Notas), `template_id`, `applied_version`. |
 | `sheet_modules` | Módulos de cada ficha: `key`, `group` (`hud` \| `trasfondo` \| `stats` \| `inventario`), `is_public`, archivado. El módulo `objetos` representa la tabla de objetos: no tiene campos, y su `is_public` decide si un compañero la ve. |
 | `sheet_fields` | Campos de cada módulo: `key`, `label`, `kind`, `value` (con la corrección manual dentro, `override`), `formula`, `origin` (molde o jugador), `is_hidden`, archivado. Las monedas son campos `number` con `config.coin_value`, y los espacios son `kind = slot` con `{capacity}`. |
-| `sheet_items` | Objetos de una ficha: `name`, `quantity`, `uses`, `types`, `rarity`, `equipped`, `slot_key`, `slot_cost`, `description`, `page_id` opcional, `pending_to_sheet_id` mientras se ofrece a otra ficha, y borrado suave. |
+| `sheet_items` | Objetos de una ficha: `name`, `quantity`, `uses`, `types`, `rarity`, `equipped`, `slot_key`, `slot_cost`, `description`, `page_id` opcional, `pending_to_sheet_id` mientras se ofrece a otra ficha, y borrado suave. `catalog_item_id` (de cuál del catálogo salió) no se lee por la API. |
+| `sheet_todos` | Pendientes de una ficha, arriba del Diario: `group_name` (puede ir vacío), `body`, `done`. Hasta 200 por ficha. Sin acceso directo: `get_sheet_todos`, `save_sheet_todo`, `set_sheet_todo_done` y `delete_sheet_todo`. |
+| `sheet_gm_notes` | Notas secretas del GM sobre una ficha: `title`, `body`. Hasta 100 por ficha. Sin acceso directo: `get_sheet_gm_notes`, `save_sheet_gm_note` y `delete_sheet_gm_note`. Escribirlas no manda `sheet_events` ni abre sesión de juego. |
+| `sheet_field_changes` | Campos movidos (`move`), convertidos (`convert`) o pasados a Notas (`note`), con el campo antes y después (`before`, `after`) y `undone_at`. Sirve para deshacer. Se va con el campo si se borra. Sin acceso directo: `get_sheet_field_changes` y `undo_sheet_field_change`. Un campo pasado a Notas queda en `sheet_fields` con `archived_at`. |
 | `world_items` | Catálogo del mundo: los mismos datos, más `is_public`. Lo que se toma es una copia independiente. |
 | `effect_lines` | Renglones de efecto `{target, step, value}` de un objeto (`sheet_items`), de un objeto del catálogo (`world_items`) o de un estado, con `is_hidden` (lo decide el GM). Sin acceso directo. |
 | `sheet_temp_effects` | Efectos temporales de una ficha: nombre, renglones, `rounds` o «hasta descansar», `active`. Sin acceso directo. |
@@ -368,6 +371,24 @@ sesión en curso o de las últimas 12 h, o a una nueva) y `trash_journal_entry`.
 se comparten); `journal_companions(participación)` da los compañeros y `journal_page_info(página)` si una página es un
 cuaderno o una sección. El jugador escribe sus bloques con `apply_block_ops` gracias a la regla `blocks_write_journal`.
 
+**`journal_sends`** (T6b, NFR-04c): qué se recibió de lo escrito en el diario sin internet. `user_id` + `id` (clave: el id lo
+elige el dispositivo), `world_id`, `asked_page_id` (el capítulo donde se escribió), `page_id` (donde quedó), `clash` (en la web
+decía otra cosa) y `received_at`. No guarda el texto, nadie la lee ni la escribe directamente y no se exporta. La llena
+`receive_journal_send(id, participación, escrito el, título, marca, bloques[], capítulo?, párrafo?, versión vista?)`, una cosa
+por llamada y entera o nada: repetir un id responde lo mismo y no escribe. Sin capítulo ni párrafo es una nota nueva, que va al
+capítulo de cuando se escribió (el de esa sesión o el de las 12 h de antes) o abre uno con esa fecha. Con capítulo, va al final.
+Con párrafo, lo cambia si su `updated_at` es el que se vio; si no, deja el de la web y agrega el otro debajo, con la marca. Si
+el capítulo ya no está, va a uno nuevo. Todo lo que agrega nace `private`. Solo texto, títulos y listas, sin menciones.
+
+**`sheet_sends`** (T6c, NFR-04c): qué cambios de la ficha hechos sin internet ya se aplicaron. `user_id` + `id` (clave: el id lo
+elige el dispositivo), `world_id`, `made_id` (el objeto o la habilidad que creó, para que lo que se le cambió después lo nombre
+por el id del envío) y `received_at`. No guarda el cambio, nadie la lee ni la escribe directamente y no se exporta. La llena
+`receive_sheet_sends(ficha, cambios[])`, que recibe la lista en orden y responde por cada uno `applied`, `changed` (en la web
+dice otra cosa), `confirm` (usar esa habilidad dejaría algo bajo 0) o `failed`. No tiene reglas propias: cada cambio llama a la
+función que usa la web (`change_sheet_field`, `update_sheet_item`, `use_sheet_ability`…). Los números traen
+`delta` y se suman a lo que haya; lo demás trae `value` y `seen`. Uno que falla no frena a los demás, y uno repetido no se
+aplica de nuevo. En la auditoría todo queda en un lote con `via = 'offline'`.
+
 **Usar la ficha** (F5.5): el jugador cambia valores con `use_sheet_block(block, change)` (contador/barra `{value}`, casillas
 `{index, on}`), solo en la ficha de **su** participación y en bloques que ve. Un trigger en `blocks` deja un aviso en
 **`sheet_events`** (`world_id`, `page_id`, sin datos; en `supabase_realtime`; lo lee quien puede ver la página) cada vez que
@@ -375,7 +396,7 @@ cambia el valor de un contador, barra o casillas.
 
 **`game_sessions`** (D-07)
 `id`, `world_id`, `playthrough_id`, `number int` (automático, único por partida), `title`, `started_at`, `ended_at` (null = en curso),
-`world_day bigint` (fecha del mundo en esa sesión, opcional), `summary_page_id → pages`.
+`world_day bigint` (fecha del mundo en esa sesión, opcional), `summary_page_id → pages` (no se lee por la API: `get_session_summaries` da los que quien mira puede abrir).
 `auto_created bool` (sesión automática, AUDIT-05: la abre `touch_game_session` al tirar dados o al mover un jugador su ficha sin sesión; se cierra sola tras 3 h sin actividad) y `last_activity_at`. El GM las ordena con `rename_game_session` y `merge_game_session`; el informe sale de `get_session_report` y el panel de auditoría de `get_audit_log` (los dos solo GM).
 Índice único parcial `(playthrough_id) where ended_at is null` → una sola sesión activa por partida. Lectura: todos los miembros del mundo (W-06);
 escritura: solo con las RPC del GM `start_game_session` (número automático, crea la página de resumen oculta dentro de la carpeta
@@ -399,8 +420,13 @@ blanco. Se borra con la partida o con la plantilla. Solo GM.
 | `modifiers jsonb` | `[{ "op": "+", "value": 3, "label": "ventaja táctica" }, { "op": "*", "value": 2, "label": "crítico" }]` |
 | `dice jsonb` | los dados que salieron, por término y en orden: `[[17, 4, 9], [3]]` (el total y el desglose se calculan al leer, ADR-006) |
 | `visibility` | `all` (la partida) \| `gm` (oculta) \| `private` (autor + GM) |
+| `offline_id` | null, o el id que le puso el celular si se tiró sin internet (T6d). Único por persona y mundo: repetir el envío no crea otra. No sale por la API: `get_roll_log` y `get_session_report` devuelven solo `offline` |
 
 Sin `INSERT` ni `SELECT` para `authenticated`: se escribe con la RPC `roll_dice` (que tira los dados) y se lee con `get_roll_log` (ADR-006).
+Las hechas sin internet entran con `receive_offline_roll` (T6d), de a una y solo para el personaje propio: comprueba con `is_valid_roll` que
+la fórmula se lea y que los dados sean los que pide (mismas reglas que `engines/formula`), que la fecha no sea futura (perdona 5 minutos)
+ni de hace más de 30 días, y la guarda con su hora real en la sesión que había entonces, sin abrir ninguna. Una privada no deja aviso en
+`roll_events`. La marca también la lee la IA de cada uno (`ai_rolls`).
 `roll_dice` apunta la tirada en la sesión en curso de la partida (`session_id`). `get_roll_log` devuelve el número y el título de la
 sesión de cada tirada y se pide por páginas (`p_before`). El GM borra tiradas con `clear_roll_log` (todo, una sesión o las de fuera
 de sesión; LOG-05).
@@ -676,18 +702,34 @@ Los autoguardados entre dos puntos de guardado pertenecen a un lote abierto que 
 | `old_row jsonb`, `new_row jsonb` | antes y después (null tras compactar) |
 | `playthrough_id`, `session_id` | contexto |
 
-Lo escribe un trigger genérico `audit_row()` en **todas** las tablas de contenido. El lote llega a la transacción con `set_config('app.batch_id', …)` desde la Server Action. Índices: `(world_id, at)`, `(table_name, row_id, at)`, `(batch_id)`.
+Lo escribe un trigger genérico `audit_row()` en **todas** las tablas de contenido. El lote llega a la transacción con `set_config('app.batch_id', …)` desde la Server Action. Índices: `(world_id, at)`, `(table_name, row_id, at)`, `(batch_id)`. Al borrar un mundo del todo no anota nada de sus filas: ni las borradas ni las que la cascada cambia (`20261231238000`).
 
 **`backup_runs`** — `id`, `trigger` (`daily` | `session_end` | `manual`), `started_at`, `finished_at`, `status` (`ok` | `failed`), `size_bytes`, `location`, `error`. Lo escribe el robot de respaldo (BAK-04).
+
+**`world_restores`** (T9a) — un mundo a medio restaurar: `world_id` (PK), `user_id` (único: una a la vez por persona), `source` (huella del ZIP), `expected` y `loaded` (`{tabla: filas}`), `step` (0 = recibiendo filas; 1 a 4 = pasos de la comprobación ya hechos), `report`. Sin políticas ni permisos: solo la tocan sus funciones. Mientras existe la fila, el mundo tiene `deleted_at`. Al terminar se borra.
 
 ### 3.12 Agentes de IA y propuestas
 
 **`agent_connections`**
-`id`, `world_id`, `user_id`, `name` ("Claude de Ana"), `client` (claude | chatgpt | codex | antigravity | otro), `scopes text[]` (`read`, `propose_sheet`, `propose_journal`, `propose_wiki`, `draft_requests`), `token_hash` (nunca el token en claro), `expires_at`, `revoked_at`, `last_used_at`, `created_at`.
+`id`, `world_id`, `user_id`, `client_id` (el programa registrado en Supabase Auth; es la marca que trae su llave), `name` ("Claude de Ana"), `scopes text[]` (`read` siempre; `propose_sheet`, `propose_journal`, `propose_wiki`), `created_at`, `expires_at` (hasta 90 días), `last_used_at`, `revoked_at`, y la cuenta de pedidos: `minute_started_at`, `minute_requests` y `conversation_requests` (T10b).
+- **No guarda la llave ni su hash:** la emite y la guarda Supabase Auth. Sin una fila activa acá, la llave no sirve para nada.
+- Una sola conexión activa por persona y programa: conectar de nuevo corta la anterior. Hasta 10 activas por persona. Salir del mundo la corta, y volver a entrar no la revive.
+- Nadie lee ni escribe la tabla directo. Funciones: `connect_agent`, `my_agent_connections`, `disconnect_agent` (la persona) y las de la IA: `ai_connection_status`, `ai_search`, `ai_list_pages`, `ai_read_page`, `ai_collections`, `ai_timelines`, `ai_quests`, `ai_rolls`, `ai_my_sheet` y `ai_my_journal`.
+- No se exporta ni se restaura: es un permiso, no contenido.
+- Migraciones `20261231230000_agent_connections.sql` y `20261231231000_agent_reading.sql`; pruebas `agent_connections.test.sql` y `agent_reading.test.sql`. Reglas en [PERMISSIONS §5.1](PERMISSIONS.md).
 
-**`proposals`** — cambios propuestos por una IA que esperan revisión (AI-03)
-`id`, `world_id`, `author_user_id`, `agent_connection_id`, `target_page_id`, `summary`, `ops jsonb` (mismas operaciones que `applyBlockOps`, sin aplicar), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `reviewed_by`, `reviewed_at`, `applied_batch_id → change_batches`, `gm_verified_by`, `gm_verified_at` (verificación del GM tras la aprobación del jugador, P-01), `created_at`.
-El contenido **nuevo** creado por IA también existe como filas normales con `visibility = 'gm'`/`private` y la marca `ai_pending_review = true` (columna en `pages` y `blocks`).
+**`proposals`** — cambios que propuso una IA y esperan revisión (AI-03, T10c y T10d)
+`id`, `world_id`, `author_user_id` (de quién es la IA: la única persona que la ve y la decide), `agent_connection_id`, `connection_name`, `target` (`sheet` | `journal` | `wiki`), `sheet_id`, `participation_id`, `page_id` (el capítulo del diario o la página de la wiki; vacío = una nueva, y al aprobarla queda la que se creó), `summary` (lo escribió la IA), `ops jsonb` (los cambios), `seen jsonb` (lo que había al proponerlos), `status` (`pending` | `approved` | `partially_approved` | `rejected`), `created_at`, `reviewed_at`, `applied_batch_id → change_batches`, `gm_verified_by`, `gm_verified_at` (P-01).
+- **Una propuesta no cambia nada.** `approve_proposal` aplica lo elegido con los permisos de la persona. En la ficha usa el mismo motor de «Importar desde mi IA» (`import_sheet`), con sus mismas reglas.
+- Si algo cambió desde que se propuso, esa parte no se puede aprobar. Si cambia mientras se aprueba, no se aplica nada.
+- Al decidirla se vacían `ops` y `seen`: no quedan copias de más.
+- Hasta 20 pendientes por persona. Las de una ficha o un capítulo borrados no cuentan ni se muestran.
+- Nadie lee ni escribe la tabla directo. La IA: `ai_propose_sheet`, `ai_propose_journal` y `ai_propose_wiki`. La persona: `my_proposals`, `my_pending_proposals`, `approve_proposal`, `reject_proposal` y `undo_ai_change`. El GM: `ai_sheet_changes`, `verify_ai_change` y `undo_ai_change`; en sus páginas, `ai_page_state` y `review_ai_page`.
+- No se exporta ni se restaura: es un pedido de paso. Lo aprobado ya está en la ficha o el diario.
+- **En la wiki (T10d)** propone solo la IA de un GM: una página nueva, texto al final de una que ya está o cambios en sus párrafos. La página se crea recién al aprobar, con `visibility = 'gm'`.
+- **La marca «Escrito por la IA» no es una columna de `pages`:** un jugador podría leerla. Es una propuesta de la wiki aprobada, con texto nuevo y sin `gm_verified_at`; «Ya lo revisé» la completa.
+- **Volver atrás:** antes de cambiar una página se guarda el punto «Antes de lo que propuso la IA», y el cambio queda como un punto más, con el nombre de la conexión.
+- Migraciones `20261231232000_agent_proposals.sql` y `20261231233000_agent_wiki_proposals.sql`; pruebas `agent_proposals.test.sql` y `agent_wiki_proposals.test.sql`.
 
 ### 3.13 Solicitudes de conocimiento (REQ)
 
@@ -696,7 +738,7 @@ El contenido **nuevo** creado por IA también existe como filas normales con `vi
 
 ### 3.14 Notificaciones
 
-**`notifications`** — `id`, `world_id`, `user_id` (destinatario), `kind` (F6.6: `knowledge_request` | `request_resolved` | `revealed`; más adelante `ai_sheet_change`, `self_undo`, `backup_failed`, `proposal_pending`), `request_id`, `page_id` (solo ids: el texto se arma al leer con lo que el destinatario ve, NOTIF-04), `read_at`, `created_at`. Sin acceso directo: `my_notifications`, `my_unread_notifications`, `mark_notifications_read`. `worlds.notify_reveals` apaga los avisos de revelación (S-04).
+**`notifications`** — `id`, `world_id`, `user_id` (destinatario), `kind` (F6.6: `knowledge_request` | `request_resolved` | `revealed`; T10c: `ai_proposal`, `ai_sheet_change`, `ai_change_undone`; más adelante `self_undo`, `backup_failed`), `request_id`, `proposal_id`, `page_id` (solo ids: el texto se arma al leer con lo que el destinatario ve, NOTIF-04), `read_at`, `created_at`. Sin acceso directo: `my_notifications`, `my_unread_notifications`, `mark_notifications_read`. `worlds.notify_reveals` apaga los avisos de revelación (S-04).
 
 ---
 

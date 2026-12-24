@@ -1,0 +1,410 @@
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: #090f1a;
+  color: #ebe8df;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  line-height: 1.6;
+}
+main {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 3rem;
+}
+main > *,
+article,
+section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.25;
+}
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+h2,
+h3,
+h4 {
+  margin: 1.25rem 0 0.25rem;
+  color: #e2a44f;
+}
+h2 {
+  font-size: 1.25rem;
+}
+h3 {
+  font-size: 1.125rem;
+}
+h4 {
+  font-size: 1rem;
+}
+.aviso {
+  padding-top: 2rem;
+  text-align: center;
+}
+.aviso h1 {
+  color: #e2a44f;
+}
+.aviso p {
+  max-width: 24rem;
+  margin: 1rem auto;
+  color: #b8b5ae;
+}
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #e2a44f;
+  color: #090f1a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #ebe8df;
+  outline-offset: 2px;
+}
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.barra button {
+  flex: none;
+  padding-inline: 0.875rem;
+}
+.barra .nota {
+  text-align: center;
+}
+.barra button,
+.partes button {
+  background: #1c2636;
+  color: #ebe8df;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.suave {
+  border: 1px solid #2b3547;
+  background: #1c2636;
+  color: #ebe8df;
+}
+.faltan {
+  font-weight: 700;
+}
+.pendiente,
+.escribir {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid #e2a44f;
+  background: #121a28;
+}
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+.cambiar {
+  margin-bottom: 0.75rem;
+}
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #2b3547;
+  border-radius: 0.5rem;
+  background: #090f1a;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+  field-sizing: content;
+}
+.partes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+}
+.partes button[aria-current] {
+  background: #e2a44f;
+  color: #090f1a;
+}
+ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+button.copia {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid #2b3547;
+  background: #121a28;
+  color: #ebe8df;
+  font-weight: 400;
+  text-align: left;
+}
+button.copia span,
+.nota {
+  color: #b8b5ae;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+input:not([type="checkbox"]),
+select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #2b3547;
+  border-radius: 0.5rem;
+  background: #121a28;
+  color: inherit;
+  font: inherit;
+}
+p,
+pre,
+blockquote {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+}
+.item {
+  padding-left: 1rem;
+}
+blockquote {
+  padding-left: 0.75rem;
+  border-left: 4px solid #e2a44f;
+  color: #b8b5ae;
+}
+.panel,
+.no-sabe {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #2b3547;
+  border-radius: 0.5rem;
+}
+.no-sabe {
+  border-style: dashed;
+}
+.panel > h2:first-child {
+  margin-top: 0;
+}
+summary {
+  padding: 0.375rem 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+.apartado,
+dt {
+  font-weight: 700;
+}
+.apartado {
+  color: #e2a44f;
+}
+dl {
+  margin: 0;
+}
+dd {
+  margin: 0 0 0.5rem;
+  white-space: pre-wrap;
+}
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0 1rem;
+}
+.campos .ancho {
+  grid-column: 1 / -1;
+}
+.campos dt {
+  color: #b8b5ae;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+figure {
+  margin: 0.75rem 0;
+}
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+}
+.retrato img {
+  max-height: 16rem;
+}
+.tabla {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #2b3547;
+  text-align: left;
+  vertical-align: top;
+}
+hr {
+  margin: 1rem 0;
+  border: 0;
+  border-top: 1px solid #2b3547;
+}
+/* Cambiar la ficha (T6c) */
+.titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.titulo h2 {
+  margin-top: 0;
+}
+.titulo button {
+  flex: none;
+}
+.cambiando {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+.numero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+.numero input {
+  width: 5.5rem;
+  text-align: center;
+}
+.numero label input {
+  width: 4rem;
+}
+.numero button {
+  min-width: 2.75rem;
+  padding-inline: 0.5rem;
+}
+.editar {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+.editar label {
+  display: block;
+}
+.editar fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0;
+  border: 1px solid #2b3547;
+  border-radius: 0.5rem;
+}
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+.opcion input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.costo {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr auto;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.cambios li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.cambios button {
+  flex: none;
+}
+.partes + section > p:first-child {
+  margin-top: 1.25rem;
+}
+[role="alert"] {
+  color: #ffb4a2;
+}
+/* Tirar los dados (T6d) */
+button[aria-pressed="true"].suave {
+  border-color: #e2a44f;
+}
+.dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+  gap: 0.5rem;
+}
+.dados button {
+  padding-inline: 0.25rem;
+}
+button.tirar {
+  margin: 0.125rem 0.25rem;
+  padding-inline: 0.75rem;
+}
+.numero output {
+  min-width: 2.5rem;
+  text-align: center;
+  font-weight: 700;
+}
+.tirada {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tirada .nota {
+  display: block;
+}
+.total {
+  min-width: 2.5rem;
+  color: #e2a44f;
+  font-size: 1.75rem;
+  text-align: center;
+}
+.resultado {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  border-top: 2px solid #e2a44f;
+  background: #121a28;
+}
+.resultado button {
+  flex: none;
+}
+.resultado p {
+  flex: 1;
+}

@@ -33,11 +33,14 @@ export async function exportWorldPlan(worldSlug: string): Promise<{
   tables: { name: string; count: number }[];
   files: { id: string; path: string; mime: string; size: number }[];
   totalFileBytes: number;
+  schemaVersion: string;
 } | null> {
   const world = await gmWorld(worldSlug);
   if (!world) return null;
   try {
     const supabase = await createSupabaseServerClient();
+    const { data: schemaVersion, error: versionError } = await supabase.rpc("app_schema_version");
+    if (versionError || !schemaVersion) return null;
 
     const tables: { name: string; count: number }[] = [];
     for (const t of ALL_TABLES) {
@@ -67,7 +70,7 @@ export async function exportWorldPlan(worldSlug: string): Promise<{
     }
 
     const totalFileBytes = files.reduce((sum, f) => sum + f.size, 0);
-    return { worldId: world.id, tables, files, totalFileBytes };
+    return { worldId: world.id, tables, files, totalFileBytes, schemaVersion };
   } catch {
     return null;
   }

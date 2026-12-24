@@ -16,6 +16,11 @@ export type ModuleVariant = "rows" | "chips" | "tiles" | "cards" | "primary" | "
 
 export type ModuleChoice = { view?: ModuleView; hidden?: boolean; label?: string };
 export type FieldChoice = { display?: ResourceDisplay; hidden?: boolean; module?: string };
+/** Cuánto lugar ocupa una imagen de «Aspecto»; sin elegir, chica. */
+export const imageSizes = ["wide", "tall"] as const;
+export type ImageSize = (typeof imageSizes)[number];
+/** Lo que un jugador puede anclar en sus notas. */
+export const MAX_PINS = 60;
 export type Arrangement = {
   modules: Record<string, ModuleChoice>;
   fields: Record<string, FieldChoice>;
@@ -23,6 +28,11 @@ export type Arrangement = {
   fieldOrder: string[];
   /** Los recordatorios destacados (su texto): van primero y en color. */
   starredReminders: string[];
+  /** Las imágenes de «Aspecto»: su orden y las que no son chicas. Solo las acomoda el dueño (ver InfoTab). */
+  imageOrder: string[];
+  imageSizes: Record<string, ImageSize>;
+  /** Lo que el dueño ancló en sus notas: direcciones del mundo. Se muestra solo lo que quien mira puede ver. */
+  pins: string[];
 };
 
 export const EMPTY_ARRANGEMENT: Arrangement = {
@@ -31,6 +41,9 @@ export const EMPTY_ARRANGEMENT: Arrangement = {
   moduleOrder: [],
   fieldOrder: [],
   starredReminders: [],
+  imageOrder: [],
+  imageSizes: {},
+  pins: [],
 };
 
 const MAX_ENTRIES = 500;
@@ -80,6 +93,16 @@ export function readArrangement(raw: unknown): Arrangement {
     moduleOrder: ids(data.moduleOrder),
     fieldOrder: ids(data.fieldOrder),
     starredReminders: ids(data.starredReminders),
+    imageOrder: ids(data.imageOrder),
+    imageSizes: Object.fromEntries(
+      Object.entries(record(data.imageSizes))
+        .filter((one): one is [string, ImageSize] => imageSizes.includes(one[1] as ImageSize))
+        .slice(0, MAX_ENTRIES),
+    ),
+    pins: [...new Set(ids(data.pins).filter((href) => /^\/w\/[^/]+\/.{1,400}$/.test(href)))].slice(
+      0,
+      MAX_PINS,
+    ),
   };
 }
 
@@ -252,4 +275,15 @@ export function conversionsFor(field: {
   const from = convertibleKinds.find((kind) => kind === field.kind);
   if (!from || field.formula || field.config.coin_value !== undefined) return [];
   return convertibleKinds.filter((kind) => kind !== from);
+}
+
+export function chooseImageSize(
+  arrangement: Arrangement,
+  assetId: string,
+  size: ImageSize | null,
+): Arrangement {
+  const next = { ...arrangement.imageSizes };
+  if (size) next[assetId] = size;
+  else delete next[assetId];
+  return { ...arrangement, imageSizes: next };
 }

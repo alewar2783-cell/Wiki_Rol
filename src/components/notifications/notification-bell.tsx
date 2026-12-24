@@ -30,6 +30,12 @@ function describe(notification: Notification): string {
       return es.notifications.revealed(title);
     case "note_shared":
       return es.notifications.noteShared(notification.who ?? "", title);
+    case "ai_proposal":
+      // Sin página: la IA del GM propuso una nueva
+      if (notification.pageTitle === null) return es.notifications.ai.newPage;
+      return es.notifications.ai.ai_proposal(title);
+    default:
+      return es.notifications.ai[notification.kind](title);
   }
 }
 
@@ -42,6 +48,7 @@ function hrefOf(worldSlug: string, notification: Notification): string {
     notification.pageId
   )
     return pageHref(worldSlug, notification.pageId);
+  if (notification.kind.startsWith("ai_")) return `/w/${worldSlug}/propuestas`;
   return `/w/${worldSlug}/solicitudes`;
 }
 

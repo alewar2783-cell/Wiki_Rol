@@ -75,6 +75,7 @@ export function PanelArea({
         <Frame index={0} href={main} active={active === 0} alone={alone} bare={isHome}>
           <main
             ref={scroller}
+            id="contenido"
             data-panel-scroll
             tabIndex={-1}
             className={`${body} ${isHome ? "md:pt-6" : ""}`}
@@ -100,8 +101,9 @@ export function PanelArea({
 }
 
 // `panel` es el contenedor que miden los cortes `pane-sm:`, `pane-md:`… de las pantallas (globals.css)
+// (scroll-pb: al llegar con el teclado, nada queda debajo de los botones flotantes)
 const body =
-  "@container/panel relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-8 outline-none md:px-6 md:pt-1";
+  "@container/panel relative scroll-pb-24 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-8 outline-none md:px-6 md:pt-1";
 
 function Frame({
   index,

@@ -1,0 +1,33 @@
+import { unstable_rethrow } from "next/navigation";
+import type { NextRequest } from "next/server";
+import { UUID } from "@/lib/theme/schema";
+import { getOfflineAccount, getSectionPart } from "@/server/queries/offline";
+
+// Las páginas de una sección de la Wiki, con cuánto ocupa cada una (T6a, NFR-04c), de a tandas: `?desde=<id>` sigue después de
+// esa página y `?copias=1` trae también las copias. 404 = la sección no está para esta persona (oculta, inexistente, de un
+// mundo donde es GM), sin decir por qué. 401 y 503, como en la copia de una página.
+
+const headers = { "cache-control": "private, no-store", "x-content-type-options": "nosniff" };
+
+export async function GET(
+  request: NextRequest,
+  ctx: RouteContext<"/w/[worldSlug]/copia/seccion/[sectionId]">,
+) {
+  const { worldSlug, sectionId } = await ctx.params;
+  try {
+    const account = await getOfflineAccount();
+    if (!account) return new Response(null, { status: 401, headers });
+    const query = request.nextUrl.searchParams;
+    const after = query.get("desde")?.toLowerCase() ?? null;
+    const id = sectionId.toLowerCase();
+    const part =
+      UUID.test(id) && (after === null || UUID.test(after))
+        ? await getSectionPart(account, worldSlug, id, after, query.get("copias") === "1")
+        : null;
+    if (!part) return new Response(null, { status: 404, headers });
+    return Response.json(part, { headers });
+  } catch (error) {
+    unstable_rethrow(error);
+    return new Response(null, { status: 503, headers });
+  }
+}

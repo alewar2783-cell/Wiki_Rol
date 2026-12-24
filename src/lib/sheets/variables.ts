@@ -1,6 +1,6 @@
 import { LOCKED } from "@/engines/formula/evaluate";
 import { evaluateVariables, type VariableResult } from "@/engines/formula/variables";
-import { formatResult } from "@/lib/sheet/sheet";
+import { formatResult } from "@/lib/sheet/format-result";
 import { asNumber, baseVariableDefinitions } from "./base-variables";
 import { computeEffects, type EffectLine } from "./effects";
 import type { EffectRecipe } from "./effects-recipe";

@@ -1,6 +1,6 @@
 -- Tests pgTAP de FP.3: mundos, campañas y partidas a la papelera (30 días).
 begin;
-select plan(34);
+select plan(35);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'gm@test.local', '{"full_name": "GM"}'),
@@ -136,6 +136,24 @@ select public.restore_world('a0000000-0000-0000-0000-000000000000');
 select is((select count(*)::int from public.pages), 4, 'al recuperarlo vuelve todo');
 
 -- ── Borrar el mundo de verdad ────────────────────────────────────────
+-- Con una habilidad usada: al irse su tirada, la fila del uso cambia (log_id queda en nulo) cuando el mundo ya no existe
+select pg_temp.as_admin();
+select public.build_participation_sheet('f0000000-0000-0000-0000-000000000001');
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
+do $$
+declare
+  v_sheet uuid;
+begin
+  select id into v_sheet from public.character_sheets
+  where participation_id = 'f0000000-0000-0000-0000-000000000001';
+  perform public.use_sheet_ability(public.create_sheet_ability(v_sheet, 'Chispa'), false, '{}');
+end $$;
+select pg_temp.as_admin();
+select isnt((select u.log_id from public.sheet_ability_uses u
+             join public.character_sheets s on s.id = u.sheet_id
+             where s.participation_id = 'f0000000-0000-0000-0000-000000000001'), null,
+  'hay una habilidad usada, con su tirada');
+select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select throws_ok($$ select public.purge_world('a0000000-0000-0000-0000-000000000000') $$,
   '42501', null, 'un mundo que no está en la papelera no se borra de verdad');
 select public.trash_world('a0000000-0000-0000-0000-000000000000');

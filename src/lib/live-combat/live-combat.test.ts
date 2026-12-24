@@ -204,7 +204,11 @@ describe("lo que ve el jugador", () => {
       { id: "a", name: "Maldición", text: "", cost: 0, attack: null, onHit: "", secret: true },
     ];
     const f = fightOf(n, wolf());
-    const text = JSON.stringify(playerView(f, NIRA));
+    // Sin los identificadores: son al azar, y a veces uno trae «1d6»
+    const text = JSON.stringify(playerView(f, NIRA)).replace(
+      /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g,
+      "",
+    );
     expect(fighting(f).attacks).toEqual([]);
     expect(fighting(f).me.hp).toBeNull();
     expect(text).not.toContain("Maldición");

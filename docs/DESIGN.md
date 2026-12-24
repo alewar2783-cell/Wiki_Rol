@@ -397,7 +397,12 @@ Microinteracciones: transiciones ≤ 150 ms, respetar `prefers-reduced-motion`.
 ## 8. Accesibilidad
 
 - Contraste AA garantizado en el tema por defecto; el editor de tema avisa cuando no se cumple (no bloquea).
-- Foco visible siempre (anillo `--wiki-focus`).
+- Foco visible siempre (anillo `--wiki-focus`), y nunca debajo de un botón flotante (`scroll-pb` en los paneles).
+- Los enlaces dentro del texto llevan una raya fina: el color solo no alcanza.
+- Con el teclado: lo primero es «Saltar al contenido»; en las filas de pestañas también sirven las flechas, Inicio y Fin (`src/lib/tab-keys.ts`); y en las hojas del celular el foco entra al abrirlas, no se escapa y Escape las cierra.
+- Adentro de un `role="tablist"` van solo pestañas: «agregar» o «cerrar» quedan al lado.
+- Lo que se toca mide 24 px o más (44 en pantallas táctiles, donde ya estaba).
+- **La cuida `e2e/accesibilidad.spec.ts`** (axe, WCAG 2.2 AA) en la ficha, los dados, el diario, la lectura y la app sin conexión, con el tema de fábrica y uno claro. Una pantalla nueva de esas se suma con una línea.
 - Editor de bloques operable por teclado (mover, abrir menú, cambiar visibilidad).
 - Imágenes con texto alternativo (campo `caption`/`alt`).
 - Resultados de tiradas anunciados con `aria-live="polite"`.

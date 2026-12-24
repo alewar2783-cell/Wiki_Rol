@@ -1,6 +1,8 @@
 // Textos de la interfaz en español, centralizados (CODESTYLE §1).
 // Si algún día hace falta otro idioma, solo se traduce este archivo.
 
+import { LOCKED_SHORT } from "./locked";
+
 export const es = {
   app: {
     name: "Wiki Rol",
@@ -80,22 +82,6 @@ export const es = {
       notSignedIn: "Tu sesión caducó. Vuelve a entrar.",
       uploadFailed: "No se pudo guardar la foto. Prueba otra vez.",
       unreadable: "No se pudo leer esa imagen. Prueba con otra (JPG, PNG o WebP).",
-    },
-  },
-  // Leer sin internet (T4). Los textos de la pantalla «Sin conexión» están en public/sin-conexion.html y .js: sin red no
-  // se puede cargar este archivo
-  offline: {
-    toggle: "Guardar páginas para leer sin internet",
-    hintOff: "Solo en este dispositivo. Actívalo si no lo compartes.",
-    hintOn:
-      "Se guardan las páginas de la wiki que visites. Se borran al apagarlo o al cerrar sesión.",
-    failed: "Este navegador no deja guardar páginas.",
-    copy: {
-      onlyOnline: "solo con internet",
-      image: "Imagen",
-      audio: "Audio",
-      embed: "Esta parte solo se ve con internet.",
-      noResult: "sin resultado",
     },
   },
   worlds: {
@@ -533,6 +519,7 @@ export const es = {
     secretRoll: "El GM tiró en secreto",
     privateBadge: "Privada",
     secretBadge: "Secreta",
+    offlineBadge: "Sin conexión",
     invalidRoll: "Esta tirada no cuadra con sus dados.",
     hintButtons:
       "En el texto: [Ataque: 1d20 + @fuerza] crea un botón. Clic = tirar; clic derecho o mantener pulsado = modificadores.",
@@ -1065,6 +1052,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
         text: "Texto",
         checklist: "Lista de tareas",
         counters: "Contadores",
+        stages: "Etapas",
       },
       edit: "Editar pestaña",
       done: "Listo",
@@ -1923,7 +1911,6 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     zoneTitle: (zone: string) => `Equipado en ${zone}`,
     zoneClose: "Cerrar",
     freeOne: (count: number) => `${count} + 1 libre`,
-    economy: "Economía",
     equipped: "Equipado",
     noSlot: "Sin espacio",
     limitOf: (label: string) => `Límite de ${label}`,
@@ -2068,10 +2055,13 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     empty: "No hay cambios con esos filtros.",
     more: "Ver más antiguos",
     system: "Sistema",
-    vias: { web: "Web", ai: "IA", system: "Sistema", restore: "Restauración" } as Record<
-      string,
-      string
-    >,
+    vias: {
+      web: "Web",
+      ai: "IA",
+      system: "Sistema",
+      restore: "Restauración",
+      offline: "Sin conexión",
+    } as Record<string, string>,
     ops: { insert: "Creó", update: "Cambió", delete: "Borró" } as Record<string, string>,
     tables: {
       pages: "página",
@@ -2340,6 +2330,12 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     resolved: (title: string, status: string) => `Tu solicitud sobre «${title}» fue ${status}`,
     revealed: (title: string) => `Nueva información en «${title}»`,
     noteShared: (who: string, title: string) => `${who} te compartió una nota sobre «${title}»`,
+    ai: {
+      ai_proposal: (title: string) => `🤖 Tu IA propuso cambios en «${title}»`,
+      ai_sheet_change: (title: string) => `🤖 La IA cambió «${title}»`,
+      ai_change_undone: (title: string) => `El GM deshizo lo que cambió tu IA en «${title}»`,
+      newPage: "🤖 Tu IA propuso una página nueva",
+    },
     settingsSection: "Avisos",
     notifyReveals: "Avisar a los jugadores cuando les revelas algo",
     notifyRevealsHint:
@@ -2375,13 +2371,15 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     removeItem: (label: string) => `Quitar ${label}`,
     newItem: "Nueva casilla",
     lockedHint: "Depende de algo que no puedes ver",
-    lockedShort: "oculto",
+    lockedShort: LOCKED_SHORT,
     setValue: (label: string) => `Cambiar ${label}`,
     untitled: "Sin nombre",
   },
   blocks: {
     placeholder: "Escribe algo…  (# título · - lista · [] tarea · > cita · @ enlace)",
     placeholderShort: "Escribe…",
+    /** Cómo nombra un lector de pantalla el lugar donde se escribe. */
+    textLabel: "Texto del bloque",
     saving: "Autoguardando…",
     pending: "Autoguardado pendiente",
     saved: "Autoguardado",
@@ -2846,6 +2844,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
       "¿Dejar de ser colección? Las entradas siguen siendo páginas, pero se borran las columnas y sus valores.",
   },
   infobox: {
+    imageTabs: "Imágenes",
     title: "Infobox",
     show: "Mostrar Infobox",
     empty: "Sin datos todavía.",
@@ -3566,6 +3565,7 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     recentsEmpty: "Lo que abras va a aparecer acá.",
   },
   shell: {
+    skipToContent: "Saltar al contenido",
     searchPlaceholder: "Buscar en el mundo…",
     searchShortcut: "Ctrl K",
     sidebarTitle: "Mundo de ejemplo",

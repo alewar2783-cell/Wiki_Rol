@@ -92,6 +92,7 @@ describe("UseEntry", () => {
     session: null,
     who: { player: "Ana", character: "Lyra", gm: false },
     mine: true,
+    offline: false,
     visibility: "all",
     secret: false,
     label: null,

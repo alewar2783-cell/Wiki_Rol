@@ -157,7 +157,9 @@ export function MobileNav({ worlds, switchers, admin, viewAs, profile }: WorldBa
           <div
             role="dialog"
             aria-label={es.panels.mobileMenu}
-            className="bg-wiki-glass-strong border-wiki-glass-line fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t p-3 pb-6"
+            data-mobile-sheet="more"
+            tabIndex={-1}
+            className="outline-none bg-wiki-glass-strong border-wiki-glass-line fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t p-3 pb-6"
           >
             <div className="flex items-center justify-between pl-2.5">
               <h2 className="font-display text-xl font-bold">{ws.worldName}</h2>

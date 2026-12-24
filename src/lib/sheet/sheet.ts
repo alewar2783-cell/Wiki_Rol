@@ -6,9 +6,10 @@ import {
   type VariableDefinition,
   type VariableResult,
 } from "@/engines/formula/variables";
-import { es } from "@/i18n/es";
 import { blockContentSchemas, type progressColors } from "@/lib/blocks/schema";
 import type { PropertyType } from "@/lib/infobox/schema";
+
+export { formatResult } from "./format-result";
 
 // Bloques de ficha (F5.2, SHEET-02..05): leer su contenido con valores por defecto, mover un
 // contador sin salirse de sus límites y reunir las variables de una página (SHEET-03).
@@ -234,11 +235,4 @@ export function progressMax(
     (progress.key && variables[`${progress.key}_max`]) ||
     evaluateWith(progress.maxFormula, variables)
   );
-}
-
-/** Un resultado como se escribe en la ficha: 3, -1,5 u «oculto». */
-export function formatResult(value: number | Locked): string {
-  return typeof value === "number"
-    ? value.toLocaleString("es", { maximumFractionDigits: 2 })
-    : es.sheet.lockedShort;
 }

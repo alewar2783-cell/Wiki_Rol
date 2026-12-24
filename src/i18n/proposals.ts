@@ -1,0 +1,91 @@
+// Textos de «Propuestas de mi IA» (T10c). Aparte de es.ts para que leer una página no los baje.
+export const esProposals = {
+  title: "Propuestas de mi IA",
+  loading: "Cargando…",
+  intro: "Tu IA no cambia nada sola. Marcá lo que querés y aprobalo: el resto queda como está.",
+  empty: "No hay nada para revisar.",
+  pendingTag: "🤖 Pendiente de revisión",
+  pendingCount: (count: number) =>
+    count === 1 ? "Tu IA propuso un cambio" : `Tu IA hizo ${count} propuestas`,
+  by: (connection: string, date: string) => `${connection} · ${date}`,
+  summary: "Lo que dijo la IA",
+  changes: "Lo que cambiaría",
+  sides: { before: "Ahora", after: "Quedaría" },
+  doneSides: { before: "Antes", after: "Quedó" },
+  removed: "Se borra",
+  empty_value: "vacío",
+  approve: "Aprobar lo marcado",
+  reject: "No aprobar nada",
+  privacy: {
+    sheet: "Al aprobar, quien dirige recibe un aviso y puede deshacerlo.",
+    wiki: "Lo nuevo queda oculto: lo ves solo vos hasta que lo muestres. Un cambio en un párrafo lo sigue viendo quien ya lo veía. Desde el historial de la página podés volver atrás.",
+    journal:
+      "Lo nuevo queda privado, como todo tu diario: lo ven solo vos y quien dirige, que no recibe ningún aviso.",
+  },
+  bigRemoval: "Atención: esta propuesta borra mucho texto. Compará antes de aprobar.",
+  note: "Nota nueva",
+  notes: "Notas nuevas",
+  newField: "Campo nuevo",
+  newItem: "Objeto nuevo",
+  playersRead:
+    "Esto lo van a leer los jugadores: la página está a la vista. Fijate que no cuente ningún secreto.",
+  newPage: (title: string) => `Página nueva: ${title}`,
+  newPageTitle: "Página nueva",
+  inside: (folder: string) => `Va adentro de «${folder}».`,
+  titleTaken: "Ya hay una página con ese nombre.",
+  namesHidden: (names: string) =>
+    `Cuidado: nombra «${names}», que no ven todos los jugadores. Si lo aprobás, lo van a leer.`,
+  hiddenParagraph: "Este párrafo está oculto, y sigue así.",
+  bornHidden: "Nace oculto: los jugadores no lo ven.",
+  appendPage: "Texto nuevo, al final de la página",
+  newChapter: (title: string) => `Capítulo nuevo: ${title}`,
+  append: "Texto nuevo, al final del capítulo",
+  paragraph: (n: number) => `Párrafo ${n}`,
+  objectText: "Texto del objeto",
+  objectAbilities: "Habilidades",
+  blocked: {
+    changed:
+      "Cambió desde que se propuso: no se puede aprobar. Pedile a tu IA que lo mire de nuevo.",
+    same: "Ya está así.",
+    gone: "Ya no se puede aplicar.",
+    nested: "Tiene algo adentro: no se puede borrar desde acá.",
+  },
+  shared: "Este párrafo está compartido: también lo van a leer las personas que lo ven hoy.",
+  formatted: "Pierde el formato y los enlaces que tiene.",
+  decided: "Las últimas que decidiste",
+  status: {
+    approved: "Aprobada",
+    partially_approved: "Aprobada en parte",
+    rejected: "No aprobada",
+  },
+  verified: "Verificada por el GM",
+  undone: "Deshecha",
+  undo: "Deshacer",
+  undoWait: "Para deshacerla, primero deshacé los cambios más nuevos de esa ficha.",
+  gm: {
+    pendingIntro:
+      "Tu IA no cambia nada sola, ni muestra nada a los jugadores. Marcá lo que querés y aprobalo.",
+    title: "Cambios de la IA en las fichas",
+    intro: "Los propuso la IA de un jugador, y esa persona los aprobó.",
+    verify: "Marcar como visto",
+    unavailable: "El detalle ya no está guardado. Se puede ver en la auditoría.",
+  },
+  mark: {
+    tag: "🤖 Escrito por la IA",
+    body: "Hay texto de tu IA sin revisar. Nació oculto para los jugadores.",
+    done: "Ya lo revisé",
+  },
+  results: {
+    approved: "Listo: se aplicó lo que marcaste.",
+    rejected: "No se cambió nada.",
+    undone: "Deshecho: la ficha volvió a como estaba.",
+    verified: "Marcado como visto.",
+    changed:
+      "No se aplicó nada: algo cambió mientras mirabas. Revisalo de nuevo; lo que cambió ya no se puede marcar.",
+    nothing: "Marcá al menos un cambio, o tocá «No aprobar nada».",
+    gone: "Esa propuesta ya no está.",
+    undoRejected: "No se puede deshacer: algo se cambió después. Corregilo a mano en la ficha.",
+    failed: "No se pudo. Probá de nuevo.",
+  },
+};
+export type ProposalResult = keyof typeof esProposals.results;

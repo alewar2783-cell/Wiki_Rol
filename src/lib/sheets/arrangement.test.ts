@@ -3,6 +3,7 @@ import {
   applyArrangement,
   areaModules,
   chooseField,
+  chooseImageSize,
   chooseModule,
   conversionsFor,
   EMPTY_ARRANGEMENT,
@@ -52,6 +53,9 @@ describe("readArrangement", () => {
         moduleOrder: ["b", 4],
         fieldOrder: {},
         starredReminders: ["pagar la posada", 3],
+        imageOrder: ["cara", 1],
+        imageSizes: { cara: "wide", cuerpo: "enorme" },
+        pins: ["/w/eldoria/mapas/1", "/w/eldoria/mapas/1", "https://otro.sitio/", 4],
       }),
     ).toEqual({
       modules: { b: { view: "list" } },
@@ -59,6 +63,9 @@ describe("readArrangement", () => {
       moduleOrder: ["b"],
       fieldOrder: [],
       starredReminders: ["pagar la posada"],
+      imageOrder: ["cara"],
+      imageSizes: { cara: "wide" },
+      pins: ["/w/eldoria/mapas/1"],
     });
   });
 });
@@ -159,4 +166,12 @@ it("qué tipos se ofrecen al convertir", () => {
   expect(conversionsFor({ kind: "status", config: {}, formula: null })).toEqual([]);
   expect(conversionsFor({ kind: "number", config: { coin_value: 1 }, formula: null })).toEqual([]);
   expect(conversionsFor({ kind: "number", config: {}, formula: "1" })).toEqual([]);
+});
+
+describe("chooseImageSize", () => {
+  it("guarda ancha o alta; chica es no guardar nada", () => {
+    const wide = chooseImageSize(EMPTY_ARRANGEMENT, "cara", "wide");
+    expect(wide.imageSizes).toEqual({ cara: "wide" });
+    expect(chooseImageSize(wide, "cara", null).imageSizes).toEqual({});
+  });
 });

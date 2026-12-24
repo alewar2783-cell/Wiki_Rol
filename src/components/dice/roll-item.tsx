@@ -48,6 +48,10 @@ export function RollItem({
       : entry.visibility === "private"
         ? es.dice.privateBadge
         : null;
+  // Llegó después: el registro la muestra en su lugar, así que dice también el día
+  const offline =
+    entry.offline &&
+    `${es.dice.offlineBadge}, ${new Date(entry.createdAt).toLocaleDateString("es", { day: "numeric", month: "numeric" })} ${time}`;
   return (
     <li
       className={`rounded-[var(--wiki-radius)] ${entry.visibility === "gm" ? HATCH : "border border-transparent"}`}
@@ -68,6 +72,7 @@ export function RollItem({
             <span className="text-wiki-muted block text-[11px] break-words">
               <span>{who}</span>, <span>{entry.expression}</span>
               {badge && <span> · {badge}</span>}
+              {offline && <span className="text-wiki-warning"> · {offline}</span>}
             </span>
           </span>
           <strong className="text-[15px] font-extrabold tabular-nums">

@@ -23,7 +23,7 @@ import {
 const box =
   "border-wiki-border bg-wiki-bg rounded-wiki min-w-0 border px-1.5 py-0.5 text-sm disabled:opacity-60";
 const iconButton =
-  "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1 disabled:opacity-40";
+  "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-[5px] disabled:opacity-40";
 
 /** El valor de un renglón: se guarda al salir del campo y un aviso en tiempo real no pisa lo que se escribe. */
 function ValueBox({

@@ -23,6 +23,7 @@ import {
   renameTab,
   updateBlock,
 } from "@/lib/sheets/custom-tabs";
+import { StagesBody } from "./stages-body";
 import type { CustomTabsApi } from "./use-custom-tabs";
 
 // Una pestaña propia: sus bloques, que el jugador agrega, ordena y quita. Sin «Editar pestaña» se lee
@@ -316,6 +317,7 @@ export function CustomTabView({
     if (block.type === "text") return <TextBody {...props} />;
     if (block.type === "checklist") return <ChecklistBody {...props} />;
     if (block.type === "counters") return <CountersBody {...props} />;
+    if (block.type === "stages") return <StagesBody {...props} block={block} />;
     if (block.type !== "page") return renderBlock(block);
     const page = block.pageId ? pages[block.pageId] : null;
     if (page) return <div data-tab-page={block.pageId}>{page}</div>;

@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CalendarBlankIcon } from "@/components/icons/calendar-blank";
 import { PlusIcon } from "@/components/icons/plus";
+import { UploadSimpleIcon } from "@/components/icons/upload-simple";
 import { es } from "@/i18n/es";
+import { esRestore } from "@/i18n/restore";
 import type { HubCompanion, HubWorld } from "@/server/queries/hub";
 
 // El hub «¿Adónde ir?» (sistema de diseño v2, SISTEMA §2): una tarjeta con imagen por mundo y, abajo, crear un mundo o
@@ -131,6 +133,12 @@ export function HubView({
             <Link href="/mundos/nuevo" className="btn">
               <PlusIcon size={18} />
               {t.newWorld}
+            </Link>
+          )}
+          {canCreate && (
+            <Link href="/mundos/restaurar" className="btn">
+              <UploadSimpleIcon size={18} />
+              {esRestore.link}
             </Link>
           )}
           {joinForm}

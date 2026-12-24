@@ -33,7 +33,10 @@ import {
   type ConvertibleKind,
   variantFor,
 } from "@/lib/sheets/arrangement";
+import { canGoToNotes, isOwnField, moveTargets } from "@/lib/sheets/field-changes";
+import { fieldChangesText } from "@/i18n/field-changes";
 import { AddFieldForm } from "./add-field-form";
+import { attributeRoll } from "@/lib/sheets/attribute-roll";
 import { coinColors } from "@/lib/sheets/resource-colors";
 import { FoldCard } from "./fold-card";
 import { sheetCard, sheetTile } from "./look";
@@ -91,7 +94,11 @@ export type ModuleContext = {
     modules: SheetModule[];
     fieldsOf: (moduleId: string) => SheetField[];
     change: (edit: (current: Arrangement) => Arrangement) => void;
-    onConvert: (fieldId: string, kind: ConvertibleKind) => void;
+    /** Mandar un campo propio a otro módulo, en la ficha misma (lo del molde se mueve solo en la vista). */
+    onMove: (field: SheetField, target: { id: string; label: string }) => void;
+    onConvert: (field: SheetField, kind: ConvertibleKind) => void;
+    /** Pasar un campo propio a Notas; nulo si la ficha no tiene. */
+    onNotes: ((field: SheetField) => void) | null;
   };
   /** Las barras del mundo (Vida, Maná…) que se suman con un clic a un módulo con barras. */
   barCatalog?: string[];
@@ -136,12 +143,6 @@ function moduleIcon(module: SheetModule, fields: readonly SheetField[]) {
   if (module.group === "stats") return <ChartBarIcon size={16} aria-hidden />;
   if (module.group === "trasfondo") return <IdentificationCardIcon size={16} aria-hidden />;
   return undefined;
-}
-
-/** Un atributo se tira con su modificador, si la ficha lo tiene (STR 16 → 1d20 + 3). */
-function rollFormula(field: SheetField, fields: SheetField[]) {
-  const modifier = `mod_${field.key}`;
-  return `1d20 + @${fields.some((other) => other.key === modifier) ? modifier : field.key}`;
 }
 
 /** Un dato corto («Edad: 20», un número): va en una línea y en una tarjeta; lo largo y lo vacío, en un cuadro de texto. */
@@ -205,12 +206,26 @@ export function fieldRenderer(
                 .fieldsOf(module.id)
                 .filter((other) => (other.kind === "status") === (field.kind === "status"))
             ).map((other) => other.id),
-            targets: arrangement.modules
-              .filter((other) => other.id !== module.id && canMoveField(field, home, other))
-              .map((other) => ({ id: other.id, label: other.label })),
+            targets: isOwnField(field)
+              ? moveTargets(field, module.id, arrangement.modules).map((other) => ({
+                  id: other.id,
+                  // Un campo oculto no lo ven los compañeros ni en un módulo público
+                  label:
+                    other.isPublic && !module.isPublic && !field.isHidden
+                      ? fieldChangesText.toPublic(other.label)
+                      : other.label,
+                }))
+              : arrangement.modules
+                  .filter((other) => other.id !== module.id && canMoveField(field, home, other))
+                  .map((other) => ({ id: other.id, label: other.label })),
             kinds: conversionsFor(field),
             change: arrangement.change,
-            onConvert: (kind) => arrangement.onConvert(field.id, kind),
+            onMove: (target) => arrangement.onMove(field, target),
+            onConvert: (kind) => arrangement.onConvert(field, kind),
+            onNotes:
+              arrangement.onNotes && canGoToNotes(field)
+                ? () => arrangement.onNotes?.(field)
+                : null,
           }
         : null;
     return (
@@ -222,7 +237,7 @@ export function fieldRenderer(
         display={fieldDisplay(field, variables)}
         canEdit={canEdit}
         isGm={isGm}
-        rollFormula={module.group === "stats" ? rollFormula(field, fields) : null}
+        rollFormula={module.group === "stats" ? attributeRoll(field.key, fields) : null}
         multiline={module.group === "trasfondo" && !isShortFact(field)}
         error={errors[field.id]}
         actions={actions}

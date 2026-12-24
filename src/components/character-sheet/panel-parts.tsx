@@ -16,8 +16,8 @@ export function NatureTag({ nature }: { nature: AbilityNature }) {
     <span
       className={`rounded-full px-2 py-px text-[11.5px] font-bold ${
         nature === "active"
-          ? "bg-[color-mix(in_srgb,var(--wiki-accent)_18%,transparent)] text-wiki-accent"
-          : "bg-[color-mix(in_srgb,var(--wiki-success)_16%,transparent)] text-wiki-success"
+          ? "bg-[color-mix(in_srgb,var(--wiki-accent)_10%,transparent)] text-wiki-accent"
+          : "bg-[color-mix(in_srgb,var(--wiki-success)_10%,transparent)] text-wiki-success"
       }`}
     >
       {es.abilities.nature[nature]}

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // F12d: la app instalable (PWA), sin iniciar sesión: el manifest y los íconos que pide Chrome para ofrecer «Instalar»,
-// y la pantalla de «sin conexión» que guarda el service worker (sin datos; las páginas guardadas las prueba
+// y la pantalla de «sin conexión» que guarda el service worker (sin datos; lo que cada uno guarda lo prueba
 // offline.spec.ts).
 
 test.describe("App instalable (PWA)", () => {
@@ -23,8 +23,12 @@ test.describe("App instalable (PWA)", () => {
     }
   });
 
-  test("la pantalla de sin conexión carga sin sesión", async ({ page }) => {
-    await page.goto("/sin-conexion.html");
+  test("la app sin conexión carga sin sesión", async ({ page, request }) => {
+    const version = await (await request.get("/sin-conexion/version.js")).text();
+    const app = /"(\/sin-conexion\/[0-9a-f]+\.html)"/.exec(version)?.[1];
+    expect(app).toBeTruthy();
+    await page.goto(app!);
+    await expect(page.locator("[data-programa]")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sin conexión" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Reintentar" })).toBeVisible();
   });
@@ -34,7 +38,7 @@ test.describe("App instalable (PWA)", () => {
     context,
   }) => {
     // El worker se registra desde cualquier pantalla; esperar a que esté activo y mandando
-    await page.goto("/sin-conexion.html");
+    await page.goto("/");
     await page.evaluate(() => navigator.serviceWorker.register("/sw.js"));
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload();

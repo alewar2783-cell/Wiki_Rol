@@ -10,6 +10,7 @@ import { TrashIcon } from "@/components/icons/trash";
 import { useMemo, useState, useTransition } from "react";
 import type { Calendar } from "@/engines/calendar";
 import { es } from "@/i18n/es";
+import { onTabKeys } from "@/lib/tab-keys";
 import { canGroupBy, filterEntries, sortEntries } from "@/lib/collections/table";
 import {
   cardSizes,
@@ -151,31 +152,34 @@ export function CollectionView({
     >
       {/* Vistas: "Todas" (sin guardar) y las guardadas por el GM */}
       {(data.views.length > 0 || editing) && (
-        <div
-          role="tablist"
-          aria-label={es.collections.views}
-          className="flex flex-wrap items-center gap-1 text-sm"
-        >
-          {[null, ...data.views].map((item) => {
-            const Icon = kindIcons[item?.kind ?? "table"];
-            return (
-              <button
-                key={item?.id ?? "all"}
-                type="button"
-                role="tab"
-                aria-selected={(item?.id ?? null) === viewId}
-                onClick={() => choose(item)}
-                className={`rounded-wiki flex items-center gap-1 px-2 py-1 ${
-                  (item?.id ?? null) === viewId
-                    ? "bg-wiki-panel text-wiki-accent font-bold"
-                    : "text-wiki-muted hover:text-wiki-text"
-                }`}
-              >
-                <Icon size={12} />
-                {item?.name ?? es.collections.allEntries}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-1 text-sm">
+          <div
+            role="tablist"
+            aria-label={es.collections.views}
+            onKeyDown={onTabKeys}
+            className="contents"
+          >
+            {[null, ...data.views].map((item) => {
+              const Icon = kindIcons[item?.kind ?? "table"];
+              return (
+                <button
+                  key={item?.id ?? "all"}
+                  type="button"
+                  role="tab"
+                  aria-selected={(item?.id ?? null) === viewId}
+                  onClick={() => choose(item)}
+                  className={`rounded-wiki flex items-center gap-1 px-2 py-1 ${
+                    (item?.id ?? null) === viewId
+                      ? "bg-wiki-panel text-wiki-accent font-bold"
+                      : "text-wiki-muted hover:text-wiki-text"
+                  }`}
+                >
+                  <Icon size={12} />
+                  {item?.name ?? es.collections.allEntries}
+                </button>
+              );
+            })}
+          </div>
           {editing && (
             <span className="ml-auto flex items-center gap-2">
               {view && viewChanged(view, state) && (

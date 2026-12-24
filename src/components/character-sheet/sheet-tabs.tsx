@@ -25,6 +25,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { es } from "@/i18n/es";
+import { onTabKeys } from "@/lib/tab-keys";
 import {
   DETAIL_TAB,
   onlyAvailable,
@@ -142,7 +143,7 @@ function useRowEdges(row: RefObject<HTMLElement | null>) {
     if (!node) return;
     const observer = new ResizeObserver(measure);
     observer.observe(node);
-    for (const child of node.children) observer.observe(child);
+    for (const tab of node.querySelectorAll("button")) observer.observe(tab);
     return () => observer.disconnect();
   });
   return { edges, measure };
@@ -231,7 +232,7 @@ export function SheetTabs({
 
   const [first, second] = state.panes;
   // La pestaña elegida (también desde la barra de abajo del celular) queda a la vista en la fila
-  const nav = useRef<HTMLElement>(null);
+  const nav = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const row = nav.current;
     const selected = row?.querySelector<HTMLElement>("[aria-selected=true]");
@@ -302,33 +303,37 @@ export function SheetTabs({
           {edges.left && arrow(-1)}
           {/* Una sola fila: lo que no entra se corre de costado. El «!» hace falta: la regla general de
               globals.css para las barras de desplazamiento va fuera de las capas y les gana a las utilidades */}
-          <nav
+          <div
             ref={nav}
-            aria-label={es.sheets.tabs.access}
-            role="tablist"
             onScroll={measure}
             style={{ maskImage: mask }}
             className="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none]!"
           >
-            {kept.map((tab) => {
-              if (tab === DETAIL_TAB) return null;
-              const Icon = isCustomTab(tab) ? PuzzlePieceIcon : TAB_ICONS[tab];
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  aria-selected={shown.includes(tab)}
-                  onClick={() => save(openTab(state, tab))}
-                  className={tabClass}
-                >
-                  <Icon size={18} aria-hidden />
-                  {nameOf(tab)}
-                </button>
-              );
-            })}
-            {detail && (
-              <span className="flex shrink-0 items-center">
+            {/* Adentro van solo las pestañas: lo demás de la fila (cerrar, agregar) no es una */}
+            <div
+              role="tablist"
+              aria-label={es.sheets.tabs.access}
+              onKeyDown={onTabKeys}
+              className="contents"
+            >
+              {kept.map((tab) => {
+                if (tab === DETAIL_TAB) return null;
+                const Icon = isCustomTab(tab) ? PuzzlePieceIcon : TAB_ICONS[tab];
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={shown.includes(tab)}
+                    onClick={() => save(openTab(state, tab))}
+                    className={tabClass}
+                  >
+                    <Icon size={18} aria-hidden />
+                    {nameOf(tab)}
+                  </button>
+                );
+              })}
+              {detail && (
                 <button
                   type="button"
                   role="tab"
@@ -339,15 +344,17 @@ export function SheetTabs({
                   <detail.icon size={18} aria-hidden />
                   <span className="max-w-48 truncate">{detail.label}</span>
                 </button>
-                <Link
-                  href={detail.closeHref}
-                  scroll={false}
-                  aria-label={es.sheets.tabs.closeNamed(detail.label)}
-                  className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
-                >
-                  <XIcon size={14} aria-hidden />
-                </Link>
-              </span>
+              )}
+            </div>
+            {detail && (
+              <Link
+                href={detail.closeHref}
+                scroll={false}
+                aria-label={es.sheets.tabs.closeNamed(detail.label)}
+                className="text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover -ml-1 grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11"
+              >
+                <XIcon size={14} aria-hidden />
+              </Link>
             )}
             {onAddTab && (
               <button
@@ -361,7 +368,7 @@ export function SheetTabs({
                 {es.sheets.tabs.addTab}
               </button>
             )}
-          </nav>
+          </div>
           {edges.right && arrow(1)}
         </div>
         {second ? (

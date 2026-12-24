@@ -37,6 +37,12 @@ describe("RollItem", () => {
     expect(out).toContain("1d20 + 2 → 2d20kh1 + 2");
   });
 
+  it("la que se tiró sin internet lo dice sin abrirla, con su día y su hora; las demás no", () => {
+    const summary = html({ offline: true }).split("</summary>")[0]!;
+    expect(summary).toMatch(/Sin conexión, \d+\/12 \d+:00/);
+    expect(html({})).not.toContain("Sin conexión");
+  });
+
   it("el retrato reemplaza a la inicial", () => {
     expect(html({}, "/w/costa/imagen/x")).toContain("/w/costa/imagen/x");
     expect(html({})).toContain(">M</span>");

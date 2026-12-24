@@ -26,6 +26,7 @@ import { setViewAs } from "@/server/actions/view-as";
 import { sheetCard } from "./look";
 import { epithetOf, IdentityChips } from "./identity-chips";
 import { Reminders } from "./reminders";
+import { ResourceHistoryButton } from "./resource-history";
 import { Portrait } from "./portrait";
 import { useSheetLayout } from "./use-sheet-layout";
 import { type ModuleContext, SheetModuleView } from "./sheet-module";
@@ -408,6 +409,10 @@ export function SheetHud({
                   module === statusModule ? effectsZone : moduleView(module),
                 )}
                 {!statusModule && effectsZone}
+                {/* Quién sumó o restó cuánto: del dueño de la ficha y del GM, nunca de un compañero */}
+                {resources.length > 0 && sheet.viewer !== "mate" && (
+                  <ResourceHistoryButton worldSlug={worldSlug} sheetId={sheet.id} />
+                )}
                 {favorites}
                 {sheet.kind === "character" && (
                   <Reminders

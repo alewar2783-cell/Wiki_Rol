@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "@/components/panels/panel-context";
-import { type ReactNode, useCallback, useMemo, useRef, useState, useTransition } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useSheetEvents } from "@/components/sheet/live-sheet";
 import { es } from "@/i18n/es";
 import type { PlayerFieldKind, ResourceDisplay } from "@/lib/sheets/definition";
@@ -45,7 +53,6 @@ import { restoreMini, updateMini } from "@/server/actions/minis";
 import {
   addSheetField,
   changeSheetField,
-  convertSheetField,
   deleteSheetField,
   setSheetFieldHidden,
   setSheetModulePublic,
@@ -78,12 +85,16 @@ import { useCustomTabs } from "./custom-tabs/use-custom-tabs";
 import { useSheetLayout } from "./use-sheet-layout";
 import { useSheetArrangement } from "./use-sheet-arrangement";
 import { HiddenList } from "./arrange-tools";
+import { FieldChangesButton, useFieldChanges } from "./field-changes";
+import { isOwnField } from "@/lib/sheets/field-changes";
 import { applyArrangement, areaModules, chooseField } from "@/lib/sheets/arrangement";
 import { type SheetDetail, SheetTabs, showSheetTab, useSummaryShown } from "./sheet-tabs";
 import type { SheetTabKey } from "@/lib/sheets/tabs";
 import { sheetImportPath, sheetPath } from "@/lib/sheet-path";
 import { type GalleryImage, InfoTab } from "./info-tab";
+import type { PageAnchor } from "@/lib/boards/types";
 import { quickNotes } from "./quick-notes";
+import { SheetPins } from "./sheet-pins";
 import { SheetSummary, type SummarySection } from "./summary-tab";
 
 // La pantalla de una ficha. Cada cambio se ve al instante y se guarda solo; si la base lo rechaza,
@@ -133,6 +144,7 @@ export function SheetScreen({
   isGm,
   journal = null,
   gallery = NO_GALLERY,
+  anchors = null,
   sectionImages = {},
   notes,
   inventory,
@@ -173,6 +185,8 @@ export function SheetScreen({
   journal?: ReactNode;
   /** Las imágenes de las notas de la ficha (la galería «Aspecto»). */
   gallery?: GalleryImage[];
+  /** Lo anclado por el GM en las notas que quien mira ve; nulo: esta ficha no lleva anclas. */
+  anchors?: PageAnchor[] | null;
   /** La imagen de cada tarjeta del Resumen, si su página tiene alguna. */
   sectionImages?: Partial<Record<SheetTabKey, GalleryImage>>;
   /** Las notas, si quien mira las puede leer. */
@@ -230,8 +244,18 @@ export function SheetScreen({
   // Ya guardados, pero sin la ficha nueva todavía: otro − ahora contaría desde el valor viejo
   const [settled, setSettled] = useState<string[]>([]);
   const [seenFields, setSeenFields] = useState(sheet.fields);
+  // El editor de Notas lee sus bloques una sola vez: si un campo pasó a Notas (o volvió), se arma de nuevo con lo que
+  // trae la ficha siguiente
+  const [notesMoved, setNotesMoved] = useState(false);
+  const [notesVersion, setNotesVersion] = useState(0);
+  const onNotesMoved = useCallback(() => setNotesMoved(true), []);
+  const fieldChanges = useFieldChanges({ worldSlug, onNotes: onNotesMoved });
   if (seenFields !== sheet.fields) {
     setSeenFields(sheet.fields);
+    if (notesMoved) {
+      setNotesMoved(false);
+      setNotesVersion((version) => version + 1);
+    }
     if (settled.length > 0) {
       setSettled([]);
       setPending((all) =>
@@ -403,8 +427,27 @@ export function SheetScreen({
           modules: view.modules,
           fieldsOf,
           change: rearrange,
-          onConvert: (fieldId, kind) =>
-            run(() => convertSheetField({ worldSlug, fieldId, kind }), fieldId),
+          onMove: (field, target) => {
+            if (!isOwnField(field)) {
+              rearrange((current) => chooseField(current, field.id, { module: target.id }));
+              return;
+            }
+            // Lo propio se mueve en la ficha misma, y un lugar elegido antes en la vista ya no vale
+            if (arrangement.data.fields[field.id]?.module) {
+              rearrange((current) => chooseField(current, field.id, { module: undefined }));
+            }
+            if (field.moduleId !== target.id) {
+              fieldChanges.move(field, {
+                id: target.id,
+                label: view.modules.find((one) => one.id === target.id)?.label ?? target.label,
+              });
+            }
+          },
+          onConvert: (field, kind) => {
+            const shown = fieldDisplay(field, variables);
+            fieldChanges.convert(field, kind, shown.kind === "value" ? shown.text : "");
+          },
+          onNotes: notes ? fieldChanges.toNotes : null,
         }
       : undefined,
     onPublic: (moduleId, isPublic) =>
@@ -474,6 +517,8 @@ export function SheetScreen({
   const statsModules = areaModules(view.modules, "stats", moduleOrder);
   // Las Primarias son el primer módulo de stats de la cabecera según el molde, aunque se lo mueva
   const primaryId = areaModules(sheet.modules, "stats").find((module) => module.hud)?.id;
+  // Lo que se guarda con ids (imágenes y anclas) lo acomoda solo el dueño: el GM ve cosas ocultas y las delataría
+  const ownsArrangement = canEdit && arranged && sheet.viewer === "owner";
   const infoModules = view.modules.filter((module) => module.group === "trasfondo" && !module.hud);
   const trasfondo =
     infoModules.length > 0 ? (
@@ -484,6 +529,8 @@ export function SheetScreen({
         context={context}
         gallery={gallery}
         name={sheet.character.name}
+        images={arrangement.data}
+        arrangeImages={ownsArrangement ? arrangement.change : undefined}
       />
     ) : null;
   const inventoryModules = sheet.modules.filter((module) => module.group === "inventario");
@@ -818,7 +865,18 @@ export function SheetScreen({
               <SectionHeading icon={<NotePencilIcon size={20} aria-hidden />}>
                 {names.notas}
               </SectionHeading>
-              {notes}
+              {anchors && (
+                <SheetPins
+                  worldSlug={worldSlug}
+                  sheetId={sheet.id}
+                  pageId={sheet.pageId}
+                  anchors={anchors}
+                  mode={!canEdit ? "read" : sheet.viewer === "owner" ? "owner" : "gm"}
+                  pins={arrangement.data.pins}
+                  change={ownsArrangement ? arrangement.change : undefined}
+                />
+              )}
+              <Fragment key={notesVersion}>{notes}</Fragment>
             </div>
           ),
         }
@@ -838,7 +896,8 @@ export function SheetScreen({
           itemChanges.saving ||
           abilityChanges.saving ||
           miniChanges.saving ||
-          arrangement.saving
+          arrangement.saving ||
+          fieldChanges.busy
             ? "yes"
             : "no"
         }
@@ -891,6 +950,8 @@ export function SheetScreen({
           {arrangement.error}
         </p>
       )}
+      {canEdit && fieldChanges.element}
+      {arranging && canEdit && <FieldChangesButton sheetId={sheet.id} onUndo={fieldChanges.undo} />}
       {arranging && canEdit && (
         <HiddenList
           modules={view.hiddenModules}

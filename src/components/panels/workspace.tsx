@@ -159,6 +159,15 @@ export function WorkspaceProvider({
     if (own) setSectionState(own);
   }
   const [sheet, setSheet] = useState<"list" | "dock" | "more" | null>(null);
+  // Las hojas del celular guardan el foco mientras están abiertas (sheet-focus.ts)
+  useEffect(() => {
+    if (!sheet) return;
+    const before = document.activeElement;
+    const held = import("./sheet-focus").then((m) =>
+      m.holdFocus(sheet, before, () => setSheet(null)),
+    );
+    return () => void held.then((release) => release());
+  }, [sheet]);
   const same = useCallback((a: string, b: string) => samePanel(worldSlug, a, b), [worldSlug]);
 
   const [asked, setAsked] = useState(false);

@@ -1,4 +1,5 @@
 import { es } from "@/i18n/es";
+import { offlineText } from "@/i18n/offline";
 import type { Calendar } from "@/engines/calendar";
 import { docOf, type MentionAttrs, plainText } from "@/lib/blocks/plain-text";
 import { HIDDEN_LABEL } from "@/lib/hidden-label";
@@ -16,53 +17,14 @@ import {
   progressOf,
   statusItemsOf,
 } from "@/lib/sheet/sheet";
+import { isPlainDoc, type LineType } from "./journal-text";
+import type { CopyBlock, CopyContent } from "./reading-copy-shape";
 
 // La copia de lectura de una página (T4, NFR-04c): el título y el texto que esa persona ve, como DATOS y nunca como HTML.
 // Función pura: recibe lo que la base ya filtró y pasa SOLO lo que la página dibuja. Nada de ids de otras páginas, archivos,
-// mapas ni mazmorras: lo que no está escrito acá abajo no viaja. La dibuja public/sin-conexion.js, todo como texto.
-
-export type CopyBlock = {
-  /** Cómo se dibuja. */
-  kind:
-    | "text"
-    | "h1"
-    | "h2"
-    | "h3"
-    | "quote"
-    | "code"
-    | "bullet"
-    | "number"
-    | "todo"
-    | "divider"
-    | "table"
-    | "panel"
-    | "toggle"
-    | "group"
-    | "note";
-  text?: string;
-  /** El número de un elemento de lista numerada. */
-  n?: number;
-  checked?: boolean;
-  header?: boolean;
-  rows?: string[][];
-  /** R-02: lo ve la persona, pero no su personaje activo. */
-  unknown?: true;
-  children?: CopyBlock[];
-};
-
-export type CopyFact = { section: string | null; label: string; value: string; unknown?: true };
-
-export type CopyContent = {
-  worldName: string;
-  worldSlug: string;
-  title: string;
-  unknown?: true;
-  facts: CopyFact[];
-  blocks: CopyBlock[];
-};
-
-/** Lo que responde la ruta de la copia. `account` dice de quién es: el dispositivo no la guarda si no coincide. */
-export type ReadingCopy = CopyContent & { account: string; id: string; version: string };
+// mapas ni mazmorras: lo que no está escrito acá abajo no viaja. La dibuja la app sin conexión (src/sin-conexion), todo como
+// texto. La ficha y el diario propios (T6a) sí llevan el id de sus imágenes, porque se guardan achicadas; y el diario, el de
+// los párrafos propios que se pueden cambiar sin conexión (T6b).
 
 /** Lo que hace falta de un bloque (BlockNode, ya filtrado por get_page_blocks). */
 export type CopySourceBlock = {
@@ -71,6 +33,9 @@ export type CopySourceBlock = {
   content: Record<string, unknown>;
   knownByActive: boolean;
   children: CopySourceBlock[];
+  /** Solo hacen falta en el diario propio. */
+  updatedAt?: string;
+  visibility?: string | null;
 };
 
 export type CopySourceProperty = {
@@ -85,7 +50,9 @@ export type CopySourceProperty = {
   knownByActive: boolean;
 };
 
-const t = es.offline.copy;
+export type { CopyBlock, CopyContent, CopyFact, ReadingCopy } from "./reading-copy-shape";
+
+const t = offlineText.copy;
 
 const kinds: Record<string, CopyBlock["kind"]> = {
   paragraph: "text",
@@ -100,6 +67,18 @@ const kinds: Record<string, CopyBlock["kind"]> = {
   toggle: "toggle",
 };
 
+/** Qué se puede cambiar sin conexión: texto, títulos y listas. */
+const editableTypes: ReadonlySet<string> = new Set<LineType>([
+  "paragraph",
+  "heading_1",
+  "heading_2",
+  "heading_3",
+  "quote",
+  "bulleted_item",
+  "numbered_item",
+  "todo_item",
+]);
+
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 
 type RichNode = ReturnType<typeof docOf>;
@@ -113,7 +92,10 @@ function richText(node: RichNode): string {
     // plainText antepone «@» al título (no al alias): en la página no se ve
     return attrs.alias ? attrs.alias : plainText(node).replace(/^@/, "");
   }
-  return node.content ? node.content.map(richText).join("") : plainText(node);
+  // (una nota rápida es un solo bloque con un párrafo por línea)
+  return node.content
+    ? node.content.map(richText).join(node.type === "doc" ? "\n" : "")
+    : plainText(node);
 }
 
 const labelled = (label: string, value: string) => (label ? `${label}: ${value}` : value);
@@ -135,8 +117,16 @@ export function buildCopyContent(input: {
   properties: CopySourceProperty[];
   /** Variables que existen pero esa persona no ve (get_page_locked_variables). */
   locked: readonly string[];
+  /** Con las imágenes: solo la ficha y el diario propios. En la wiki queda un aviso. */
+  withImages?: boolean;
+  /** Mi diario: los textos que se pueden cambiar sin conexión llevan su id y su versión (T6b). */
+  editable?: boolean;
+  /** Las variables ya resueltas, si no son las de la página (las notas de una ficha usan las de la ficha). */
+  variables?: ReturnType<typeof pageVariables>;
 }): CopyContent {
-  const variables = pageVariables(flattenCopySource(input.blocks), input.properties, input.locked);
+  const variables =
+    input.variables ??
+    pageVariables(flattenCopySource(input.blocks), input.properties, input.locked);
   const result = (outcome: ReturnType<typeof formulaResult>) =>
     outcome.ok ? formatResult(outcome.value) : t.noResult;
 
@@ -153,6 +143,18 @@ export function buildCopyContent(input: {
         ...(number === null ? {} : { n: number }),
         ...(type === "todo_item" ? { checked: content.checked === true } : {}),
         ...(children.length ? { children } : {}),
+        ...(input.editable &&
+        block.updatedAt &&
+        editableTypes.has(type) &&
+        isPlainDoc(docOf(content))
+          ? {
+              edit: {
+                id: block.id,
+                seen: block.updatedAt,
+                ...(block.visibility === "private" ? { closed: true as const } : {}),
+              },
+            }
+          : {}),
       };
     }
     switch (type) {
@@ -203,6 +205,8 @@ export function buildCopyContent(input: {
         };
       }
       case "image":
+        if (input.withImages && str(content.asset_id))
+          return { kind: "image", asset: str(content.asset_id), text: str(content.caption) };
         return str(content.asset_id)
           ? { kind: "note", text: labelled(t.image, str(content.caption) || t.onlyOnline) }
           : null;

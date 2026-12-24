@@ -5,7 +5,8 @@ import { readOrThrow } from "@/server/read";
 import { createSupabaseServerClient } from "@/server/supabase";
 
 // Sesiones de juego (F5.4). No son secretas (W-06): cualquier miembro ve las de cualquier
-// partida. Su página de resumen, sí: solo llega si quien mira puede verla (RLS de pages).
+// partida. Su página de resumen, sí: la columna no se lee desde afuera, y `get_session_summaries` da solo las que quien
+// mira puede abrir. Que una sesión tenga un resumen oculto no se le dice a nadie más que al GM.
 
 export type GameSession = {
   id: string;
@@ -20,6 +21,8 @@ export type GameSession = {
   /** La página de resumen, si quien mira puede verla (nace oculta: al principio, solo el GM). */
   summaryPageId: string | null;
 };
+/** Una sesión suelta, sin su resumen. */
+type LoneSession = Omit<GameSession, "summaryPageId">;
 
 type SessionRow = {
   id: string;
@@ -30,10 +33,9 @@ type SessionRow = {
   ended_at: string | null;
   auto_created: boolean;
   last_activity_at: string;
-  pages: { id: string } | null;
 };
 
-const toSession = (row: SessionRow): GameSession => ({
+const toSession = (row: SessionRow): LoneSession => ({
   id: row.id,
   number: row.number,
   title: row.title,
@@ -45,24 +47,27 @@ const toSession = (row: SessionRow): GameSession => ({
   }),
   auto: row.auto_created,
   playthroughId: row.playthrough_id,
-  summaryPageId: row.pages?.id ?? null,
 });
 
 const COLUMNS =
-  "id, playthrough_id, number, title, started_at, ended_at, auto_created, last_activity_at, pages!game_sessions_summary_page_id_fkey(id)";
+  "id, playthrough_id, number, title, started_at, ended_at, auto_created, last_activity_at";
 
 /** Las sesiones de cada partida del mundo, de la más nueva a la más antigua. */
 export async function listWorldSessions(worldId: string): Promise<Map<string, GameSession[]>> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase
-    .from("game_sessions")
-    .select(COLUMNS)
-    .eq("world_id", worldId)
-    .order("number", { ascending: false });
+  const [{ data }, { data: summaries }] = await Promise.all([
+    supabase
+      .from("game_sessions")
+      .select(COLUMNS)
+      .eq("world_id", worldId)
+      .order("number", { ascending: false }),
+    supabase.rpc("get_session_summaries", { p_world_id: worldId }),
+  ]);
+  const summaryOf = new Map((summaries ?? []).map((row) => [row.session_id, row.page_id]));
   const byPlaythrough = new Map<string, GameSession[]>();
   for (const row of (data ?? []) as SessionRow[]) {
     const list = byPlaythrough.get(row.playthrough_id) ?? [];
-    list.push(toSession(row));
+    list.push({ ...toSession(row), summaryPageId: summaryOf.get(row.id) ?? null });
     byPlaythrough.set(row.playthrough_id, list);
   }
   return byPlaythrough;
@@ -82,7 +87,7 @@ export async function getSummaryTemplates(worldId: string): Promise<Map<string, 
 }
 
 /** La sesión en curso de una partida (o null). */
-export async function getActiveSession(playthroughId: string): Promise<GameSession | null> {
+export async function getActiveSession(playthroughId: string): Promise<LoneSession | null> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("game_sessions")
@@ -96,7 +101,7 @@ export async function getActiveSession(playthroughId: string): Promise<GameSessi
 }
 
 /** Una sesión (cualquier miembro del mundo puede verla, W-06). */
-export async function getSession(sessionId: string): Promise<GameSession | null> {
+export async function getSession(sessionId: string): Promise<LoneSession | null> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("game_sessions")
@@ -198,6 +203,8 @@ export type AuditEntry = {
   at: string;
   actor: string | null;
   via: string;
+  /** Hecho por una IA: el nombre de la conexión (T10c). */
+  agent: string | null;
   table: string;
   op: string;
   pageId: string | null;
@@ -232,6 +239,7 @@ export async function getAuditLog(
       at: row.at,
       actor: row.actor_name,
       via: row.via,
+      agent: row.agent_name,
       table: row.table_name,
       op: row.op,
       pageId: row.page_id,
@@ -246,10 +254,6 @@ export async function getAuditLog(
 /** ¿Es la página de resumen de una sesión? Esas se abren para escribir. */
 export async function isSessionSummary(pageId: string): Promise<boolean> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase
-    .from("game_sessions")
-    .select("id")
-    .eq("summary_page_id", pageId)
-    .limit(1);
-  return !!data?.length;
+  const { data } = await supabase.rpc("is_session_summary", { p_page_id: pageId });
+  return data === true;
 }

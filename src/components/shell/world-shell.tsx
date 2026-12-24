@@ -6,6 +6,7 @@ import { MusicBar } from "@/components/music/lazy-music-bar";
 import { PanelArea } from "@/components/panels/panel-area";
 import { WorkspaceProvider } from "@/components/panels/workspace";
 import { SearchDialog } from "@/components/search/search-dialog";
+import { es } from "@/i18n/es";
 import type { Card, Section } from "@/lib/panels/cards";
 import { MobileHeader, MobileNav } from "./mobile-bars";
 import { WorldBar, type WorldBarProps } from "./world-bar";
@@ -64,6 +65,13 @@ export function WorldShell({
         style={{ height: "calc(100dvh / var(--ui-zoom, 1))", zoom: "var(--ui-zoom, 1)" }}
       >
         <AppearanceApplier />
+        {/* Con el teclado, para no pasar por la barra y toda la lista de páginas */}
+        <a
+          href="#contenido"
+          className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3.5! focus:py-2!"
+        >
+          {es.shell.skipToContent}
+        </a>
         <WorldBar {...bar} />
         <MobileHeader context={bar.context} />
         <div className="flex min-h-0 flex-1 md:gap-2 md:px-2 md:pb-2">

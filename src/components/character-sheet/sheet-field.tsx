@@ -71,7 +71,7 @@ const asNumber = (value: unknown) => (typeof value === "number" ? value : null);
 const box =
   "border-wiki-glass-line bg-wiki-bg/45 focus:border-wiki-focus rounded-wiki border px-1.5 py-0.5 text-sm disabled:opacity-60";
 const iconButton =
-  "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-1 disabled:opacity-40";
+  "text-wiki-muted hover:text-wiki-text hover:bg-wiki-hover rounded-wiki p-[5px] disabled:opacity-40";
 
 /** El valor grande de una tarjeta: se escribe encima, sin caja. */
 const bigInput =
@@ -380,7 +380,11 @@ function ResourceDelta({
         </button>
       </div>
       {editing === null ? (
-        <div className="flex flex-wrap items-center gap-1" aria-label={t.shortcuts(label)}>
+        <div
+          role="group"
+          className="flex flex-wrap items-center gap-1"
+          aria-label={t.shortcuts(label)}
+        >
           {shortcuts.map((value, index) => (
             <button
               key={`${index}:${value}`}
@@ -546,7 +550,7 @@ function ResourceControl({
                 disabled={false}
                 onCommit={(value) => actions.onChange(field.id, { max: value })}
                 onInvalid={invalid}
-                className={`${bare} text-wiki-muted -mr-1 h-6 max-w-16 min-w-[2ch] text-[13px] font-semibold [field-sizing:content]`}
+                className={`${bare} text-wiki-muted -mr-1 h-6 max-w-16 min-w-6 text-[13px] font-semibold [field-sizing:content]`}
               />
             )}
             {maxBreakdown && (
@@ -1057,6 +1061,7 @@ export function SheetFieldView({
         <input
           type="checkbox"
           aria-label={field.label}
+          className="m-1.5"
           disabled={!canEdit}
           checked={field.value.checked === true}
           onChange={(event) => actions.onChange(field.id, { checked: event.target.checked })}

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { es } from "@/i18n/es";
+import { onTabKeys } from "@/lib/tab-keys";
 
 export type TabImage = {
   id: string;
@@ -18,7 +20,12 @@ export function ImageTabs({ tabs }: { tabs: TabImage[] }) {
   return (
     <div className="flex flex-col gap-2">
       {tabs.length > 1 && (
-        <div role="tablist" className="flex flex-wrap gap-1">
+        <div
+          role="tablist"
+          aria-label={es.infobox.imageTabs}
+          onKeyDown={onTabKeys}
+          className="flex flex-wrap gap-1"
+        >
           {tabs.map((tab, index) => (
             <button
               key={tab.id}

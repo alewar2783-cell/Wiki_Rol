@@ -1573,6 +1573,7 @@ export function BlockEditor({
           {body(block, depth)}
           {isPrivate && (
             <span
+              role="img"
               className="absolute top-1 right-1 text-[var(--vis-private)]"
               title={playerMode ? es.journals.privateBlock : es.journals.privateBlockGm}
               aria-label={playerMode ? es.journals.privateBlock : es.journals.privateBlockGm}

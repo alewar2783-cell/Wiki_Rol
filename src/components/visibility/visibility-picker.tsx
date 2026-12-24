@@ -133,6 +133,7 @@ export function VisibilityBadge({
   const Icon = value.visibility === "gm" ? LockSimpleIcon : EyeIcon;
   return (
     <span
+      role="img"
       title={text}
       aria-label={text}
       className={`shrink-0 ${value.visibility === "gm" ? "text-[var(--vis-gm)]" : "text-[var(--vis-custom)]"}`}
