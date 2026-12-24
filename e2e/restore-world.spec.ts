@@ -13,6 +13,14 @@ const RESTORE = "/mundos/restaurar";
 const NAME = "Eldoria (restaurado)";
 const WEBP = Buffer.from("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA", "base64");
 
+/** De qué cuelga cada fila que puede quedar suelta, si otra prueba mandó algo a la papelera. */
+const HANGING: Record<string, [string, string]> = {
+  blocks: ["page_id", "pages"],
+  links: ["source_page_id", "pages"],
+  sheet_ability_uses: ["ability_id", "sheet_abilities"],
+  sheet_tab_pages: ["page_id", "pages"],
+};
+
 type Row = Record<string, unknown>;
 type Files = Record<string, Uint8Array>;
 const json = <T>(files: Files, name: string) =>
@@ -154,7 +162,11 @@ test("Eldoria se restaura igual, con sus archivos, y nadie la ve hasta que termi
     if (table === "worlds") {
       Object.assign(old[0]!, { name: NAME, slug });
     }
-    expect.soft(comparable(table, rowsOf(after, table)), table).toEqual(comparable(table, old));
+    // Lo que cuelga de algo que está en la papelera no vuelve: eso no viaja en el ZIP
+    const [key, parents] = HANGING[table] ?? [];
+    const alive = new Set(parents && rowsOf(after, parents).map((one) => one.id));
+    const kept = key ? old.filter((one) => alive.has(one[key])) : old;
+    expect.soft(comparable(table, rowsOf(after, table)), table).toEqual(comparable(table, kept));
   }
   const files = Object.entries(after).filter(([name]) => name.startsWith("archivos/"));
   const id = (one: Row) => remapText(String(one.id), oldId, newWorld);
@@ -176,6 +188,8 @@ test("un ZIP alterado no deja nada a la vista", async ({ page }, info) => {
 
   // Una fila de otro mundo: ni siquiera empieza
   await page.goto(RESTORE);
+  // Un archivo elegido antes de que la pantalla responda se pierde
+  await page.waitForLoadState("networkidle");
   const stranger = { ...pages[0], world_id: "11111111-1111-4111-8111-111111111111" };
   await choose(page, withPages([stranger, ...pages.slice(1)]), info.outputPath("ajeno.zip"));
   await expect(page.getByText(/El respaldo está dañado/)).toBeVisible();

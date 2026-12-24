@@ -8,7 +8,7 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 
 **Todo lo que falta publicar está en dos PR**, uno encima del otro: el [183](https://github.com/alewar2783-cell/Wiki_Rol/pull/183) (T6a a T6c, T9 y T10a a T10c) y el de la rama `claude/publicar-resto`, que ya incluye el 183 y suma la T6d, la T10d, la A6, la A7, la A9, la A10 y las columnas ocultas (PR 184, 186, 187, 188, 189, 191, 192 y 193). Los pasos para Alejo están más abajo.
 
-**Próxima migración:** va después de `20261231237000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
+**Próxima migración:** va después de `20261231238000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
 
 **Cambió la pantalla (A10, 2026-12-23), para tener en cuenta al programar:**
 
@@ -31,7 +31,7 @@ Al 2026-12-23 a la noche. En este orden:
 1. **Antes de publicar, decidir:**
    - Si la IA del GM puede leer los secretos (Tamara dijo que sí). Se apaga en un solo lugar, `ai_gm_reads_secrets()`: ver [PERMISSIONS §5.1](PERMISSIONS.md).
    - Los puntos 3 y 4 de [«Qué cambia de lo decidido antes»](PLAN-SIN-INTERNET-2.md): lo escrito y no enviado queda en el celular sin cifrar, y hay tiradas que no hizo el servidor, siempre marcadas «Sin conexión».
-2. **Publicar todo junto:** respaldo, `--dry-run` y las trece migraciones, de `20261231190000` a `20261231237000`, y enseguida mergear el PR de `claude/publicar-resto`. Entre una cosa y la otra fallan algunas pantallas de la web vieja. El 183 queda incluido.
+2. **Publicar todo junto:** respaldo, `--dry-run` y las catorce migraciones, de `20261231190000` a `20261231238000`, y enseguida mergear el PR de `claude/publicar-resto`. Entre una cosa y la otra fallan algunas pantallas de la web vieja. El 183 queda incluido.
 3. **Encender la IA (T10):** solo con Supabase Auth 2.200.0 o posterior; con una anterior la IA podría cambiar la contraseña, y la app no deja conectar. Después, encender la entrada OAuth y probar con un Claude real ([PRUEBA-IA](PRUEBA-IA.md)).
 4. **Probar a mano:** restaurar una vez el ZIP real ([guía F12c](guias/F12c-restaurar.md)), y la app sin internet en un Android ([guía F12d](guias/F12d-pwa.md)).
 5. **Mirar las decisiones** Z-71, Z-73, Z-74 y Z-75 de [QUESTIONS.md](QUESTIONS.md).
@@ -55,7 +55,7 @@ Al 2026-12-23 a la noche. En este orden:
 | T11, enlaces lindos | En `main`, [PR 159](https://github.com/alewar2783-cell/Wiki_Rol/pull/159) y [PR 160](https://github.com/alewar2783-cell/Wiki_Rol/pull/160). Migración `20261231150000` aplicada con respaldo |
 | T5, mazmorras etapa 2 | En `main`, unida a la pantalla nueva. Migración `20261231170000` aplicada con respaldo. Falta probarla a mano en un celular: el ojo de cada pin, una trampa y los turnos |
 | T7, árbol completo | En `main`, [PR 163](https://github.com/alewar2783-cell/Wiki_Rol/pull/163). Sin migración |
-| T6, T9 y T10; A6, A7, A9 y A10 | Programadas, sin publicar: PR 183 y el de `claude/publicar-resto`. Trece migraciones sin aplicar |
+| T6, T9 y T10; A6, A7, A9 y A10 | Programadas, sin publicar: PR 183 y el de `claude/publicar-resto`. Catorce migraciones sin aplicar |
 | Plantillas y mapas (PR 143 a 148) | En la web, con sus migraciones |
 | Ofrecer un paquete de plantillas al crear un mundo | Afuera: obliga a tocar el formulario del PR 141. Mientras tanto, «Traer de otro mundo mío» |
 

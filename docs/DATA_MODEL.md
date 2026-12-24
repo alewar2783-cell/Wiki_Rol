@@ -702,7 +702,7 @@ Los autoguardados entre dos puntos de guardado pertenecen a un lote abierto que 
 | `old_row jsonb`, `new_row jsonb` | antes y después (null tras compactar) |
 | `playthrough_id`, `session_id` | contexto |
 
-Lo escribe un trigger genérico `audit_row()` en **todas** las tablas de contenido. El lote llega a la transacción con `set_config('app.batch_id', …)` desde la Server Action. Índices: `(world_id, at)`, `(table_name, row_id, at)`, `(batch_id)`.
+Lo escribe un trigger genérico `audit_row()` en **todas** las tablas de contenido. El lote llega a la transacción con `set_config('app.batch_id', …)` desde la Server Action. Índices: `(world_id, at)`, `(table_name, row_id, at)`, `(batch_id)`. Al borrar un mundo del todo no anota nada de sus filas: ni las borradas ni las que la cascada cambia (`20261231238000`).
 
 **`backup_runs`** — `id`, `trigger` (`daily` | `session_end` | `manual`), `started_at`, `finished_at`, `status` (`ok` | `failed`), `size_bytes`, `location`, `error`. Lo escribe el robot de respaldo (BAK-04).
 

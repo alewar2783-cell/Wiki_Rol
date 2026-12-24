@@ -27,7 +27,7 @@ test("una invocación con etapas conserva las habilidades de las anteriores", as
   await ready(ana);
   const name = `Brasa ${run}`;
   await ana
-    .getByRole("tablist", { name: "Subpáginas de la ficha" })
+    .locator("[data-sheet-tabs]")
     .getByRole("button", { name: /Pestaña/ })
     .click();
   await ana.getByLabel("Nombre de la pestaña").fill(name);
