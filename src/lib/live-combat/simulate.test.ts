@@ -176,6 +176,8 @@ describe("notas y Vista de jugador", () => {
     if (view.state !== "fight") throw new Error(view.state);
     expect(view.list.find((row) => row.pj)!.hp).toEqual({ now: 33, max: 40 });
     expect(view.list.find((row) => !row.pj)).toMatchObject({ hp: null, word: null, effects: [] });
-    expect(JSON.stringify(view, (key, value) => (key === "key" ? "" : value))).not.toMatch(/777|27|28/);
+    expect(JSON.stringify(view, (key, value) => (key === "key" ? "" : value))).not.toMatch(
+      /777|27|28/,
+    );
   });
 });

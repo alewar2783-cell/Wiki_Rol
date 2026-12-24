@@ -302,13 +302,17 @@ export function useLiveCombat({
   useEffect(() => {
     if (!unsaved) return;
     const timer = setInterval(() => void flush(), RETRY_MS);
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("beforeunload", warn);
-    };
+    return () => clearInterval(timer);
   }, [unsaved, flush]);
+
+  // Con algo sin guardar, o guardándose en este momento, el navegador pregunta antes de recargar o cerrar
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (queue.current.length > 0) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
 
   return {
     combat,

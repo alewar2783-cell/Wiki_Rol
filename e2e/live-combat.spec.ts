@@ -251,7 +251,18 @@ test("el GM lleva la pelea y Ana juega desde su celular sin enterarse de lo ocul
     await expect(ana.getByText("Te toca", { exact: true })).toBeVisible();
     await expect(inFight).not.toContainText("Cegado");
 
-    // Recargar no pierde nada
+    // Recargar no pierde nada (una vez guardado: varios cambios seguidos se guardan de a uno)
+    const saved = async () => {
+      const { data } = await client
+        .from("live_combats")
+        .select("state")
+        .eq("playthrough_id", LOS_LOBOS)
+        .eq("status", "active")
+        .single();
+      const state = data?.state as { turn: string; people: { id: string; name: string }[] };
+      return state?.people.find((one) => one.id === state.turn)?.name;
+    };
+    await expect.poll(saved).toBe("Lyra");
     await gm.reload();
     await expect(row).toContainText(`${HP - 3} / ${HP}`);
     await expect(gm.getByText("Sin guardar", { exact: false })).toHaveCount(0);
