@@ -167,7 +167,8 @@ Va en tres partes, cada una en su PR:
 - **Zonas:** a mano alzada o punto por punto. Nacen ocultas. Se les cambia el nombre, el color y si son tierra libre.
 - **Formas:** los puntos blancos cambian un camino, una calle, un muro o el borde de una zona. Si es la frontera de un mapa, los vecinos la acompañan, para que no quede un hueco.
 - Dentro del mapa de un reino, el motor dibuja solo la zona de ese reino. Una zona nueva marcada ahí se guarda en el mapa de afuera, donde sí se ve.
-- Calles y muros nuevos se siguen haciendo en la herramienta: no estaban en la lista de la M3.
+- **Calles y murallas:** se marcan los puntos y se toca el último para terminar. Una muralla se cierra tocando el primero, y puede ser como las del castillo.
+- **Lo elegido** también cambia de dibujo o de forma, y un lugar de un mapa de adentro se puede mostrar en el de afuera. Si un jugador ya veía ese lugar, lo ve también ahí.
 
 **Qué pasa al volver a importar un mapa.** Si no se editó en la wiki, se actualiza como siempre. Si se editó, el importador pregunta antes de guardar nada:
 

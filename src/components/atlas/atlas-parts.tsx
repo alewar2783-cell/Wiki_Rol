@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { ArrowsOutIcon } from "@/components/icons/arrows-out";
 import { MinusIcon } from "@/components/icons/minus";
 import { PlusIcon } from "@/components/icons/plus";
@@ -132,5 +132,29 @@ export function AtlasLoadFailed({ onClose }: { onClose: () => void }) {
         <XIcon size={14} aria-hidden />
       </button>
     </div>
+  );
+}
+
+/** Un botón de la barra que es solo un ícono. */
+export function ToolButton({
+  label,
+  children,
+  ...props
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className="btn btn-sm btn-quiet"
+      {...props}
+    >
+      {children}
+    </button>
   );
 }

@@ -3174,15 +3174,21 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
           piece: "Poner",
           brush: "Pincel",
           eraser: "Goma",
-          road: "Camino",
+          road: "Trazar",
           zone: "Zona",
         },
         pieceHint: "Elige un dibujo y toca el mapa donde va. Un lugar nuevo nace oculto.",
         brushHint:
           "Arrastra para llenar de a muchos. Esquiva lugares, calles y caminos, pero no el agua. Con la barra espaciadora apretada mueves el mapa.",
         eraserHint: "Arrastra para borrar dibujos sueltos. No toca lugares, caminos ni zonas.",
-        roadHint:
-          "Toca un lugar y después otro. Entre los dos, toca el mapa para que el camino pase por ahí.",
+        lineKind: "Qué trazas",
+        lineHints: {
+          caminos:
+            "Toca un lugar y después otro. Entre los dos, toca el mapa para que el camino pase por ahí.",
+          calles: "Marca los puntos por donde pasa. Toca el último otra vez para terminar.",
+          muros:
+            "Marca las esquinas. Toca la primera para cerrar la muralla, o la última otra vez para dejarla abierta.",
+        },
         zoneHint:
           "Arrastra para dibujar el borde, o marca los puntos de a uno y toca el primero para cerrar. Una zona nueva nace oculta.",
         draftKeys: "Retroceso quita el último punto. Esc cancela.",
@@ -3193,6 +3199,10 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
         free: "Tierra libre, sin borde ni color",
         newPlace: "Lugar nuevo",
         newZone: "Zona nueva",
+        castleWall: "Como las del castillo",
+        look: "Dibujo",
+        otherLook: "Otra forma",
+        further: "Que se vea también de más lejos",
         radius: "Ancho",
         density: "Cuántos",
         size: "Tamaño",

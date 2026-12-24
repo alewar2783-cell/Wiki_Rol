@@ -1,16 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { changesBetween, type EditItem } from "./edit";
+import { changesBetween, drawingOf, type EditItem, resizeItems } from "./edit";
 import {
+  addLine,
   addRoad,
   addZone,
   type Frames,
+  furtherFor,
   movePoint,
   type Point,
   pointsOf,
   removePoint,
   setZone,
+  showFurther,
   stretchZone,
+  styleWall,
 } from "./lines";
+import { lookOf, setLook } from "./pieces";
 import { atlasEditSchema } from "./shapes";
 import { type Atlas, atlasSchema } from "./types";
 
@@ -201,6 +206,36 @@ describe("caminos y calles", () => {
   it("de un lugar a sí mismo no hay camino", () => {
     const stop = { mapId: WORLD, id: CITY };
     expect(addRoad(sample(), stop, stop, [], frames)).toBeNull();
+  });
+
+  it("una muralla se cierra, se agranda y cambia de estilo", () => {
+    const before = sample();
+    const corners: Point[] = [
+      [1100, 300],
+      [1150, 300],
+      [1150, 350],
+    ];
+    const placed = addLine(before, EAST, "muros", corners, true, 1, frames)!;
+    const bigger = resizeItems(placed.atlas, [placed.item], 2);
+    const after = styleWall(bigger, placed.item, "castillo");
+    // En ese mapa todo se dibuja al doble: 9 y 9.5 son 18 y 19
+    expect(drawingOf(inMap(placed.atlas, EAST))!.muros).toMatchObject([{ alto: 18, torre: 19 }]);
+    expect(drawingOf(inMap(after, EAST))!.muros).toMatchObject([
+      { alto: 36, torre: 38, cerrado: true, estilo: "castillo", puntos: corners.map(inEast) },
+    ]);
+    accepted(before, after);
+    expect(addLine(before, EAST, "calles", corners.slice(0, 1), false, 1, frames)).toBeNull();
+  });
+
+  it("un lugar de adentro se puede ver también de más lejos, y cambiar de dibujo", () => {
+    const before = sample();
+    const farm: EditItem = { mapId: EAST, kind: "mark", id: FARM };
+    expect(furtherFor(before, farm)).toBe(WORLD);
+    const after = setLook(showFurther(before, farm, frames), farm, { pieza: "aldea", v: 3 });
+    expect(furtherFor(after, farm)).toBeNull();
+    expect(lookOf(after, farm)).toEqual({ pieza: "aldea", v: 3 });
+    expect(lookOf(after, { ...farm, mapId: WORLD })).toEqual({ pieza: "pueblo" });
+    accepted(before, after);
   });
 
   it("mueve, suma y quita puntos", () => {

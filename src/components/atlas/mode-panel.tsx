@@ -15,7 +15,7 @@ export const DEFAULT_MODES: { [K in ToolMode["kind"]]: Extract<ToolMode, { kind:
   piece: { kind: "piece", piece: "aldea", size: 1 },
   brush: { kind: "brush", paint: "forest", radius: 60, density: 0.5, size: 1 },
   eraser: { kind: "eraser", radius: 40 },
-  road: { kind: "road" },
+  road: { kind: "road", line: "caminos", size: 1 },
   zone: { kind: "zone" },
 };
 
@@ -31,7 +31,31 @@ export function ModePanel({
     return (
       <>
         <h2 className="font-bold">{text.modes[mode.kind]}</h2>
-        <p>{mode.kind === "road" ? text.roadHint : text.zoneHint}</p>
+        {mode.kind === "road" && (
+          <div role="group" aria-label={text.lineKind} className="flex flex-wrap gap-1">
+            {(["caminos", "calles", "muros"] as const).map((line) => (
+              <button
+                key={line}
+                type="button"
+                aria-pressed={mode.line === line}
+                onClick={() => onChange({ ...mode, line })}
+                className={`btn btn-sm ${mode.line === line ? "btn-primary" : "btn-quiet"}`}
+              >
+                {text.kinds[line]}
+              </button>
+            ))}
+          </div>
+        )}
+        <p>{mode.kind === "road" ? text.lineHints[mode.line] : text.zoneHint}</p>
+        {mode.kind === "road" && mode.line !== "caminos" && (
+          <Slider
+            label={text.size}
+            range={SIZE}
+            step={0.05}
+            value={mode.size}
+            onChange={(size) => onChange({ ...mode, size })}
+          />
+        )}
         <p className="text-wiki-muted text-xs">{text.draftKeys}</p>
       </>
     );

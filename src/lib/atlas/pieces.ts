@@ -1,4 +1,4 @@
-import { drawingOf, type EditItem } from "./edit";
+import { drawingOf, type EditItem, markOf } from "./edit";
 import pieces from "./pieces.json";
 import type { Atlas } from "./types";
 
@@ -118,6 +118,39 @@ export function addPieces(atlas: Atlas, added: ReadonlyMap<string, LoosePiece[]>
     return { ...map, drawing: { ...drawing, relieve: [...drawing.relieve, ...more] } };
   });
   return changed ? { ...atlas, maps } : atlas;
+}
+
+type Look = { pieza: string; v?: number };
+/** Con qué dibujo se ve un lugar o una pieza. Null si es otra cosa. */
+export function lookOf(atlas: Atlas, item: EditItem): Look | null {
+  const map = atlas.maps.find((one) => one.id === item.mapId);
+  const data =
+    item.kind === "mark"
+      ? markOf(atlas, item)?.data
+      : item.kind === "relieve"
+        ? map && drawingOf(map)?.relieve[item.index]
+        : null;
+  if (typeof data?.pieza !== "string") return null;
+  return { pieza: data.pieza, ...(typeof data.v === "number" && { v: data.v }) };
+}
+/** Cambia el dibujo, solo en ese mapa. */
+export function setLook(atlas: Atlas, item: EditItem, look: Partial<Look>): Atlas {
+  const maps = atlas.maps.map((map) => {
+    if (map.id !== item.mapId) return map;
+    if (item.kind === "mark") {
+      const marks = map.marks.map((mark) =>
+        mark.id === item.id ? { ...mark, data: { ...mark.data, ...look } } : mark,
+      );
+      return { ...map, marks };
+    }
+    const drawing = item.kind === "relieve" ? drawingOf(map) : null;
+    if (!drawing || item.kind !== "relieve") return map;
+    const relieve = drawing.relieve.map((piece, i) =>
+      i === item.index ? { ...piece, ...look } : piece,
+    );
+    return { ...map, drawing: { ...drawing, relieve } };
+  });
+  return { ...atlas, maps };
 }
 
 const placeType = (piece: PieceName) =>

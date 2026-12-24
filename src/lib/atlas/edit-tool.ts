@@ -12,6 +12,7 @@ import {
 import { type EditItem, isLoose, moveItems, removeItems, sameItem, type ScaleOf } from "./edit";
 import { engineId, markIdOf } from "./engine-data";
 import {
+  addLine,
   addRoad,
   addZone,
   type Frames,
@@ -51,7 +52,7 @@ export type EditMode =
       size: number;
     }
   | { kind: "eraser"; radius: number }
-  | { kind: "road" }
+  | { kind: "road"; line: "caminos" | "calles" | "muros"; size: number }
   | { kind: "zone" };
 
 export type EditTool = AtlasTool & {
@@ -238,9 +239,14 @@ export function createEditTool(
     };
   };
 
-  // --- trazar un camino o una zona: los puntos marcados hasta ahora, en el mundo
+  // --- trazar un camino, una calle, una muralla o una zona: los puntos marcados hasta ahora, en el mundo
   let draft: { from: Stop | null; start: Point | null; points: Point[] } | null = null;
   let lasso = false;
+  /** Un camino va de lugar a lugar; lo demás termina al tocar una de sus puntas. */
+  const betweenPlaces = () => mode.kind === "road" && mode.line === "caminos";
+  const endsAt = (points: Point[]) => (i: number) =>
+    (i === 0 && points.length > 2 && !(mode.kind === "road" && mode.line === "calles")) ||
+    (i > 0 && i === points.length - 1 && mode.kind === "road" && !betweenPlaces());
   const isTracing = () => mode.kind === "road" || mode.kind === "zone";
   const dropDraft = () => {
     draft = null;
@@ -248,12 +254,14 @@ export function createEditTool(
     stage.redraw();
   };
   const trace = (at: Gesture) => {
-    if (mode.kind === "zone") {
-      const first = draft?.points[0];
-      const [x, y] = first ? stage.toScreen(first) : [Infinity, Infinity];
-      if (draft && draft.points.length > 2 && Math.hypot(x - at.point[0], y - at.point[1]) < 12) {
-        return closeZone();
-      }
+    if (!betweenPlaces()) {
+      const points = draft?.points ?? [];
+      const ends = endsAt(points);
+      const touched = points.findIndex((point, i) => {
+        const [x, y] = stage.toScreen(point);
+        return ends(i) && Math.hypot(x - at.point[0], y - at.point[1]) < 12;
+      });
+      if (touched >= 0) return finish(touched === 0);
       draft ??= { from: null, start: null, points: [] };
       draft.points.push(at.world);
       return stage.redraw();
@@ -277,11 +285,18 @@ export function createEditTool(
     dropDraft();
     onPlace(placed.atlas, placed.item);
   };
-  const closeZone = () => {
+  /** `closed`: vuelve a donde empezó. */
+  const finish = (closed: boolean) => {
     const points = draft?.points ?? [];
     dropDraft();
-    if (points.length < 3) return;
-    const placed = addZone(atlas, stage.motor.mapaEn(points[0]!), points, newZone, frames);
+    if (!points[0]) return;
+    const mapId = stage.motor.mapaEn(points[0]);
+    const placed =
+      mode.kind === "zone"
+        ? addZone(atlas, mapId, points, newZone, frames)
+        : mode.kind === "road" && mode.line !== "caminos"
+          ? addLine(atlas, mapId, mode.line, points, closed, mode.size, frames)
+          : null;
     if (placed) onPlace(placed.atlas, placed.item);
   };
 
@@ -436,7 +451,8 @@ export function createEditTool(
         dropDraft();
         details.clear();
       }
-      if (tool.kind !== mode.kind) dropDraft();
+      const traced = (one: EditMode) => (one.kind === "road" ? one.line : one.kind);
+      if (traced(tool) !== traced(mode)) dropDraft();
       atlas = next;
       items = chosen;
       mode = tool;
@@ -512,7 +528,7 @@ export function createEditTool(
     },
     drop() {
       if (stroke) return finishStroke();
-      if (lasso) return closeZone();
+      if (lasso) return finish(true);
       const area = box;
       const done = moving?.shown;
       stop();
@@ -584,8 +600,8 @@ export function createEditTool(
         stage.redraw();
         return true;
       }
-      if (draft && mode.kind === "zone" && event.key === "Enter") {
-        closeZone();
+      if (draft && !betweenPlaces() && event.key === "Enter") {
+        finish(false);
         return true;
       }
       const steps: Record<string, Point> = {
@@ -650,9 +666,9 @@ export function createEditTool(
         outline();
         context.setLineDash([]);
         if (!lasso) {
+          const ends = endsAt(marked);
           marked.forEach((point, i) => {
-            // Tocar el primer punto cierra la zona
-            const closes = mode.kind === "zone" && i === 0 && marked.length > 2;
+            const closes = ends(i); // tocarlo termina
             context.beginPath();
             context.arc(point[0], point[1], closes ? 7 : 4, 0, 7);
             context.fillStyle = closes ? GOLD : "#ffffff";

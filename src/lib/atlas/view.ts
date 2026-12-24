@@ -7,6 +7,7 @@ import {
   W,
 } from "../../../scripts/mapas/kit/atlas/motor.js";
 import { engineId, toEngineData } from "./engine-data";
+import type { Frames } from "./lines";
 import type { Atlas, AtlasMark } from "./types";
 
 // El atlas en un <canvas>: cámara, gestos y teclado. Dibuja el motor de scripts/mapas, el mismo de la herramienta de
@@ -62,6 +63,7 @@ export type AtlasView = {
   home: () => void;
   /** Cuánto mide en el mundo una unidad de ese mapa. */
   scaleOf: (mapId: string) => number;
+  frames: () => Frames;
   /** Un paso corto en la pantalla, en unidades del mundo: dónde cae una copia. */
   offset: () => Point;
   /** Los mismos mapas con otros datos (algo se descubrió): sigue donde estaba, sin volver a bajar las imágenes. */
@@ -452,6 +454,11 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     zoom: (factor) => zoomAt(factor, width / 2, height / 2),
     home: () => fly(viewOf(motor.raiz)),
     scaleOf: (mapId) => motor.A[mapId]?.s ?? 1,
+    frames: () => ({
+      scaleOf: (mapId) => motor.A[mapId]?.s ?? 1,
+      toWorld: (mapId, point) => motor.aMundo(mapId, point),
+      toMap: (mapId, world) => motor.aMapa(mapId, world),
+    }),
     offset: () => [26 / camera.k, 26 / camera.k],
     update: (next) => {
       if (next === atlas) return;

@@ -143,7 +143,7 @@ test("el GM edita un atlas en la wiki y nada se pisa sin preguntar", async ({
   await expect(saved(gm)).toBeVisible();
 
   // ── Un camino entre los dos lugares, y una zona dibujada a mano ──
-  await gm.getByRole("button", { name: "Camino", exact: true }).click();
+  await gm.getByRole("button", { name: "Trazar", exact: true }).click();
   await gm.mouse.click(x, y - 6);
   await gm.mouse.click(x + 60, y - 40);
   await gm.mouse.click(x + 150, y + 54);
@@ -151,6 +151,17 @@ test("el GM edita un atlas en la wiki y nada se pisa sin preguntar", async ({
   await expect(gm.getByText("Arrastra un punto blanco para cambiar la forma")).toBeVisible();
   await expect(saved(gm)).toBeVisible();
   await gm.screenshot({ path: testInfo.outputPath("editor-camino.png") });
+  // Una muralla: tres esquinas, y tocar la primera la cierra
+  await gm.getByRole("button", { name: "Trazar", exact: true }).click();
+  await gm.getByRole("button", { name: "Muralla", exact: true }).click();
+  await gm.mouse.click(x + 60, y - 160);
+  await gm.mouse.click(x + 170, y - 160);
+  await gm.mouse.click(x + 120, y - 90);
+  await gm.mouse.click(x + 60, y - 160);
+  await expect(gm.getByRole("heading", { name: "Muralla", exact: true })).toBeVisible();
+  await gm.getByLabel("Como las del castillo").check();
+  await expect(saved(gm)).toBeVisible();
+  await gm.screenshot({ path: testInfo.outputPath("editor-muralla.png") });
   await gm.getByRole("button", { name: "Zona", exact: true }).click();
   await gm.mouse.move(x - 250, y - 60);
   await gm.mouse.down();

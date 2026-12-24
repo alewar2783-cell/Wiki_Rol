@@ -235,6 +235,71 @@ export function addRoad(
   };
 }
 
+const MAX_LINES = { calles: 500, muros: 200 };
+
+/** Una calle o una muralla, con sus puntos en el mundo. */
+export function addLine(
+  atlas: Atlas,
+  mapId: string,
+  kind: "calles" | "muros",
+  points: Point[],
+  closed: boolean,
+  size: number,
+  { toMap, scaleOf }: Frames,
+): { atlas: Atlas; item: EditItem } | null {
+  const map = mapOf(atlas, mapId);
+  const drawing = map && drawingOf(map);
+  if (!drawing || points.length < 2 || points.length > MAX_POINTS) return null;
+  if (drawing[kind].length >= MAX_LINES[kind]) return null;
+  const puntos = points.map((point) => rounded(toMap(mapId, point)));
+  const detail = detailOf(map, scaleOf(mapId)) * size;
+  const next =
+    kind === "calles"
+      ? { ...drawing, calles: [...drawing.calles, { ancho: round(7 * detail), puntos }] }
+      : {
+          ...drawing,
+          muros: [
+            ...drawing.muros,
+            {
+              alto: round(9 * detail),
+              torre: round(9.5 * detail),
+              cerrado: closed && points.length > 2,
+              puntos,
+            },
+          ],
+        };
+  return {
+    atlas: changeMap(atlas, mapId, (one) => ({ ...one, drawing: next })),
+    item: { mapId, kind, index: drawing[kind].length },
+  };
+}
+
+/** De piedra gris, o como las murallas del castillo. */
+export function styleWall(atlas: Atlas, item: EditItem, estilo: "piedra" | "castillo"): Atlas {
+  if (item.kind !== "muros") return atlas;
+  return changeMap(atlas, item.mapId, (map) => {
+    const drawing = drawingOf(map);
+    if (!drawing) return map;
+    const muros = drawing.muros.map((wall, i) => (i === item.index ? { ...wall, estilo } : wall));
+    return { ...map, drawing: { ...drawing, muros } };
+  });
+}
+
+/** El mapa de afuera donde ese lugar todavía no está, si hay uno. */
+export function furtherFor(atlas: Atlas, item: EditItem): string | null {
+  const outer = mapOf(atlas, item.mapId)?.parent?.id;
+  const mark = markOf(atlas, item);
+  if (!outer || mark?.kind !== "place") return null;
+  return mapOf(atlas, outer)?.marks.some((one) => one.id === mark.id) ? null : outer;
+}
+/** «Que se vea también de más lejos». */
+export function showFurther(atlas: Atlas, item: EditItem, frames: Frames): Atlas {
+  const outer = furtherFor(atlas, item);
+  return outer && item.kind === "mark"
+    ? showIn(atlas, { mapId: item.mapId, id: item.id }, outer, frames)
+    : atlas;
+}
+
 /** Cambia el color de una zona, o si es tierra libre, en todos los mapas donde está. */
 export function setZone(
   atlas: Atlas,

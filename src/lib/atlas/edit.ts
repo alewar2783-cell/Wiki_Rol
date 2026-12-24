@@ -119,12 +119,14 @@ export function moveItems(
 
 const resized = (width: number, factor: number) => Math.max(1, round(width * factor));
 
-/** Agranda o achica. El tamaño de un lugar es propio de cada mapa: de lejos se dibuja más chico. */
+/** Agranda o achica: también el ancho de una calle y la altura de un muro. El tamaño de un lugar es propio de cada mapa. */
 export function resizeItems(atlas: Atlas, items: readonly EditItem[], factor: number): Atlas {
   return changeMaps(atlas, (map) => {
     const ids = markIds(items.filter((item) => item.mapId === map.id));
     const pieces = indexes(items, map.id, "relieve");
-    const drawing = pieces.size > 0 ? drawingOf(map) : null;
+    const streets = indexes(items, map.id, "calles");
+    const walls = indexes(items, map.id, "muros");
+    const drawing = pieces.size + streets.size + walls.size > 0 ? drawingOf(map) : null;
     if (ids.size === 0 && !drawing) return map;
     return {
       ...map,
@@ -138,6 +140,19 @@ export function resizeItems(atlas: Atlas, items: readonly EditItem[], factor: nu
           ...drawing,
           relieve: drawing.relieve.map((piece, i) =>
             pieces.has(i) ? { ...piece, ancho: resized(piece.ancho, factor) } : piece,
+          ),
+          calles: drawing.calles.map((street, i) =>
+            streets.has(i) ? { ...street, ancho: resized(street.ancho, factor) } : street,
+          ),
+          muros: drawing.muros.map((wall, i) =>
+            walls.has(i)
+              ? {
+                  ...wall,
+                  // (sin decirlo, el motor usa 36 y 38)
+                  alto: resized(wall.alto ?? 36, factor),
+                  torre: resized(wall.torre ?? 38, factor),
+                }
+              : wall,
           ),
         },
       }),

@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   AtlasControls,
   AtlasLoadFailed,
   AtlasSearch,
   AtlasTrail,
+  ToolButton,
 } from "@/components/atlas/atlas-parts";
 import {
   DEFAULT_MODES,
@@ -15,41 +16,27 @@ import {
   SIZE,
   type ToolMode,
 } from "@/components/atlas/mode-panel";
+import { RESIZE_STEP, SelectedPanel } from "@/components/atlas/selected-panel";
 import { useEditSession } from "@/components/atlas/use-edit-session";
 import { VersionList } from "@/components/atlas/version-list";
 import { ArrowUUpLeftIcon } from "@/components/icons/arrow-u-up-left";
 import { ArrowUUpRightIcon } from "@/components/icons/arrow-u-up-right";
 import { ClockCounterClockwiseIcon } from "@/components/icons/clock-counter-clockwise";
-import { CopyIcon } from "@/components/icons/copy";
 import { CursorIcon } from "@/components/icons/cursor";
 import { EraserIcon } from "@/components/icons/eraser";
 import { MapPinIcon } from "@/components/icons/map-pin";
 import { MapTrifoldIcon } from "@/components/icons/map-trifold";
-import { MinusIcon } from "@/components/icons/minus";
 import { PaintBrushIcon } from "@/components/icons/paint-brush";
 import { PathIcon } from "@/components/icons/path";
-import { PlusIcon } from "@/components/icons/plus";
-import { TrashIcon } from "@/components/icons/trash";
 import { es } from "@/i18n/es";
-import {
-  duplicateItems,
-  type EditItem,
-  holdsMap,
-  isLoose,
-  markOf,
-  removeItems,
-  renameMark,
-  resizeItems,
-} from "@/lib/atlas/edit";
+import { duplicateItems, type EditItem, markOf, removeItems, resizeItems } from "@/lib/atlas/edit";
 import type { EditSession, OpenAtlas, SessionState } from "@/lib/atlas/edit-session";
 import type { EditMode, EditTool } from "@/lib/atlas/edit-tool";
-import { pointsOf, setZone } from "@/lib/atlas/lines";
-import type { Atlas } from "@/lib/atlas/types";
+import { showFurther } from "@/lib/atlas/lines";
 import type { AtlasView } from "@/lib/atlas/view";
 import { restoreAtlasVersion } from "@/server/actions/atlas";
 
 const text = es.maps.atlas.edit;
-const STEP = 1.12;
 const TOOLS = [
   ["select", CursorIcon, "v"],
   ["piece", MapPinIcon, "p"],
@@ -180,6 +167,7 @@ export function AtlasEditor({
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.defaultPrevented) return; // ya la usó el mapa
+    if (event.target instanceof HTMLSelectElement) return;
     if (event.target instanceof HTMLInputElement && event.target.type !== "range") return;
     const key = event.key.toLowerCase();
     const control = event.ctrlKey || event.metaKey;
@@ -200,9 +188,9 @@ export function AtlasEditor({
                 : key === "escape"
                   ? () => (tool === "select" ? setItems([]) : choose("select"))
                   : key === "]"
-                    ? () => resize(STEP)
+                    ? () => resize(RESIZE_STEP)
                     : key === "["
-                      ? () => resize(1 / STEP)
+                      ? () => resize(1 / RESIZE_STEP)
                       : shortcut && !event.altKey
                         ? () => choose(shortcut[0])
                         : undefined;
@@ -336,14 +324,17 @@ export function AtlasEditor({
                   <p className="text-wiki-muted text-xs">{text.secret}</p>
                 </>
               ) : (
-                <Selected
+                <SelectedPanel
                   atlas={atlas}
                   items={items}
                   naming={naming}
-                  onRename={(id, name) => session.change(renameMark(atlas, id, name))}
-                  onZone={(id, change) => session.change(setZone(atlas, id, change))}
+                  onChange={(next) => session.change(next)}
                   onResize={resize}
                   onDuplicate={duplicate}
+                  onFurther={(item) =>
+                    viewRef.current &&
+                    session.change(showFurther(atlas, item, viewRef.current.frames()))
+                  }
                   onRemove={remove}
                 />
               )}
@@ -355,29 +346,6 @@ export function AtlasEditor({
         </div>
       </div>
     </>
-  );
-}
-
-function ToolButton({
-  label,
-  children,
-  ...props
-}: {
-  label: string;
-  disabled?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      className="btn btn-sm btn-quiet"
-      {...props}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -427,158 +395,5 @@ function Conflict({
         </button>
       </div>
     </div>
-  );
-}
-
-/** Lo elegido: su nombre, su tamaño, duplicar y quitar. */
-function Selected({
-  atlas,
-  items,
-  naming,
-  onRename,
-  onZone,
-  onResize,
-  onDuplicate,
-  onRemove,
-}: {
-  atlas: Atlas;
-  items: EditItem[];
-  /** El lugar recién puesto: el cursor va a su nombre. */
-  naming: string | null;
-  onRename: (markId: string, name: string) => void;
-  onZone: (markId: string, change: { color?: string; libre?: boolean }) => void;
-  onResize: (factor: number) => void;
-  onDuplicate: () => void;
-  onRemove: () => void;
-}) {
-  const [first] = items;
-  const mark = items.length === 1 && first ? markOf(atlas, first) : undefined;
-  const loose = items.every((item) => isLoose(atlas, item));
-  const stays =
-    mark?.kind === "island"
-      ? text.islandStays
-      : mark && holdsMap(atlas, mark.id)
-        ? text.stays
-        : null;
-  return (
-    <>
-      {mark ? (
-        mark.page ? (
-          <div>
-            <h2 className="font-bold break-words">{mark.name}</h2>
-            <p className="text-wiki-muted text-xs">{text.pageName}</p>
-          </div>
-        ) : (
-          <NameField
-            key={`${mark.id}:${mark.name}`}
-            mark={mark}
-            fresh={naming === mark.id && [text.newPlace, text.newZone].includes(mark.name)}
-            onRename={onRename}
-          />
-        )
-      ) : (
-        <h2 className="font-bold">
-          {items.length === 1 && first && first.kind !== "mark"
-            ? text.kinds[first.kind]
-            : text.many(items.length)}
-        </h2>
-      )}
-      {mark?.kind === "zone" && (
-        <>
-          <ColorField
-            key={String(mark.data.color)}
-            color={String(mark.data.color)}
-            onPick={(color) => onZone(mark.id, { color })}
-          />
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={mark.data.libre === true}
-              onChange={(event) => onZone(mark.id, { libre: event.target.checked })}
-            />
-            {text.free}
-          </label>
-        </>
-      )}
-      {first && items.length === 1 && pointsOf(atlas, first) && (
-        <p className="text-wiki-muted text-xs">
-          {mark && holdsMap(atlas, mark.id) ? text.borderHint : text.shapeHint}
-        </p>
-      )}
-      {mark && !mark.shown && <p className="text-wiki-muted text-xs">{es.maps.atlas.hidden}</p>}
-      <div className="flex flex-wrap items-center gap-1">
-        {loose && (
-          <>
-            <ToolButton label={text.smaller} onClick={() => onResize(1 / STEP)}>
-              <MinusIcon size={16} aria-hidden />
-            </ToolButton>
-            <ToolButton label={text.bigger} onClick={() => onResize(STEP)}>
-              <PlusIcon size={16} aria-hidden />
-            </ToolButton>
-            <ToolButton label={text.duplicate} onClick={onDuplicate}>
-              <CopyIcon size={16} aria-hidden />
-            </ToolButton>
-          </>
-        )}
-        {!stays && (
-          <button type="button" onClick={onRemove} className="btn btn-sm btn-quiet">
-            <TrashIcon size={16} aria-hidden /> {text.remove}
-          </button>
-        )}
-      </div>
-      {stays && <p className="text-wiki-muted text-xs">{stays}</p>}
-    </>
-  );
-}
-
-/** Avisa recién al elegir: mientras se arrastra por la paleta cambiaría cien veces. */
-function ColorField({ color, onPick }: { color: string; onPick: (color: string) => void }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const input = inputRef.current;
-    if (!input) return;
-    const picked = () => onPick(input.value);
-    input.addEventListener("change", picked); // el `onChange` de React es el otro evento, «input»
-    return () => input.removeEventListener("change", picked);
-  }, [onPick]);
-  return (
-    <label className="flex items-center gap-2">
-      <span className="text-wiki-muted text-xs">{text.color}</span>
-      <input ref={inputRef} type="color" defaultValue={color} className="h-7 w-12" />
-    </label>
-  );
-}
-
-function NameField({
-  mark,
-  fresh,
-  onRename,
-}: {
-  mark: { id: string; name: string };
-  fresh: boolean;
-  onRename: (markId: string, name: string) => void;
-}) {
-  const [name, setName] = useState(mark.name);
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (fresh) inputRef.current?.select();
-  }, [fresh]);
-  const save = () => (name.trim() ? onRename(mark.id, name) : setName(mark.name));
-  return (
-    <label className="flex flex-col gap-1">
-      <span className="text-wiki-muted text-xs">{text.name}</span>
-      <input
-        ref={inputRef}
-        value={name}
-        maxLength={120}
-        onChange={(event) => setName(event.target.value)}
-        onBlur={save}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") event.currentTarget.blur();
-          if (event.key === "Escape") setName(mark.name);
-        }}
-        className="border-wiki-border bg-wiki-bg rounded-wiki w-full border px-2 py-1"
-      />
-    </label>
   );
 }
