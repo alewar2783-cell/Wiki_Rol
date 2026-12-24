@@ -1943,6 +1943,12 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
     freeOne: (count: number) => `${count} + 1 libre`,
     equipped: "Equipado",
     noSlot: "Sin espacio",
+    goesIn: "Va en",
+    slotOf: (name: string) => `En qué espacio va ${name}`,
+    putHere: "Poner algo acá…",
+    putInSlot: (slot: string) => `Poner un objeto en ${slot}`,
+    takeOff: (name: string) => `Quitarse ${name}`,
+    looseHint: "Elige en qué espacio va cada uno.",
     limitOf: (label: string) => `Límite de ${label}`,
     convert: {
       open: "Convertir",

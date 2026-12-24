@@ -124,6 +124,8 @@ export function InventoryTab({
         items={items}
         context={context}
         figure={figure}
+        change={change}
+        itemErrors={itemErrors}
       />
       {context.effects && equipped.length > 0 && (
         <FoldCard

@@ -3,7 +3,9 @@
 import { useRouter } from "@/components/panels/panel-context";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { es } from "@/i18n/es";
-import type { SheetItem } from "@/lib/sheets/inventory";
+import { slotFor } from "@/lib/sheets/equipment-zones";
+import { type SheetItem, slotUsage } from "@/lib/sheets/inventory";
+import type { SheetField } from "@/lib/sheets/variables";
 import { type ItemPatch, setSheetItemEquipped, updateSheetItem } from "@/server/actions/inventory";
 import type { SheetOutcome } from "@/server/actions/sheets";
 
@@ -102,8 +104,9 @@ export function useItemSaver<
       setState((current) => changeStarted(current, id, patch));
       startTransition(async () => {
         const outcome = await save(id, patch);
-        if (outcome.ok) router.refresh();
-        else setErrors((all) => ({ ...all, [id]: outcome.error }));
+        if (!outcome.ok) setErrors((all) => ({ ...all, [id]: outcome.error }));
+        // También si falló: un cambio de dos pasos pudo quedar por la mitad
+        router.refresh();
         setState((current) => changeFinished(current, id, outcome.ok));
       });
     },
@@ -123,13 +126,38 @@ export function useItemSaver<
   };
 }
 
-export function useItemChanges(items: readonly SheetItem[], worldSlug: string) {
+export function useItemChanges(
+  items: readonly SheetItem[],
+  worldSlug: string,
+  /** Los campos de la ficha: de ahí salen los espacios. */
+  fields: readonly SheetField[],
+) {
   const save = useCallback(
-    (itemId: string, change: ItemChange) =>
-      change.equipped !== undefined
+    async (itemId: string, change: ItemChange): Promise<SheetOutcome> => {
+      const patch = toItemPatch(change);
+      // Primero a qué espacio va y después ponérselo: la base mira el lugar libre en cada paso
+      if (Object.keys(patch).length > 0) {
+        const outcome = await updateSheetItem({ worldSlug, itemId, patch });
+        if (!outcome.ok) return outcome;
+      }
+      return change.equipped !== undefined
         ? setSheetItemEquipped({ worldSlug, itemId, equipped: change.equipped })
-        : updateSheetItem({ worldSlug, itemId, patch: toItemPatch(change) }),
+        : { ok: true };
+    },
     [worldSlug],
   );
-  return useItemSaver(items, save);
+  const saver = useItemSaver(items, save);
+  const { items: current, change: commit } = saver;
+  const change = useCallback(
+    (id: string, patch: ItemChange) => {
+      const item = current.find((one) => one.id === id);
+      const slotKey =
+        patch.equipped && patch.slotKey === undefined && item && !item.slotKey
+          ? slotFor(item, slotUsage(fields, current))
+          : null;
+      commit(id, slotKey ? { ...patch, slotKey } : patch);
+    },
+    [commit, current, fields],
+  );
+  return { ...saver, change };
 }
