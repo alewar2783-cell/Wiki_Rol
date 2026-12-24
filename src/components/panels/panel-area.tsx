@@ -33,6 +33,7 @@ import { PANEL_REQUEST } from "@/lib/panels/request";
 import { parsePanelHref, samePanel } from "@/lib/panels/routes";
 import { resizePair } from "@/lib/panels/workspace";
 import { sheetImportPath } from "@/lib/sheet-path";
+import { SavedFirst } from "@/components/offline/saved-first";
 import { loadPanel } from "@/server/actions/panels";
 import { KIND_ICONS } from "./card-icon";
 import { EmptyCenter, type EmptyCreate } from "./empty-center";
@@ -381,7 +382,9 @@ function SidePanel({ href, index }: { href: string; index: number }) {
             </button>
           </div>
         ) : status === "loading" ? (
-          <p className="text-wiki-muted py-4">{es.panel.loading}</p>
+          <SavedFirst href={href}>
+            <p className="text-wiki-muted py-4">{es.panel.loading}</p>
+          </SavedFirst>
         ) : (
           <PanelBoundary key={`${href}:${attempt}`} onRedirect={go} onRetry={retry}>
             {content}

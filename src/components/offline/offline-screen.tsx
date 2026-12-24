@@ -25,6 +25,7 @@ type World = {
   id: string;
   name: string;
   slug: string;
+  gm: boolean;
   sections: { id: string; title: string; pages: number }[];
 };
 /** Lo que se está guardando, y el aviso que dejó cada cosa: por «sheet», «journal» o el id de la sección. */
@@ -90,21 +91,29 @@ export function OfflineScreen({ account, worlds }: { account: string; worlds: Wo
       setSection(account, section, on, (done) => setBusy({ key: section.id, done })),
     );
   };
+  const plays = worlds.some((world) => !world.gm);
+  const directs = worlds.some((world) => world.gm);
+  const label = {
+    sheet: !directs ? t.sheet : plays ? t.bothSheets : t.gmSheets,
+    journal: t.journal,
+  };
+  const hint = {
+    sheet: !directs ? t.sheetHint : plays ? t.bothSheetsHint : t.gmSheetsHint,
+    journal: t.journalHint,
+  };
+  // Un diario lo guarda su autor: quien solo dirige no tiene
+  const kinds = plays || state.journal ? (["sheet", "journal"] as const) : (["sheet"] as const);
   const saving = (key: string) => (busy?.key === key ? t.saving : (notices[key] ?? null));
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-wiki-muted">{t.intro}</p>
+      {directs && <p className="text-wiki-warning text-sm">{t.gmWarning}</p>}
       <div className="wiki-glass divide-wiki-line divide-y px-4">
-        {(["sheet", "journal"] as const).map((kind) => (
-          <Row
-            key={kind}
-            title={kind === "sheet" ? t.sheet : t.journal}
-            hint={kind === "sheet" ? t.sheetHint : t.journalHint}
-            notice={saving(kind)}
-          >
+        {kinds.map((kind) => (
+          <Row key={kind} title={label[kind]} hint={hint[kind]} notice={saving(kind)}>
             <Switch
-              label={kind === "sheet" ? t.sheet : t.journal}
+              label={label[kind]}
               on={state[kind]}
               disabled={locked}
               onToggle={() => {

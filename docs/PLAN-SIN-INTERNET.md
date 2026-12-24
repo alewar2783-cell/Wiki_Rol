@@ -32,7 +32,7 @@ Se guarda una copia de lectura y no la pantalla entera porque la pantalla depend
 
 ## Quién queda afuera
 
-- **El GM**, en la primera versión: sus páginas llevan los secretos, y un celular perdido los expondría.
+- **El GM**, en la primera versión (desde el 2026-12-24 sí puede): sus páginas llevan los secretos, y un celular perdido los expondría.
 - **«Ver como…»** nunca guarda nada.
 
 ## Partes del trabajo

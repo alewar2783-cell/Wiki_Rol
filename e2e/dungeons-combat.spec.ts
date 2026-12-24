@@ -84,7 +84,8 @@ test("una sala de la mazmorra se pelea y sus enemigos quedan resueltos", async (
     await gm.getByRole("link", { name: "Empezar combate (2 enemigos)" }).click();
     await gm.waitForURL(/\/combate\?sala=/);
     await expect(gm.getByText(`Enemigos de «Sala».`)).toBeVisible();
-    await expect(gm.getByText(/oculto$/)).toHaveCount(1);
+    // (con el punto: la lista de Mundo tiene un mapa que se llama «…-oculto»)
+    await expect(gm.getByText(/· oculto$/)).toHaveCount(1);
     await gm.getByRole("button", { name: /^Empezar la pelea/ }).click();
     await expect(gm.getByText("Ronda 1", { exact: true })).toBeVisible();
     const wolves = gm.locator("li[data-row]").filter({ hasText: "Lobo gigante" });

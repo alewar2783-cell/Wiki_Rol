@@ -7,7 +7,7 @@ import { noValues } from "@/lib/offline/rolls";
 import { useSheetEditing } from "./changing";
 import type { Saved } from "./data";
 import { type Roller, RollList, useRolling } from "./rolling";
-import { sheetNumbers } from "./sheet-numbers";
+import { sheetNumbers } from "@/lib/offline/sheet-numbers";
 
 // La parte «Dados» de la app sin conexión (T6d): elegir los dados o escribir la fórmula, con los valores de la ficha guardada.
 
@@ -17,7 +17,8 @@ type Character = Roller & { playthrough: string; sheet: SheetCopy | null };
 /** Los personajes de lo guardado: con su ficha, o solo con su diario (tiran igual, sin @valores). */
 export function rollersOf(saved: Pick<Saved, "sheets" | "journals">): Character[] {
   const all = new Map<string, Character>();
-  for (const { copy } of saved.sheets) all.set(copy.participation, { ...pick(copy), sheet: copy });
+  for (const { copy } of saved.sheets)
+    if (!copy.readOnly) all.set(copy.participation, { ...pick(copy), sheet: copy });
   for (const { copy } of saved.journals)
     if (!all.has(copy.participation)) all.set(copy.participation, { ...pick(copy), sheet: null });
   return [...all.values()];

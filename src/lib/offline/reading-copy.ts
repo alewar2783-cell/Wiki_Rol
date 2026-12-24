@@ -33,7 +33,7 @@ export type CopySourceBlock = {
   content: Record<string, unknown>;
   knownByActive: boolean;
   children: CopySourceBlock[];
-  /** Solo hacen falta en el diario propio. */
+  /** Solo hacen falta en el diario propio y, la visibilidad, en la copia del GM. */
   updatedAt?: string;
   visibility?: string | null;
 };
@@ -48,6 +48,7 @@ export type CopySourceProperty = {
   section: string | null;
   value: Record<string, unknown> | null;
   knownByActive: boolean;
+  visibility?: string | null;
 };
 
 export type { CopyBlock, CopyContent, CopyFact, ReadingCopy } from "./reading-copy-shape";
@@ -115,6 +116,9 @@ export function buildCopyContent(input: {
   knownByActive: boolean;
   blocks: CopySourceBlock[];
   properties: CopySourceProperty[];
+  /** Es la copia del GM: se marca lo que no ven todos. `visibility`: la de la página. */
+  gm?: boolean;
+  visibility?: string | null;
   /** Variables que existen pero esa persona no ve (get_page_locked_variables). */
   locked: readonly string[];
   /** Con las imágenes: solo la ficha y el diario propios. En la wiki queda un aviso. */
@@ -127,6 +131,8 @@ export function buildCopyContent(input: {
   const variables =
     input.variables ??
     pageVariables(flattenCopySource(input.blocks), input.properties, input.locked);
+  const secret = (visibility: string | null | undefined) =>
+    input.gm && visibility && visibility !== "all" ? { secret: true as const } : {};
   const result = (outcome: ReturnType<typeof formulaResult>) =>
     outcome.ok ? formatResult(outcome.value) : t.noResult;
 
@@ -231,7 +237,13 @@ export function buildCopyContent(input: {
     return blocks.flatMap((block, index) => {
       const drawn = body(block, numbers[index] ?? null);
       if (!drawn) return [];
-      return [block.knownByActive ? drawn : { ...drawn, unknown: true as const }];
+      return [
+        {
+          ...drawn,
+          ...(block.knownByActive ? {} : { unknown: true as const }),
+          ...secret(block.visibility),
+        },
+      ];
     });
   };
 
@@ -240,6 +252,7 @@ export function buildCopyContent(input: {
     worldSlug: input.worldSlug,
     title: input.title,
     ...(input.knownByActive ? {} : { unknown: true as const }),
+    ...secret(input.visibility),
     facts: input.properties.flatMap((property) => {
       const value = valueText(
         property.type,
@@ -256,6 +269,7 @@ export function buildCopyContent(input: {
           label: property.label,
           value,
           ...(property.knownByActive ? {} : { unknown: true as const }),
+          ...secret(property.visibility),
         },
       ];
     }),

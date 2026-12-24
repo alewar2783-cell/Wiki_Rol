@@ -1,7 +1,7 @@
+import { cleanPath, placedAt } from "@/lib/offline/placed";
 import type { Saved } from "./data";
 
-// Qué cosa guardada pide una dirección. No depende de cómo se escriba el título: vale la dirección con que se guardó o la que
-// lleva su id (entero, o los 8 últimos caracteres).
+// Qué cosa guardada pide una dirección.
 
 export type View =
   | { tab: "home" }
@@ -10,37 +10,9 @@ export type View =
   | { tab: "wiki"; id: string | null }
   | { tab: "dice"; id: null };
 
-const decode = (value: string) => {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-};
-const clean = (path: string) => decode(path).toLowerCase().replace(/\/+$/, "");
-
 /** ¿Es la dirección de una página, una ficha o un diario? (para avisar que no está guardada, sin decir por qué) */
 export const wantsSomething = (pathname: string) =>
-  /^\/w\/[^/]+\/(p\/|fichas\/|diario$)/.test(clean(pathname));
-
-type Placed = { id: string; worldSlug: string; path: string };
-
-function placedAt<T extends Placed>(all: readonly T[], pathname: string, place: "p" | "fichas") {
-  const path = clean(pathname);
-  const match = new RegExp(`^/w/([^/]+)/${place}/(?:.*/)?([^/]+)$`).exec(path);
-  const [, world, last] = match ?? [];
-  if (!world || !last) return null;
-  const same = all.find((one) => clean(one.path) === path);
-  if (same) return same;
-  const short = /(?:^|-)([0-9a-f]{8})$/.exec(last)?.[1];
-  return (
-    all.find(
-      (one) =>
-        one.worldSlug.toLowerCase() === world &&
-        (one.id === last || (short !== undefined && one.id.slice(-8) === short)),
-    ) ?? null
-  );
-}
+  /^\/w\/[^/]+\/(p\/|fichas\/|diario$)/.test(cleanPath(pathname));
 
 /** Qué abrir para una dirección; `home` si no hay nada guardado que le corresponda. */
 export function viewFor(saved: Saved, pathname: string, search = ""): View {
@@ -63,7 +35,7 @@ export function viewFor(saved: Saved, pathname: string, search = ""): View {
     const chapter = placedAt(chapters, pathname, "p");
     if (chapter) return { tab: "journal", id: one.id, chapter: chapter.id };
   }
-  const world = /^\/w\/([^/]+)\/diario$/.exec(clean(pathname))?.[1];
+  const world = /^\/w\/([^/]+)\/diario$/.exec(cleanPath(pathname))?.[1];
   const mine = world && journals.find((one) => one.worldSlug.toLowerCase() === world);
   if (mine) return { tab: "journal", id: mine.id, chapter: null };
 

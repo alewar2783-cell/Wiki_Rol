@@ -21,3 +21,8 @@ export const loadSignOut = async (): Promise<
   (await hasAny([UNSENT_DB, CHANGES_DB, ROLLS_DB]))
     ? import("@/components/offline/unsent-sign-out")
     : null;
+
+/** Y lo que dibuja una copia guardada mientras llega la página de verdad. */
+export const loadQuick = async (): Promise<
+  typeof import("@/components/offline/quick-view") | null
+> => ((await hasAny([DB_NAME])) ? import("@/components/offline/quick-view") : null);

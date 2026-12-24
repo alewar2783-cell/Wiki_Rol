@@ -50,19 +50,19 @@ export function SavedPicture({
 export function Blocks({ blocks }: { blocks: readonly CopyBlock[] }) {
   // (una copia no cambia mientras se lee: su lugar en la lista alcanza como clave)
   return blocks.map((block, index) =>
-    block.unknown ? (
-      <Unknown key={index}>
+    block.unknown || block.secret ? (
+      <Marked key={index} text={block.secret ? t.secret : t.unknown}>
         <Block block={block} />
-      </Unknown>
+      </Marked>
     ) : (
       <Block key={index} block={block} />
     ),
   );
 }
 
-const Unknown = ({ children }: { children: ReactNode }) => (
+const Marked = ({ text, children }: { text: string; children: ReactNode }) => (
   <div className="no-sabe">
-    <p className="nota">{t.unknown}</p>
+    <p className="nota">{text}</p>
     {children}
   </div>
 );
@@ -201,7 +201,9 @@ export function Facts({ facts }: { facts: readonly CopyFact[] }) {
           {fact.section && fact.section !== facts[index - 1]?.section && (
             <p className="apartado">{fact.section}</p>
           )}
-          <dt>{fact.label + (fact.unknown ? ` (${t.unknown})` : "")}</dt>
+          <dt>
+            {fact.label + (fact.secret ? ` (${t.secret})` : fact.unknown ? ` (${t.unknown})` : "")}
+          </dt>
           <dd>{fact.value}</dd>
         </div>
       ))}

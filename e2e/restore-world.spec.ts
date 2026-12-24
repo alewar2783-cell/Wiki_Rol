@@ -102,7 +102,12 @@ test("Eldoria se restaura igual, con sus archivos, y nadie la ve hasta que termi
 }, info) => {
   test.setTimeout(240_000);
   await signIn(page, GM);
-  const before = await exportWorld(page, "eldoria");
+  // Sin los archivos que hayan subido otras pruebas de la misma corrida: acá van tres elegidos
+  const before: Files = Object.fromEntries(
+    Object.entries(await exportWorld(page, "eldoria")).filter(
+      ([name]) => !name.startsWith("archivos/"),
+    ),
+  );
   expect(json<{ schemaVersion: string }>(before, "manifest.json").schemaVersion).toMatch(
     /^\d{14}$/,
   );

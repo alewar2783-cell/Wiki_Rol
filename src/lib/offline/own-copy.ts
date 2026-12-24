@@ -97,6 +97,8 @@ export type SheetCopyStage = {
 export type SheetCopy = OwnBase & {
   /** Con qué personaje se tiran los dados (T6d). */
   participation: string;
+  /** La guardó el GM: se lee, pero no se cambia ni se tira. */
+  readOnly?: true;
   portrait: string | null;
   modules: SheetCopyModule[];
   /** Los nombres que usan sus fórmulas y no puede ver: la pantalla también dice «oculto» ahí. */

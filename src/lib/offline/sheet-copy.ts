@@ -1,3 +1,4 @@
+import { offlineText } from "@/i18n/offline";
 import { withoutLinkMarks } from "@/lib/links/text-links";
 import { costText, type SheetAbilities, type SheetAbility } from "@/lib/sheets/abilities";
 import { type CustomTab, currentStageIndex } from "@/lib/sheets/custom-tabs";
@@ -15,7 +16,8 @@ import type { SheetCopy, SheetCopyTabBlock } from "./own-copy";
 import { buildCopyContent, type CopyBlock, type CopySourceBlock } from "./reading-copy";
 
 // La copia de mi ficha (T6a, NFR-04c). Función pura: recibe lo que la base ya filtró para su dueño y pasa SOLO lo que hace
-// falta para leerla y cambiarla (T6c). Lo que no está escrito acá no viaja: ni la papelera, ni envíos, ni compañeros, ni qué
+// falta para leerla y cambiarla (T6c). Al GM (`gm`) le llega entera, con una marca en el nombre de lo que el jugador no ve.
+// Lo que no está escrito acá no viaja: ni la papelera, ni envíos, ni compañeros, ni qué
 // efecto está oculto.
 
 /** El texto y las imágenes de una página propia. `variables`: las de la ficha, que sus notas pueden usar. */
@@ -46,6 +48,8 @@ export function ownBlocks(
 }
 
 export function buildSheetCopy(input: {
+  /** La guarda el GM del mundo: solo para leer, con lo oculto. */
+  gm?: boolean;
   worldName: string;
   worldSlug: string;
   playthrough: string;
@@ -63,12 +67,14 @@ export function buildSheetCopy(input: {
 }): SheetCopy {
   const { sheet, inventory } = input;
   // A su dueño no le llega nada oculto; por las dudas, acá tampoco pasa
-  const fields = sheet.fields.filter((field) => !field.isHidden);
+  const gm = input.gm === true;
+  const shown = (one: { isHidden: boolean }) => gm || !one.isHidden;
+  const named = (name: string, hidden: boolean) =>
+    hidden ? `${name} (${offlineText.copy.hidden})` : name;
+  const fields = sheet.fields.filter(shown);
   const items = inventory?.items ?? [];
   // Un compañero recibe un resumen sin costos ni usos; el dueño, la habilidad entera
-  const abilities = ((input.abilities?.abilities ?? []) as SheetAbility[]).filter(
-    (ability) => !ability.isHidden,
-  );
+  const abilities = ((input.abilities?.abilities ?? []) as SheetAbility[]).filter(shown);
   const targets = new Set(effectTargets(fields).map((target) => target.key));
   const effects: SheetEffects = input.effects ?? {
     recipe: defaultEffectRecipe(),
@@ -146,6 +152,7 @@ export function buildSheetCopy(input: {
     name: sheet.character.name,
     playthrough: input.playthrough,
     participation: input.participation,
+    ...(gm ? { readOnly: true as const } : {}),
     path: input.path,
     portrait: input.portrait,
     modules: sheet.modules.map((module) => ({
@@ -157,7 +164,7 @@ export function buildSheetCopy(input: {
         .map((field) => ({
           id: field.id,
           key: field.key,
-          label: field.label,
+          label: named(field.label, field.isHidden),
           kind: field.kind,
           ...(field.config.unit ? { unit: field.config.unit } : {}),
           ...(field.config.step ? { step: field.config.step } : {}),
@@ -221,7 +228,7 @@ export function buildSheetCopy(input: {
       ];
       return {
         id: ability.id,
-        name: ability.name,
+        name: named(ability.name, ability.isHidden),
         category: ability.category,
         level: ability.level,
         rangeText: ability.rangeText,
@@ -252,10 +259,13 @@ export function sheetCopyPages(input: {
   inventory: SheetInventory | null;
   abilities: SheetAbilities | null;
   tabPageIds: readonly string[];
+  gm?: boolean;
 }): string[] {
   const own = [
     ...(input.inventory?.items ?? []),
-    ...((input.abilities?.abilities ?? []) as SheetAbility[]).filter((one) => !one.isHidden),
+    ...((input.abilities?.abilities ?? []) as SheetAbility[]).filter(
+      (one) => input.gm || !one.isHidden,
+    ),
   ];
   return [
     ...new Set([

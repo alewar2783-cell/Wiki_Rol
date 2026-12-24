@@ -44,6 +44,8 @@ type WorkspaceApi = {
   isGm: boolean;
   /** Quien usa la app. */
   userId: string;
+  /** De quién es lo guardado en este dispositivo que se puede mostrar al instante; null con «Ver como…». */
+  savedFor: string | null;
   home: string;
   /** La dirección del panel principal. */
   main: string;
@@ -122,6 +124,7 @@ export function WorkspaceProvider({
   worldName,
   isGm,
   userId,
+  viewingAs,
   stamp,
   menuKey,
   sections: baseSections,
@@ -133,6 +136,7 @@ export function WorkspaceProvider({
   isGm: boolean;
   /** Cada cuenta tiene su mesa, aunque compartan navegador. */
   userId: string;
+  viewingAs: boolean;
   stamp: string;
   menuKey: string;
   sections: Section[];
@@ -408,6 +412,7 @@ export function WorkspaceProvider({
       worldName,
       isGm,
       userId,
+      savedFor: viewingAs ? null : userId,
       home,
       main,
       isHome,
@@ -439,6 +444,7 @@ export function WorkspaceProvider({
       worldName,
       isGm,
       userId,
+      viewingAs,
       home,
       main,
       isHome,

@@ -16,6 +16,8 @@ Actualizado el 2026-12-23 por Tamara. Para retomar en una sesión nueva, sin lee
 - **Carga más corta:** la sesión se averigua una vez por pedido, la ficha no espera al mundo, y la campana y el registro de tiradas ya no hacen fila con los paneles (van por `/avisos` y `/tiradas`). Lleva la migración `20261231239000`: el cuaderno de un diario se lee unas 10 veces más rápido.
 - **Falta saber por qué tardaba 6 o 7 segundos en la web real:** en local no se reproduce. Las lecturas de más de 0,8 s quedan ahora en el registro de Vercel, con la palabra `[lento]` y el nombre de la consulta (`src/server/supabase.ts`).
 
+**Descarga para el GM y abrir al instante (Tamara, 2026-12-24), en revisión:** cambia la decisión de Alejo del 2026-12-23 de dejar afuera al GM. El riesgo que la motivó sigue: en un dispositivo perdido quedan los secretos sin cifrar; la pantalla lo avisa y viene apagado. Lo guardado se muestra enseguida y la página de verdad lo reemplaza. No lleva migración. `OWN_FORMAT` pasó a 7: las fichas y los diarios guardados se bajan de nuevo solos.
+
 **Próxima migración:** va después de `20261231239000`. `20261231180000` quedó sin usar y no se usa: un número menor que lo aplicado obliga a `--include-all`.
 
 **Cambió la pantalla (A10, 2026-12-23), para tener en cuenta al programar:**
@@ -78,7 +80,7 @@ Lo hizo Alejo, con las migraciones `20261231125500`, `20261231125600` y `2026123
 
 ## Decisiones de Alejo
 
-**Leer sin internet (2026-12-23):** las cuatro recomendaciones. Apagado por defecto, 7 días como máximo sin conexión y el GM queda afuera de la primera versión. Lo de programarla en enero cambió: se adelanta. El interruptor va en el menú de la cuenta y no en «Ajustes», porque esa pantalla es solo del GM.
+**Leer sin internet (2026-12-23):** las cuatro recomendaciones. Apagado por defecto, 7 días como máximo sin conexión y el GM queda afuera de la primera versión (esto último cambió el 2026-12-24). Lo de programarla en enero cambió: se adelanta. El interruptor va en el menú de la cuenta y no en «Ajustes», porque esa pantalla es solo del GM.
 
 **Enlaces lindos (2026-12-23):** las tres recomendaciones. Solo la partida en la dirección, sin la campaña; títulos repetidos permitidos, con un aviso que mira solo lo que esa persona ve. También se adelanta.
 

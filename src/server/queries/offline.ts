@@ -15,8 +15,9 @@ import { createSupabaseServerClient } from "@/server/supabase";
 
 // La wiki sin internet (T4 y T6a, NFR-04c): la copia de lectura de una página, las secciones que se pueden guardar y si lo
 // guardado sigue valiendo. La ficha y el diario propios están en offline-own.ts.
-// Todo se lee con la sesión de quien pregunta. Lo que no se puede copiar (oculta, borrada, inexistente, de otro mundo, de un
-// mundo donde es GM, o una ficha, un diario o una carpeta) sale igual: simplemente no está (PERMISSIONS F-20 y F-38).
+// Todo se lee con la sesión de quien pregunta. Lo que no se puede copiar (oculta, borrada, inexistente, de otro mundo, o una
+// ficha, un diario o una carpeta) sale igual: simplemente no está (PERMISSIONS F-20 y F-38). El GM guarda lo que él ve, con una
+// marca en lo que no ven todos.
 
 /** Sube cuando cambia la forma de la copia: así las guardadas se vuelven a bajar. */
 const FORMAT = "1";
@@ -45,25 +46,27 @@ export async function getOfflineAccount(): Promise<string | null> {
 
 export type World = { id: string; name: string; slug: string };
 
-/** Los mundos donde esta persona es jugadora. Donde es GM no se copia nada, tampoco con «Ver como…». */
-export async function playerWorlds(account: string): Promise<Map<string, World>> {
+export type MyWorld = World & { gm: boolean };
+
+/** Los mundos de esta persona, y si los dirige. La copia es siempre lo que ve ella, nunca lo de «Ver como…». */
+export async function myWorlds(account: string): Promise<Map<string, MyWorld>> {
   const supabase = await createSupabaseServerClient();
   const rows = await readOrThrow(
-    supabase
-      .from("world_members")
-      .select("worlds(id, name, slug)")
-      .eq("user_id", account)
-      .eq("role", "player"),
+    supabase.from("world_members").select("role, worlds(id, name, slug)").eq("user_id", account),
     "offline.mundos",
   );
-  return new Map((rows ?? []).flatMap((row) => (row.worlds ? [[row.worlds.id, row.worlds]] : [])));
+  return new Map(
+    (rows ?? []).flatMap((row) =>
+      row.worlds ? [[row.worlds.id, { ...row.worlds, gm: row.role === "gm" }]] : [],
+    ),
+  );
 }
 
 /**
  * De esas páginas, las de la wiki que esta persona ve (RLS): ni carpetas, ni diarios, ni páginas internas. Las de la papelera
  * las descarta después get_page_view (`deleted_at` no se puede leer por la API).
  */
-async function wikiPages(ids: string[], worlds: Map<string, World>): Promise<string[]> {
+async function wikiPages(ids: string[], worlds: ReadonlyMap<string, World>): Promise<string[]> {
   if (worlds.size === 0) return [];
   const supabase = await createSupabaseServerClient();
   const found = await Promise.all(
@@ -135,7 +138,7 @@ async function buildCopies(
   ids: string[],
   worldSlug?: string,
 ): Promise<ReadingCopy[]> {
-  const worlds = await playerWorlds(account);
+  const worlds = await myWorlds(account);
   const visible = await wikiPages(ids, worlds);
   const views = (await mapLimited(visible, (id) => getPageView(id))).filter(
     (page): page is PageView => page !== null && page.kind === "page",
@@ -161,6 +164,7 @@ async function buildCopies(
       worldSlug: world?.slug ?? "",
       title: page.title,
       knownByActive: page.knownByActive,
+      ...(world?.gm ? { gm: true, visibility: page.visibility } : {}),
       blocks,
       properties: infobox.properties,
       locked: usesFormulas(blocks) ? await getLockedVariables(page.id) : [],
@@ -201,11 +205,11 @@ async function visibleSections(worldId: string): Promise<TreeNode[]> {
   return wikiSections(tree).sections;
 }
 
-export type WorldSections = World & { sections: { id: string; title: string; pages: number }[] };
+export type WorldSections = MyWorld & { sections: { id: string; title: string; pages: number }[] };
 
-/** Qué se puede guardar de cada mundo donde esta persona juega. Vacío para quien solo es GM. */
+/** Qué se puede guardar de cada mundo de esta persona. */
 export async function getOfflineSections(account: string): Promise<WorldSections[]> {
-  const worlds = [...(await playerWorlds(account)).values()];
+  const worlds = [...(await myWorlds(account)).values()];
   return Promise.all(
     worlds.map(async (world) => ({
       ...world,
@@ -242,7 +246,7 @@ export async function getSectionPart(
   after: string | null,
   withCopies: boolean,
 ): Promise<SectionPart | null> {
-  const world = [...(await playerWorlds(account)).values()].find((one) => one.slug === worldSlug);
+  const world = [...(await myWorlds(account)).values()].find((one) => one.slug === worldSlug);
   if (!world) return null;
   const section = (await visibleSections(world.id)).find((one) => one.id === sectionId);
   if (!section) return null;
@@ -261,7 +265,7 @@ export async function getSectionPart(
 
 /** De esas páginas, las que esta persona ya no ve. Es barato (un árbol por mundo): se pregunta cada vez que se abre la app. */
 export async function lostPages(account: string, ids: string[]): Promise<string[]> {
-  const worlds = [...(await playerWorlds(account)).values()];
+  const worlds = [...(await myWorlds(account)).values()];
   const trees = await Promise.all(worlds.map((world) => getWorldTree(world.id)));
   const seen = new Set(trees.flatMap(pageIdsIn));
   return ids.filter((id) => !seen.has(id));

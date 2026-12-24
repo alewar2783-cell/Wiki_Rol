@@ -102,17 +102,18 @@ export function useSheetEditing(saved: SheetCopy): SheetEditing {
     return {
       copy: withChanges(saved, rows),
       rows: mine,
-      wish: account
-        ? (...wishes) =>
-            edit((before) =>
-              wishes.reduce(
-                (all, wish, index) =>
-                  // (un milisegundo de diferencia: el orden en que se anotaron es el orden en que se aplican)
-                  recordWish(all, saved, base, wish, Date.now() + index, crypto.randomUUID()),
-                before,
-              ),
-            )
-        : null,
+      wish:
+        account && !saved.readOnly
+          ? (...wishes) =>
+              edit((before) =>
+                wishes.reduce(
+                  (all, wish, index) =>
+                    // (un milisegundo de diferencia: el orden en que se anotaron es el orden en que se aplican)
+                    recordWish(all, saved, base, wish, Date.now() + index, crypto.randomUUID()),
+                  before,
+                ),
+              )
+          : null,
       add: (kind, label, patch) => {
         const id = crypto.randomUUID();
         edit((before) => recordChange(before, { ...whole(kind, id, label), id, patch }));

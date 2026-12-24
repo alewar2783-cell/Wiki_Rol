@@ -439,6 +439,11 @@ async function pull(
   return { outcome: "ok", fits };
 }
 
+const hasReadOnly = ({ store }: Deps) =>
+  store.run("readonly", async (tx) =>
+    (await tx.own.all()).some((row) => row.kind === "sheet" && row.copy.readOnly),
+  );
+
 const wantedImages = (rows: readonly SavedOwn[]) =>
   new Map(
     // El retrato y las notas de las fichas antes que el diario
@@ -515,7 +520,9 @@ async function syncAll(force: boolean, deps: Deps): Promise<boolean> {
   if (resent === "failed") complete = false;
 
   if (state.sheet || state.journal) {
-    if (all || Math.abs(now - state.ownAt) > OWN_EVERY_MS) {
+    // Las del GM son todas las del mundo: armarlas cuesta más, y van con el ritmo de la wiki
+    const every = (await hasReadOnly(deps)) ? WIKI_EVERY_MS : OWN_EVERY_MS;
+    if (all || Math.abs(now - state.ownAt) > every) {
       let pulled = true;
       // Si lo escrito no se pudo enviar, el diario espera: ya podría traerlo, y se vería dos veces
       const kinds = (["sheet", "journal"] as const).filter(

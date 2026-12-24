@@ -30,18 +30,27 @@ export type CopyBlock = {
   rows?: string[][];
   /** R-02: lo ve la persona, pero no su personaje activo. */
   unknown?: true;
+  /** La copia del GM: no todos los jugadores lo ven. */
+  secret?: true;
   children?: CopyBlock[];
   /** Solo en mi diario: se puede cambiar sin conexión (T6b). `seen` es la versión que se vio; `closed`, que es privado. */
   edit?: { id: string; seen: string; closed?: true };
 };
 
-export type CopyFact = { section: string | null; label: string; value: string; unknown?: true };
+export type CopyFact = {
+  section: string | null;
+  label: string;
+  value: string;
+  unknown?: true;
+  secret?: true;
+};
 
 export type CopyContent = {
   worldName: string;
   worldSlug: string;
   title: string;
   unknown?: true;
+  secret?: true;
   facts: CopyFact[];
   blocks: CopyBlock[];
 };

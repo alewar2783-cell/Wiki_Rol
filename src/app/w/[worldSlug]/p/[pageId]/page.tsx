@@ -87,6 +87,7 @@ import { pageAddressHref, pageHref } from "@/lib/page-path";
 import { getPageDates } from "@/server/queries/wiki-sections";
 import { hasPageIcon } from "@/lib/theme/page-icon";
 import { sheetPath } from "@/lib/sheet-path";
+import { SavedFirst } from "@/components/offline/saved-first";
 import { OfflineVisit } from "@/components/offline/offline-visit";
 import { KnownCard } from "@/components/panels/known-card";
 import { CanonicalPagePath } from "@/components/pages/canonical-page-path";
@@ -120,7 +121,13 @@ export const metadata: Metadata = { title: es.app.name };
 // Una página de la wiki. El marco (barra y árbol) lo pone el layout del mundo.
 export default function WikiPage(props: PageProps<"/w/[worldSlug]/p/[pageId]">) {
   return (
-    <Suspense fallback={<p className="text-wiki-muted">{es.panel.loading}</p>}>
+    <Suspense
+      fallback={
+        <SavedFirst>
+          <p className="text-wiki-muted">{es.panel.loading}</p>
+        </SavedFirst>
+      }
+    >
       <PageContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );

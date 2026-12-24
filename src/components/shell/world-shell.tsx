@@ -54,6 +54,7 @@ export function WorldShell({
       worldName={world.name}
       isGm={world.isGm}
       userId={world.userId}
+      viewingAs={bar.viewAsActive}
       stamp={stamp}
       menuKey={menuKey}
       sections={sections}

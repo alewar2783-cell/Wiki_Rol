@@ -4,7 +4,7 @@ import { defaultEffectRecipe } from "@/lib/sheets/effect-steps";
 import { type EffectLine, resolveSheetEffects, type SheetEffects } from "@/lib/sheets/effects";
 import type { SheetItem } from "@/lib/sheets/inventory";
 import { fieldDisplay, type SheetField, type SheetView } from "@/lib/sheets/variables";
-import { sheetNumbers } from "@/sin-conexion/sheet-numbers";
+import { sheetNumbers } from "./sheet-numbers";
 import { buildSheetCopy } from "./sheet-copy";
 
 const field = (key: string, over: Partial<SheetField> = {}): SheetField => ({
