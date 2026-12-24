@@ -10,10 +10,10 @@ import {
   createAtlasPage,
   discoverAtlasMark,
   linkAtlasMark,
-  setAtlasMapAudience,
   setAtlasMarkAudience,
   showAtlasMap,
 } from "@/server/actions/atlas";
+import { setMapVisibility } from "@/server/actions/maps";
 
 // Descubrir y enlazar desde el mapa (solo el GM). Cada cambio se guarda al momento.
 
@@ -71,11 +71,7 @@ export function MarkTools({ atlas, mark, worldId, worldSlug, gm }: Props) {
 
   return (
     <div className="border-wiki-border flex flex-col gap-3 border-t pt-2 text-sm">
-      {mark.kind === "island" ? (
-        <p className="text-wiki-muted text-xs">{text.island}</p>
-      ) : (
-        <Discover atlas={atlas} mark={mark} worldId={worldId} gm={gm} />
-      )}
+      <Discover atlas={atlas} mark={mark} worldId={worldId} gm={gm} />
 
       <section aria-label={text.page} className="flex flex-col gap-2">
         <h3 className="text-wiki-muted text-xs tracking-wide uppercase">{text.page}</h3>
@@ -117,20 +113,18 @@ export function MarkTools({ atlas, mark, worldId, worldSlug, gm }: Props) {
         <ErrorLine message={error} />
       </section>
 
-      {mark.kind !== "island" && (
-        <details>
-          <summary className="cursor-pointer">{text.whoMark}</summary>
-          <div className="pt-2">
-            <AudienceField
-              key={keyOf(info)}
-              value={info}
-              groups={gm.groups}
-              inheritLabel={text.everyone}
-              save={(value) => setAtlasMarkAudience(mark.id, value)}
-            />
-          </div>
-        </details>
-      )}
+      <details>
+        <summary className="cursor-pointer">{text.whoMark}</summary>
+        <div className="pt-2">
+          <AudienceField
+            key={keyOf(info)}
+            value={info}
+            groups={gm.groups}
+            inheritLabel={text.everyone}
+            save={(value) => setAtlasMarkAudience(mark.id, value)}
+          />
+        </div>
+      </details>
       {inner && (
         <details>
           <summary className="cursor-pointer">{text.whoMap}</summary>
@@ -140,7 +134,7 @@ export function MarkTools({ atlas, mark, worldId, worldSlug, gm }: Props) {
               value={inner[1]}
               groups={gm.groups}
               inheritLabel={text.everyoneMap}
-              save={(value) => setAtlasMapAudience(inner[0], value)}
+              save={(value) => setMapVisibility("map", inner[0], value)}
             />
           </div>
         </details>

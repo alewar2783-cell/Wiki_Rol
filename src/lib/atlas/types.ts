@@ -13,7 +13,7 @@ const markSchema = z.object({
   /** ¿Ya la ve alguien más que el GM? Para un jugador, siempre. */
   shown: z.boolean(),
   data: z.record(z.string(), z.unknown()),
-  /** La imagen de una isla (solo la recibe el GM). */
+  /** La imagen de una isla. */
   asset: id.nullish(),
 });
 

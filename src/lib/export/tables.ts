@@ -62,6 +62,10 @@ export const EXPORT_TABLES: ExportTable[] = [
   pk("maps"),
   pk("map_layers"),
   pk("map_pins"),
+  pk("atlas_marks"),
+  pk("atlas_maps", "map_id"),
+  pk("atlas_spots", "map_id", "mark_id"),
+  pk("atlas_roads"),
   pk("image_edits", "asset_id"),
   pk("map_fog", "map_id", "playthrough_id"),
   pk("dungeons"),
@@ -134,11 +138,6 @@ export const EXCLUDED_TABLES: string[] = [
   "sheet_sends",
   // La restauración sin terminar de cada usuario: se borra sola al terminarla
   "world_restores",
-  // Atlas (M1): sale entero del archivo que exporta scripts/mapas, que es la copia de verdad. Los mapas y sus imágenes sí
-  // se exportan. Lo descubierto y lo enlazado (M2) todavía no: falta el OK de Alejo para sumarlas a `restore_world_tables`
-  "atlas_marks",
-  "atlas_maps",
-  "atlas_spots",
-  "atlas_roads",
-  "atlas_events", // avisos en vivo, sin datos
+  // Avisos en vivo del atlas, sin datos
+  "atlas_events",
 ];

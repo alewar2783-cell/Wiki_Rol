@@ -113,14 +113,14 @@ select pg_temp.as_admin();
 update public.atlas_marks set visibility = 'custom', visible_to = '{d1000000-0000-0000-0000-000000000000}'
   where key in ('p:v1', 'z:Bosque', 'i:mundo/i1');
 select pg_temp.as_ana();
-select is(pg_temp.marks(pg_temp.atlas(1)), 'Aldea,Zona', 'Ana recibe lo de su partida (la isla todavía no viaja)');
+select is(pg_temp.marks(pg_temp.atlas(1)), 'Aldea,Isla,Zona', 'Ana recibe lo de su partida, también la isla');
 select is(pg_temp.roads(pg_temp.atlas(1)), 0, 'un camino con una punta oculta no viaja');
 select is(pg_temp.maps(pg_temp.atlas(1)), 'Bosque,Mundo', 'y se abre el mapa de esa zona');
-select ok(pg_temp.atlas(1)::text !~ 'Torre|Isla|"hash"', 'nada de lo oculto aparece en la respuesta');
+select ok(pg_temp.atlas(1)::text !~ 'Torre|"hash"', 'nada de lo oculto aparece en la respuesta');
 select pg_temp.as_bruno();
 select is(pg_temp.marks(pg_temp.atlas(1)), null, 'el jugador de otra partida no recibe nada de eso');
 select pg_temp.as_gm();
-select is(pg_temp.marks(pg_temp.atlas(1, 'f1000000-0000-0000-0000-000000000000')), 'Aldea,Zona', '«Ver como» Ana muestra lo de Ana');
+select is(pg_temp.marks(pg_temp.atlas(1, 'f1000000-0000-0000-0000-000000000000')), 'Aldea,Isla,Zona', '«Ver como» Ana muestra lo de Ana');
 select is(pg_temp.marks(pg_temp.atlas(1, 'f2000000-0000-0000-0000-000000000000')), null, 'y como Bruno, lo de Bruno');
 
 -- ── Una página oculta no da su título ────────────────────────────────────
@@ -129,7 +129,7 @@ insert into public.pages (id, world_id, title, visibility) values
   ('b9000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000000', 'Secreta', 'gm');
 update public.atlas_marks set page_id = 'b9000000-0000-0000-0000-000000000001' where key = 'p:v1';
 select pg_temp.as_ana();
-select is(pg_temp.marks(pg_temp.atlas(1)), '???,Zona', 'lugar visible con página oculta: «???»');
+select is(pg_temp.marks(pg_temp.atlas(1)), '???,Isla,Zona', 'lugar visible con página oculta: «???»');
 
 -- ── Volver a importar ────────────────────────────────────────────────────
 select pg_temp.as_gm();

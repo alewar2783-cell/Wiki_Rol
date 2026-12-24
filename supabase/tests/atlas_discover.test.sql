@@ -1,6 +1,7 @@
--- Atlas (M2): solo el GM enlaza y descubre, y el aviso en vivo llega solo a quien le cambió algo que ve.
+-- Atlas (M2): solo el GM enlaza y descubre, el aviso en vivo llega solo a quien le cambió algo que ve, y la imagen de una
+-- isla se abre solo si se ven la isla y su mapa.
 begin;
-select plan(28);
+select plan(37);
 
 create function pg_temp.act_as(p_user uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -58,7 +59,8 @@ insert into public.participations (id, world_id, playthrough_id, character_id) v
   ('f1000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'd1000000-0000-0000-0000-000000000000', 'e1000000-0000-0000-0000-000000000000'),
   ('f2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'd2000000-0000-0000-0000-000000000000', 'e2000000-0000-0000-0000-000000000000');
 insert into public.assets (id, world_id, storage_path, kind, mime, size_bytes, width, height) values
-  ('c0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000/a1.webp', 'map', 'image/webp', 100, 100, 100);
+  ('c0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000/a1.webp', 'map', 'image/webp', 100, 100, 100),
+  ('c0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000/a2.webp', 'map', 'image/webp', 100, 100, 100);
 insert into public.maps (id, world_id, name, base_asset_id, width, height, visibility) values
   ('b1000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000000', 'Mundo', 'c0000000-0000-0000-0000-000000000001', 100, 100, 'gm'),
   ('b1000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000000', 'Bosque', 'c0000000-0000-0000-0000-000000000001', 100, 100, 'gm'),
@@ -75,7 +77,7 @@ insert into payload values ('{
   "maps": [
     {"id": "b1000000-0000-0000-0000-000000000001", "key": "mundo", "hash": "h1", "drawing": {},
      "spots": [{"mark": "p:v1", "data": {"x": 1}}, {"mark": "p:v2", "data": {"x": 2}}, {"mark": "z:Bosque", "data": {}},
-               {"mark": "i:mundo/i1", "data": {"hash": "hi"}, "asset": "c0000000-0000-0000-0000-000000000001"}],
+               {"mark": "i:mundo/i1", "data": {"hash": "hi"}, "asset": "c0000000-0000-0000-0000-000000000002"}],
      "roads": [{"from": "p:v1", "to": "p:v2", "via": []}]},
     {"id": "b1000000-0000-0000-0000-000000000002", "key": "bosque", "parent": "mundo", "mark": "z:Bosque",
      "x": 50, "y": 50, "scale": 2, "hash": "h2", "drawing": {},
@@ -92,8 +94,7 @@ insert into public.pages (id, world_id, title) values
 -- ── Quién cambia algo ────────────────────────────────────────────────────
 select ok(not has_function_privilege('anon', 'public.set_atlas_mark_audience(uuid, public.visibility_level, uuid[])', 'execute')
   and not has_function_privilege('anon', 'public.link_atlas_mark(uuid, uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.atlas_gm_info(uuid, uuid)', 'execute')
-  and not has_function_privilege('anon', 'public.announce_atlas_map(uuid)', 'execute'), 'sin sesión no se cambia nada');
+  and not has_function_privilege('anon', 'public.atlas_gm_info(uuid, uuid)', 'execute'), 'sin sesión no se cambia nada');
 select ok(not has_function_privilege('authenticated', 'public.atlas_viewers(uuid, public.visibility_level, uuid[], uuid)', 'execute'),
   'nadie pregunta directo quién ve qué');
 select pg_temp.as_ana();
@@ -103,7 +104,6 @@ select throws_ok($$ select public.set_atlas_mark_audience('00000000-0000-4000-80
   '42501', 'Solo el GM cambia un atlas', 'y una marca que no existe responde igual que una oculta');
 select throws_ok($$ select public.link_atlas_mark(pg_temp.mark('p:v1'), null) $$, '42501', null, 'ni enlaza');
 select throws_ok($$ select public.atlas_gm_info('a0000000-0000-0000-0000-000000000000') $$, '42501', null, 'ni ve quién ve qué');
-select throws_ok($$ select public.announce_atlas_map('b1000000-0000-0000-0000-000000000001') $$, '42501', null, 'ni avisa');
 select pg_temp.act_as('44444444-4444-4444-4444-444444444444');
 select throws_ok($$ select public.set_atlas_mark_audience(pg_temp.mark('p:v1'), 'all') $$,
   '42501', null, 'el GM de otro mundo tampoco');
@@ -117,10 +117,14 @@ select throws_ok($$ select public.set_atlas_mark_audience(pg_temp.mark('p:v1'), 
 select public.set_atlas_mark_audience(pg_temp.mark('p:v1'), 'custom', '{d1000000-0000-0000-0000-000000000000}');
 select is(pg_temp.told(), null, 'con el mapa oculto, descubrir un lugar no avisa a nadie');
 select pg_temp.as_admin();
-update public.maps set visibility = 'all' where name = 'Mundo';
-select pg_temp.as_gm();
-select public.announce_atlas_map('b1000000-0000-0000-0000-000000000001');
-select is(pg_temp.told(), 'ana,bruno', 'mostrar el mapa avisa a quienes lo ven');
+update public.maps set visibility = 'custom', visible_to = '{d1000000-0000-0000-0000-000000000000}' where name = 'Mundo';
+select is(pg_temp.told(), 'ana', 'mostrar el mapa a una partida le avisa a ella');
+update public.maps set visible_to = visible_to || '{d2000000-0000-0000-0000-000000000000}'::uuid[] where name = 'Mundo';
+select is(pg_temp.told(), 'bruno', 'y mostrarlo a otra no le avisa a quien ya lo veía');
+update public.maps set visibility = 'all', name = 'Mundo' where name = 'Mundo';
+select is(pg_temp.told(), null, 'si los ve la misma gente, no hay aviso');
+update public.maps set visibility = 'gm' where name = 'Suelto';
+select is(pg_temp.told(), null, 'un mapa que no es del atlas no avisa');
 select pg_temp.as_ana();
 select is(pg_temp.marks(pg_temp.atlas(1)), 'Aldea', 'Ana ve el lugar descubierto para su partida');
 select pg_temp.as_bruno();
@@ -133,8 +137,33 @@ select public.set_atlas_mark_audience(pg_temp.mark('p:v2'), 'custom',
 select is(pg_temp.told(), 'bruno', 'quien ya lo veía no se entera de que se mostró a otros');
 select public.set_atlas_mark_audience(pg_temp.mark('p:v2'), 'gm');
 select is(pg_temp.told(), 'ana,bruno', 'volver a ocultarlo avisa a quienes lo veían');
-select public.set_atlas_mark_audience(pg_temp.mark('i:mundo/i1'), 'all');
-select is(pg_temp.told(), null, 'una isla no avisa: los jugadores todavía no las reciben');
+
+-- ── Islas ────────────────────────────────────────────────────────────────
+create function pg_temp.reads_island() returns boolean language sql as $$
+  select public.can_read_asset('c0000000-0000-0000-0000-000000000002');
+$$;
+select pg_temp.as_ana();
+select ok(not pg_temp.reads_island(), 'la imagen de una isla oculta no se abre, ni sabiendo su id');
+select pg_temp.as_gm();
+select ok(pg_temp.reads_island(), 'el GM sí');
+select public.set_atlas_mark_audience(pg_temp.mark('i:mundo/i1'), 'custom', '{d1000000-0000-0000-0000-000000000000}');
+select is(pg_temp.told(), 'ana', 'descubrir una isla avisa a esa partida');
+select pg_temp.as_ana();
+select is(pg_temp.marks(pg_temp.atlas(1)), 'Aldea,Isla', 'Ana recibe la isla');
+select ok(pg_temp.reads_island(), 'y abre su imagen');
+select pg_temp.as_bruno();
+select ok(not pg_temp.reads_island() and pg_temp.atlas(1)::text !~ 'Isla|c0000000-0000-0000-0000-000000000002',
+  'Bruno, de otra partida, ni la recibe ni abre su imagen');
+select pg_temp.as_admin();
+update public.maps set visibility = 'gm' where name = 'Mundo';
+select is(pg_temp.told(), 'ana,bruno', 'ocultar el mapa entero avisa a quienes lo veían');
+select pg_temp.as_ana();
+select ok(not pg_temp.reads_island() and pg_temp.atlas(1) is null, 'con el mapa oculto, tampoco se abre la isla descubierta');
+select pg_temp.as_admin();
+update public.maps set visibility = 'all' where name = 'Mundo';
+select pg_temp.as_gm();
+select public.set_atlas_mark_audience(pg_temp.mark('i:mundo/i1'), 'gm');
+select pg_temp.told();
 
 -- ── Lo que ve el GM para decidir ─────────────────────────────────────────
 create function pg_temp.info(p_playthrough uuid) returns jsonb language sql as $$

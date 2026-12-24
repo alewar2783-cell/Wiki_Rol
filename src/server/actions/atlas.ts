@@ -84,15 +84,6 @@ export async function setAtlasMarkAudience(markId: string, value: unknown): Prom
   return DONE;
 }
 
-/** ¿Quién ve este mapa? Es la misma acción que en los ajustes del mapa; acá además avisa a quienes ahora lo ven. */
-export async function setAtlasMapAudience(mapId: string, value: unknown): Promise<Outcome> {
-  const result = await setMapVisibility("map", mapId, value);
-  if (!result.ok) return { ok: false, error: result.error };
-  // Si el aviso falla, el cambio ya está guardado: los jugadores lo ven al volver a la pantalla
-  await (await createSupabaseServerClient()).rpc("announce_atlas_map", { p_map_id: mapId });
-  return DONE;
-}
-
 /**
  * «Descubrir para esta partida»: el lugar o la zona, y los mapas de adentro, que sin eso seguirían ocultos. Al volver a
  * ocultar, primero los mapas: si algo falla a mitad de camino, nunca queda más a la vista de lo que estaba.
@@ -121,7 +112,7 @@ export async function discoverAtlasMark(input: {
       const next = change(map, playthroughId);
       if (next.visibility === map.visibility && next.visibleTo.length === map.visibleTo.length)
         continue;
-      const result = await setAtlasMapAudience(mapId, next);
+      const result = await setMapVisibility("map", mapId, next);
       if (!result.ok) return result;
     }
     return DONE;
@@ -140,7 +131,7 @@ export async function showAtlasMap(input: {
   if (!parsed.success) return invalid();
   const { worldId, mapId, playthroughId } = parsed.data;
   const map = (await getAtlasGmInfo(worldId, playthroughId))?.maps[mapId];
-  return map ? setAtlasMapAudience(mapId, reveal(map, playthroughId)) : fail("42501");
+  return map ? setMapVisibility("map", mapId, reveal(map, playthroughId)) : fail("42501");
 }
 
 /** Enlaza un lugar con su página, o lo suelta (`null`). */
