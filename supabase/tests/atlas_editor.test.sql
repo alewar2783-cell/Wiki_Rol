@@ -109,7 +109,13 @@ create function pg_temp.move(p_key text, p_x int) returns jsonb language sql as 
   select jsonb_build_object('spots', jsonb_build_array(jsonb_build_object('mark', pg_temp.mark(p_key), 'data', jsonb_build_object('x', p_x))));
 $$;
 
+-- El archivo de siempre, con algo más dicho del primer mapa
+create function pg_temp.file(p_extra jsonb) returns jsonb language sql as $$
+  select jsonb_set(data, '{maps,0}', (data #> '{maps,0}') || p_extra) from payload;
+$$;
+
 -- La aldea, descubierta para Ana; el mundo lo ven los dos
+select pg_temp.as_gm();
 select public.set_atlas_mark_audience(pg_temp.mark('p:v1'), 'custom', '{d1000000-0000-0000-0000-000000000000}');
 select pg_temp.as_admin();
 update public.maps set visibility = 'all' where name = 'Mundo';
@@ -194,9 +200,6 @@ select is(pg_temp.spot(1, 'p:v2') || ' ' || coalesce(pg_temp.one($$ select count
 select is(public.get_atlas_versions('b1000000-0000-0000-0000-000000000001') -> 0 ->> 'reason', 'restore', 'y guarda cómo estaba');
 
 -- ── Volver a importar ────────────────────────────────────────────────────
-create function pg_temp.file(p_extra jsonb) returns jsonb language sql as $$
-  select jsonb_set(data, '{maps,0}', (data #> '{maps,0}') || p_extra) from payload;
-$$;
 select pg_temp.save(1, pg_temp.move('p:v2', 88));
 select is(public.atlas_import_state('a0000000-0000-0000-0000-000000000000') #>> '{maps,0,edited}'
           || (public.atlas_import_state('a0000000-0000-0000-0000-000000000000') #>> '{maps,1,edited}') in ('truefalse', 'falsetrue'),
