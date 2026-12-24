@@ -220,9 +220,9 @@ function Header({
           className="btn"
         >
           <ArrowCounterClockwiseIcon size={18} />
-          <span className="pane-lg:inline hidden">{t.undo}</span>
+          <span className="hidden @min-[60rem]/panel:inline">{t.undo}</span>
           {last && (
-            <small className="text-wiki-muted pane-lg:inline hidden max-w-48 truncate font-normal">
+            <small className="text-wiki-muted hidden max-w-48 @min-[72rem]/panel:inline truncate font-normal">
               {last}
             </small>
           )}
@@ -253,7 +253,7 @@ const FightActions = ({ live, onSimulate }: { live: LiveCombat; onSimulate: () =
       className="btn"
     >
       <UserPlusIcon size={18} />
-      <span className="pane-lg:inline hidden">{t.reinforce}</span>
+      <span className="hidden @min-[60rem]/panel:inline">{t.reinforce}</span>
     </button>
     <button
       type="button"

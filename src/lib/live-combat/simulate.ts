@@ -3,7 +3,6 @@ import type { ActiveEffect } from "@/engines/combat/rolleandou/effects";
 import { rolleandou, validateFight } from "@/engines/combat/rolleandou/fight";
 import type { FightResult, FightState, Resume } from "@/engines/combat/system";
 import type { Combatant, StatKey } from "@/engines/combat/types";
-import { esCombat } from "@/i18n/combat";
 import { esLiveCombat } from "@/i18n/live-combat";
 import { fightSummary, type LogLine, logLines } from "@/lib/combat/log-text";
 import {
@@ -248,12 +247,15 @@ export function outcomeOf(f: Fight, sim: Simulation, round: number | null): Outc
   };
 }
 
+const headlineOf = ({ result }: Simulation): string => {
+  const { winnerSide } = result.end;
+  if (winnerSide === PARTY) return esLiveCombat.sim.partyWins(result.rounds);
+  if (winnerSide === ENEMIES) return esLiveCombat.sim.enemiesWin(result.rounds);
+  return fightSummary(result, {}, {})[0] ?? "";
+};
+
 export const simulationText = (f: Fight, sim: Simulation) => ({
-  headline:
-    fightSummary(sim.result, namesOf(f), {
-      [PARTY]: esLiveCombat.setup.party,
-      [ENEMIES]: esLiveCombat.setup.enemies,
-    })[0] ?? esCombat.run.resultTitle,
+  headline: headlineOf(sim),
   lines: logLines(
     sim.result.events.filter(({ type }) => type !== "start"),
     namesOf(f),

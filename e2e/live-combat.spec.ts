@@ -103,9 +103,15 @@ async function passUntil(gm: Page, name: string) {
 }
 
 const byHand = async (gm: Page, name: string, hp: number) => {
-  await gm.getByLabel("Nombre", { exact: true }).fill(name);
-  await gm.getByRole("textbox", { name: "Vida", exact: true }).fill(String(hp));
-  await gm.getByRole("button", { name: "Sumar", exact: true }).click();
+  // Recién abierta la página, lo escrito antes de que responda se pierde: se repite hasta que esté en la lista
+  await expect(async () => {
+    await gm.getByLabel("Nombre", { exact: true }).fill(name);
+    await gm.getByRole("textbox", { name: "Vida", exact: true }).fill(String(hp));
+    await gm.getByRole("button", { name: "Sumar", exact: true }).click();
+    await expect(gm.getByRole("button", { name: `Ocultar a ${name} a los jugadores` })).toBeVisible(
+      { timeout: 2000 },
+    );
+  }).toPass();
 };
 
 test("el GM lleva la pelea y Ana juega desde su celular sin enterarse de lo oculto", async ({
@@ -304,7 +310,7 @@ test("el GM lleva la pelea y Ana juega desde su celular sin enterarse de lo ocul
     await gm.setViewportSize({ width: 1440, height: 900 });
 
     // Terminar, descansar y armar otra
-    await gm.getByRole("button", { name: "Terminar la pelea" }).click();
+    await gm.getByRole("button", { name: "Terminar la pelea" }).first().click();
     await expect(gm.getByRole("heading", { name: "Terminó la pelea" })).toBeVisible();
     await expect(ana.getByText("Terminó la pelea")).toBeVisible();
     await gm.getByRole("button", { name: "Descansar, todo el grupo" }).click();

@@ -76,7 +76,7 @@ export function OutcomeRows({
                 value={row.hp}
                 label={t.hpOf(nameOf(fight, c))}
                 onCommit={(hp) => onHp(row.id, Math.min(hp, c.hpMax))}
-                className={`${inputClass} w-16! text-center font-bold`}
+                className={`${inputClass} w-20! text-center font-bold`}
               />
             </span>
           </li>

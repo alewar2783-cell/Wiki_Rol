@@ -13,6 +13,8 @@ export const esLiveCombat = {
     openRest: "Simular lo que falta de la pelea",
     title: "Simular la pelea",
     untouched: "Todavía no cambió nada en la partida.",
+    partyWins: (round: number) => `Gana el grupo en la ronda ${round}.`,
+    enemiesWin: (round: number) => `Ganan los enemigos en la ronda ${round}.`,
     take: "Qué te llevas",
     end: "El final",
     cutLabel: "Cortar y seguir a mano",

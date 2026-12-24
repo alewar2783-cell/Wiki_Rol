@@ -22,21 +22,24 @@ export function TableScreen({ view, onExit }: { view: TableView; onExit: () => v
     // Llega abierto desde el servidor, para que al recargar no se vea ni un instante lo del GM; acá pasa a tapar todo
     node.close();
     node.showModal();
+    // Que un Enter sin querer no toque «Salir»
+    node.focus();
     return () => node.close();
   }, []);
   return (
     <dialog
       ref={dialog}
       open
+      tabIndex={-1}
       aria-label={t.title}
       onCancel={(event) => event.preventDefault()}
       onClose={() => {
         // Escape dos veces la cierra igual en algunos navegadores: vuelve a abrirse
         if (dialog.current && !dialog.current.open) dialog.current.showModal();
       }}
-      className="bg-wiki-canvas text-wiki-text fixed inset-0 z-[70] m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto border-0 p-4 md:p-6"
+      className="bg-wiki-canvas text-wiki-text fixed inset-0 z-[70] m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto border-0 p-4 outline-none md:p-6"
     >
-      <div className="mx-auto flex max-w-5xl flex-col gap-4">
+      <div className="mx-auto flex min-h-full max-w-5xl flex-col gap-4">
         {view.state === "fight" ? (
           <>
             <div
@@ -75,7 +78,7 @@ export function TableScreen({ view, onExit }: { view: TableView; onExit: () => v
         <button
           type="button"
           onClick={onExit}
-          className="btn btn-quiet text-wiki-muted mx-auto min-h-11"
+          className="btn btn-quiet text-wiki-muted mx-auto mt-auto min-h-11"
         >
           <XIcon size={16} />
           {t.exit}
