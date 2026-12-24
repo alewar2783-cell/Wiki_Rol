@@ -136,7 +136,7 @@ test("Eldoria se restaura igual, con sus archivos, y nadie la ve hasta que termi
   await page.getByRole("link", { name: "Restaurar desde un respaldo" }).click();
   await choose(page, zip, info.outputPath("eldoria.zip"));
   await expect(page.getByRole("heading", { name: "Respaldo de «Eldoria»" })).toBeVisible();
-  await expect(page.getByText(/3 archivos/)).toBeVisible();
+  await expect(page.getByText(/fichas, 3 archivos/)).toBeVisible();
   await page.screenshot({ path: info.outputPath("resumen.png") });
 
   // Se corta la conexión con las filas y una imagen ya cargadas: queda a medias, y se sigue desde ahí
