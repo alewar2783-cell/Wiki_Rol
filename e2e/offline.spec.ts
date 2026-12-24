@@ -366,7 +366,8 @@ test("Una wiki armada con páginas se guarda, y lo oculto no se nombra ni suma",
       pages.push(...part.pages);
       after = part.next;
     } while (after);
-    return pages;
+    // (dentro de una tanda el orden no está prometido)
+    return pages.sort((a, b) => (a.id < b.id ? -1 : 1));
   };
   const LOOSE = `sueltas-${WORLD}`;
   const WHOLE = `toda-${WORLD}`;
