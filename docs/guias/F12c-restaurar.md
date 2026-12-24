@@ -123,3 +123,5 @@ Si se corta o lo cancelás, en el panel queda **«Restauración sin terminar»**
 **Un ZIP viejo sirve**, aunque no traiga tres cosas que se exportan recién desde la T9: los alias de las menciones, las preferencias de cada ficha y las páginas que se muestran en una pestaña de la ficha. Conviene bajar uno nuevo.
 
 Qué protege de un ZIP alterado: [PERMISSIONS §5.5](../PERMISSIONS.md). Cómo está hecho: [STRUCTURE §3.7](../STRUCTURE.md).
+
+**Probado con datos reales (2026-12-24):** un ZIP de 17,5 MB de la web, restaurado en la web en unos dos minutos. Volvieron todas las páginas, los bloques, las fichas, los mapas y los archivos, con la misma visibilidad. Los «vínculos» que avisa como no traídos salían de párrafos y páginas ya borrados.

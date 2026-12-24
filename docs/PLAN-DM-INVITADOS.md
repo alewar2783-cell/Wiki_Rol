@@ -1,6 +1,6 @@
 # DM invitados: tope, uso y borrado (A8, A-14, ROLE-02b): plan
 
-**Estado:** propuesta del 2026-12-23, sin código. Tamara ya confirmó lo suyo (2026-12-23); faltan las tres preguntas para Alejo, al final. Lleva migración. Va después de la T9.
+**Estado:** propuesta del 2026-12-23, sin código. Tamara ya confirmó lo suyo (2026-12-23); Alejo contestó la primera el 2026-12-24; faltan sus otras dos, al final. Lleva migración. Va después de la T9.
 
 **Qué se logra:** Alejo puede sumar otros DM sin que uno llene el espacio gratis de todos, cada DM ve cuánto usa, y borrar un mundo o una cuenta no deja restos ni se lleva nada por sorpresa.
 
@@ -70,7 +70,7 @@ Las dos van en enero: desde el 30 de diciembre se publican solo arreglos.
 ## Qué tienen que confirmar
 
 **Alejo**
-1. **¿Cuántos DM se van a sumar?** De eso salen los 2 mundos y 200 MB. Antes, mirar en Supabase cuánto ocupa hoy Eldoria.
+1. **¿Cuántos DM se van a sumar?** *Contestado el 2026-12-24:* 2 o 3, aparte de él. Si alguna vez son más, les comparte el repositorio y cada uno lo aloja por su cuenta. Los 2 mundos y 200 MB por DM alcanzan: ese día la base ocupaba 79 MB de 500 y los archivos 18 MB de 1 GB.
 2. **¿Qué se hace con un DM que no aparece más?** Propuesta: avisarle por email, esperar 30 días, guardar su ZIP y recién ahí borrar.
 3. **Los datos de otros DM en el respaldo.** Va cifrado, pero se guarda en un repositorio público y solo Alejo puede abrirlo. Propuesta: contárselo a cada DM al invitarlo.
 
