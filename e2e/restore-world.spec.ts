@@ -14,11 +14,15 @@ const NAME = "Eldoria (restaurado)";
 const WEBP = Buffer.from("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA", "base64");
 
 /** De qué cuelga cada fila que puede quedar suelta, si otra prueba mandó algo a la papelera. */
-const HANGING: Record<string, [string, string]> = {
-  blocks: ["page_id", "pages"],
-  links: ["source_page_id", "pages"],
-  sheet_ability_uses: ["ability_id", "sheet_abilities"],
-  sheet_tab_pages: ["page_id", "pages"],
+const HANGING: Record<string, Record<string, string>> = {
+  blocks: { page_id: "pages" },
+  effect_lines: { ability_id: "sheet_abilities", item_id: "sheet_items" },
+  infobox_images: { page_id: "pages" },
+  links: { source_page_id: "pages" },
+  mention_aliases: { block_id: "blocks" },
+  page_property_values: { page_id: "pages" },
+  sheet_ability_uses: { ability_id: "sheet_abilities" },
+  sheet_tab_pages: { page_id: "pages" },
 };
 
 type Row = Record<string, unknown>;
@@ -170,9 +174,10 @@ test("Eldoria se restaura igual, con sus archivos, y nadie la ve hasta que termi
       Object.assign(old[0]!, { name: NAME, slug });
     }
     // Lo que cuelga de algo que está en la papelera no vuelve: eso no viaja en el ZIP
-    const [key, parents] = HANGING[table] ?? [];
-    const alive = new Set(parents && rowsOf(after, parents).map((one) => one.id));
-    const kept = key ? old.filter((one) => alive.has(one[key])) : old;
+    const parents = Object.entries(HANGING[table] ?? {}).map(
+      ([key, from]) => [key, new Set(rowsOf(after, from).map((one) => one.id))] as const,
+    );
+    const kept = old.filter((one) => parents.every(([key, ids]) => !one[key] || ids.has(one[key])));
     expect.soft(comparable(table, rowsOf(after, table)), table).toEqual(comparable(table, kept));
   }
   const files = Object.entries(after).filter(([name]) => name.startsWith("archivos/"));
