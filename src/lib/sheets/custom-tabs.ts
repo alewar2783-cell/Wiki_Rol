@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { orderBy } from "./arrangement";
 
 // Las pestañas propias de una ficha: cada jugador arma las suyas con bloques («Invocaciones»,
 // «Contactos»…). Es todo del jugador: lo guarda en su ficha y solo lo ven él y el GM. Estas
@@ -208,6 +209,11 @@ export function removeBlock(tabs: CustomTab[], tabId: string, blockId: string): 
 }
 
 /** Sube (-1) o baja (+1) un bloque una posición; en el borde no hace nada. */
+/** Los bloques en el orden de `ids`; lo que no esté ahí se queda donde estaba. */
+export function orderBlocks(tabs: CustomTab[], tabId: string, ids: string[]): CustomTab[] {
+  return editBlocks(tabs, tabId, (blocks) => orderBy(blocks, ids));
+}
+
 export function moveBlock(
   tabs: CustomTab[],
   tabId: string,

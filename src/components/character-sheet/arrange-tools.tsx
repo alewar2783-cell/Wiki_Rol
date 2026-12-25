@@ -17,6 +17,7 @@ import {
 import type { SheetField, SheetModule } from "@/lib/sheets/variables";
 import { Segmented } from "./fold-section";
 import { sheetCard } from "./look";
+import { SortHandle } from "./sortable";
 
 // Los controles de «Editar» para acomodar la ficha: cómo se ve cada módulo, subir, bajar, sacar de la
 // vista (y volver a mostrar), mover un campo a otro módulo y cambiar su tipo.
@@ -56,6 +57,7 @@ export function ModuleTools({
       aria-label={t.tools(module.label)}
       className="flex flex-wrap items-center gap-1"
     >
+      <SortHandle kind="module" id={module.id} label={module.label} />
       <Segmented<ModuleView>
         small
         label={t.viewAs(module.label)}
@@ -255,20 +257,31 @@ export function HiddenList({
   fields: SheetField[];
   change: Change;
 }) {
+  return (
+    <HiddenItems
+      items={[
+        ...modules.map((module) => ({
+          id: module.id,
+          label: module.label,
+          show: () => change((current) => chooseModule(current, module.id, { hidden: undefined })),
+        })),
+        ...fields.map((field) => ({
+          id: field.id,
+          label: field.label,
+          show: () => change((current) => chooseField(current, field.id, { hidden: undefined })),
+        })),
+      ]}
+    />
+  );
+}
+
+export function HiddenItems({
+  items,
+}: {
+  items: { id: string; label: string; show: () => void }[];
+}) {
   const t = es.sheets.arrange;
-  if (modules.length === 0 && fields.length === 0) return null;
-  const items = [
-    ...modules.map((module) => ({
-      id: module.id,
-      label: module.label,
-      show: () => change((current) => chooseModule(current, module.id, { hidden: undefined })),
-    })),
-    ...fields.map((field) => ({
-      id: field.id,
-      label: field.label,
-      show: () => change((current) => chooseField(current, field.id, { hidden: undefined })),
-    })),
-  ];
+  if (items.length === 0) return null;
   return (
     <section
       aria-label={t.hiddenTitle}

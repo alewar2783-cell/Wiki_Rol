@@ -3,6 +3,7 @@
 import { MagnifyingGlassIcon } from "@/components/icons/magnifying-glass";
 import { type ReactNode, useState } from "react";
 import { es } from "@/i18n/es";
+import { sheetOrder } from "@/i18n/sheet-order";
 import {
   type ItemOptionLists,
   type CatalogItem,
@@ -21,6 +22,8 @@ function union(listed: readonly string[], present: readonly string[]): string[] 
   return [...new Set([...listed, ...extra])];
 }
 
+const NO_FILTER = { search: "", type: null, rarity: null, equippedOnly: false };
+
 export function useItemFilters<T extends SheetItem | CatalogItem>(
   items: readonly T[],
   options: ItemOptionLists,
@@ -29,6 +32,8 @@ export function useItemFilters<T extends SheetItem | CatalogItem>(
   extra: ReactNode = null,
   /** Lo que va dentro de cada encabezado (el asa para cambiar el ancho). */
   grip: ((column: string, label: string) => ReactNode) | null = null,
+  /** Los objetos llegan en el orden que armó el jugador: es el que se ve mientras no se toque una columna. */
+  ownOrder = false,
 ) {
   const t = es.inventory;
   const [search, setSearch] = useState("");
@@ -36,7 +41,12 @@ export function useItemFilters<T extends SheetItem | CatalogItem>(
   const [rarity, setRarity] = useState<string | null>(null);
   // Todo, lo equipado o lo que va en la mochila
   const [where, setWhere] = useState<"all" | "equipped" | "bag">("all");
-  const [sort, setSort] = useState<ItemSort>({ column: "name", direction: "asc" });
+  // Nulo: el orden de siempre (el propio, si lo hay; si no, por nombre)
+  const [chosenSort, setSort] = useState<ItemSort | null>(null);
+  const sort: ItemSort = chosenSort ?? {
+    column: ownOrder ? "manual" : "name",
+    direction: "asc",
+  };
 
   const types = union(
     options.types,
@@ -84,6 +94,11 @@ export function useItemFilters<T extends SheetItem | CatalogItem>(
         />
       )}
       {extra}
+      {ownOrder && sort.column !== "manual" && (
+        <button type="button" onClick={() => setSort(null)} className="btn btn-sm">
+          {sheetOrder.mine}
+        </button>
+      )}
       {types.length > 0 && (
         <span
           role="group"
@@ -149,6 +164,11 @@ export function useItemFilters<T extends SheetItem | CatalogItem>(
       sort,
       options.rarities,
     ).filter((item) => where !== "bag" || !("equipped" in item) || !item.equipped),
+    /** Todos, sin filtros, en el orden de ahora. */
+    all: visibleItems(items, NO_FILTER, sort, options.rarities),
+    /** Vuelve al orden de siempre, después de elegir una columna. */
+    clearSort: () => setSort(null),
+    sort,
     bar,
     sortable,
   };

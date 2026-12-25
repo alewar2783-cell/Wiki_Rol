@@ -9,6 +9,7 @@ import { XIcon } from "@/components/icons/x";
 import { LinkedText } from "@/components/links/linked-text";
 import { useRouter } from "@/components/panels/panel-context";
 import { es } from "@/i18n/es";
+import { SortHandle, SortItem, SortList } from "../sortable";
 import {
   addBlock,
   type CustomBlock,
@@ -17,6 +18,7 @@ import {
   customBlockTypes,
   emptyBlock,
   moveBlock,
+  orderBlocks,
   pageIdsOf,
   removeBlock,
   removeTab,
@@ -395,71 +397,83 @@ export function CustomTabView({
         </div>
       )}
       {tab.blocks.length === 0 && <p className="text-wiki-muted text-sm">{t.emptyTab}</p>}
-      {tab.blocks.map((block, index) => (
-        <section
-          key={block.id}
-          aria-label={block.title || t.types[block.type]}
-          className={`flex flex-col gap-2 ${editing ? "border-wiki-line border-t pt-3" : ""}`}
-        >
-          {editing ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-wiki-muted text-xs font-bold uppercase">
-                {t.types[block.type]}
-              </span>
-              <input
-                aria-label={t.blockTitle}
-                placeholder={t.blockTitle}
-                value={block.title}
-                maxLength={80}
-                onChange={(event) =>
-                  edit((tabs) => updateBlock(tabs, tab.id, { ...block, title: event.target.value }))
-                }
-                className={`${control} min-w-0 flex-1`}
-              />
-              <SourcePicker
-                block={block}
-                options={options}
-                onChange={(next) => edit((tabs) => updateBlock(tabs, tab.id, next))}
-              />
-              <button
-                type="button"
-                aria-label={t.moveUp(block.title)}
-                disabled={index === 0}
-                onClick={() => edit((tabs) => moveBlock(tabs, tab.id, block.id, -1))}
-                className={iconButton}
-              >
-                <CaretUpIcon size={12} aria-hidden />
-              </button>
-              <button
-                type="button"
-                aria-label={t.moveDown(block.title)}
-                disabled={index === tab.blocks.length - 1}
-                onClick={() => edit((tabs) => moveBlock(tabs, tab.id, block.id, 1))}
-                className={iconButton}
-              >
-                <CaretDownIcon size={12} aria-hidden />
-              </button>
-              <button
-                type="button"
-                aria-label={t.removeBlock(block.title)}
-                onClick={() =>
-                  void remove([block], t.removeBlockConfirm, () =>
-                    edit((tabs) => removeBlock(tabs, tab.id, block.id)),
-                  )
-                }
-                className={iconButton}
-              >
-                <XIcon size={12} aria-hidden />
-              </button>
-            </div>
-          ) : (
-            block.title && (
-              <h3 className="font-display text-wiki-title text-lg font-bold">{block.title}</h3>
-            )
-          )}
-          {body(block)}
-        </section>
-      ))}
+      <SortList
+        kind="block"
+        ids={tab.blocks.map((block) => block.id)}
+        onOrder={editing ? (ids) => edit((tabs) => orderBlocks(tabs, tab.id, ids)) : null}
+        className="flex flex-col gap-4 empty:hidden"
+      >
+        {tab.blocks.map((block, index) => (
+          <SortItem
+            as="section"
+            key={block.id}
+            id={block.id}
+            aria-label={block.title || t.types[block.type]}
+            className={`flex flex-col gap-2 ${editing ? "border-wiki-line border-t pt-3" : ""}`}
+          >
+            {editing ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <SortHandle kind="block" id={block.id} label={block.title || t.types[block.type]} />
+                <span className="text-wiki-muted text-xs font-bold uppercase">
+                  {t.types[block.type]}
+                </span>
+                <input
+                  aria-label={t.blockTitle}
+                  placeholder={t.blockTitle}
+                  value={block.title}
+                  maxLength={80}
+                  onChange={(event) =>
+                    edit((tabs) =>
+                      updateBlock(tabs, tab.id, { ...block, title: event.target.value }),
+                    )
+                  }
+                  className={`${control} min-w-0 flex-1`}
+                />
+                <SourcePicker
+                  block={block}
+                  options={options}
+                  onChange={(next) => edit((tabs) => updateBlock(tabs, tab.id, next))}
+                />
+                <button
+                  type="button"
+                  aria-label={t.moveUp(block.title)}
+                  disabled={index === 0}
+                  onClick={() => edit((tabs) => moveBlock(tabs, tab.id, block.id, -1))}
+                  className={iconButton}
+                >
+                  <CaretUpIcon size={12} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  aria-label={t.moveDown(block.title)}
+                  disabled={index === tab.blocks.length - 1}
+                  onClick={() => edit((tabs) => moveBlock(tabs, tab.id, block.id, 1))}
+                  className={iconButton}
+                >
+                  <CaretDownIcon size={12} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  aria-label={t.removeBlock(block.title)}
+                  onClick={() =>
+                    void remove([block], t.removeBlockConfirm, () =>
+                      edit((tabs) => removeBlock(tabs, tab.id, block.id)),
+                    )
+                  }
+                  className={iconButton}
+                >
+                  <XIcon size={12} aria-hidden />
+                </button>
+              </div>
+            ) : (
+              block.title && (
+                <h3 className="font-display text-wiki-title text-lg font-bold">{block.title}</h3>
+              )
+            )}
+            {body(block)}
+          </SortItem>
+        ))}
+      </SortList>
     </div>
   );
 }

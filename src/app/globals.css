@@ -469,6 +469,29 @@ body.wiki-dragging * {
   cursor: grabbing !important;
 }
 
+/* Ordenar la ficha a mano: lo que se arrastra se apaga y una línea marca dónde cae */
+[data-sort-dragging] {
+  opacity: 0.45;
+}
+[data-sort-drop="y-before"]:not(tr) {
+  box-shadow: 0 -4px 0 -1px var(--wiki-focus);
+}
+[data-sort-drop="y-after"]:not(tr) {
+  box-shadow: 0 4px 0 -1px var(--wiki-focus);
+}
+[data-sort-drop="x-before"] {
+  box-shadow: -4px 0 0 -1px var(--wiki-focus);
+}
+[data-sort-drop="x-after"] {
+  box-shadow: 4px 0 0 -1px var(--wiki-focus);
+}
+tr[data-sort-drop="y-before"] > td {
+  box-shadow: inset 0 3px 0 var(--wiki-focus);
+}
+tr[data-sort-drop="y-after"] > td {
+  box-shadow: inset 0 -3px 0 var(--wiki-focus);
+}
+
 /* Menciones (F3.2): enlace con el título actual de la página, o ??? si no la puedes ver */
 .mention,
 .tiptap a.mention,

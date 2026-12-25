@@ -7,10 +7,16 @@ import {
   chooseModule,
   conversionsFor,
   EMPTY_ARRANGEMENT,
+  hasOwnOrder,
+  hideInSummary,
   moveInOrder,
   orderBy,
+  placeInOrder,
   readArrangement,
+  resetOrder,
+  stepInOrder,
   variantFor,
+  withOrder,
 } from "./arrangement";
 import type { SheetField, SheetModule } from "./variables";
 
@@ -66,6 +72,11 @@ describe("readArrangement", () => {
       imageOrder: ["cara"],
       imageSizes: { cara: "wide" },
       pins: ["/w/eldoria/mapas/1"],
+      summaryOrder: [],
+      summaryHidden: [],
+      categoryOrder: [],
+      abilityOrder: [],
+      itemOrder: [],
     });
   });
 });
@@ -134,6 +145,51 @@ describe("orden", () => {
     expect(moveInOrder([], ["1", "2", "3"], "3", -1)).toEqual(["1", "3", "2"]);
     expect(moveInOrder(["x"], ["1", "2"], "1", 1)).toEqual(["x", "2", "1"]);
     expect(moveInOrder(["x"], ["1", "2"], "1", -1)).toEqual(["x"]);
+  });
+
+  it("soltar antes o después de otro", () => {
+    expect(placeInOrder(["1", "2", "3"], "3", "1", "before")).toEqual(["3", "1", "2"]);
+    expect(placeInOrder(["1", "2", "3"], "1", "2", "after")).toEqual(["2", "1", "3"]);
+    expect(placeInOrder(["1", "2"], "1", "1", "after")).toEqual(["1", "2"]);
+    expect(placeInOrder(["1", "2"], "1", "ajeno", "after")).toEqual(["1", "2"]);
+  });
+
+  it("un lugar antes o después, sin pasarse de los bordes", () => {
+    expect(stepInOrder(["1", "2", "3"], "2", 1)).toEqual(["1", "3", "2"]);
+    expect(stepInOrder(["1", "2", "3"], "2", -1)).toEqual(["2", "1", "3"]);
+    expect(stepInOrder(["1", "2"], "1", -1)).toEqual(["1", "2"]);
+    expect(stepInOrder(["1", "2"], "ajeno", 1)).toEqual(["1", "2"]);
+  });
+
+  it("ordenar una parte no mueve lo demás", () => {
+    expect(withOrder(["a", "b", "c", "d"], ["d", "b"])).toEqual(["a", "d", "c", "b"]);
+    expect(withOrder(["a", "c"], ["b", "c", "d"])).toEqual(["a", "b", "c", "d"]);
+    expect(withOrder([], ["b", "a"])).toEqual(["b", "a"]);
+  });
+
+  it("volver al orden original borra solo el orden de esa parte", () => {
+    const own = {
+      ...hideInSummary(EMPTY_ARRANGEMENT, "notas", true),
+      summaryOrder: ["stats"],
+      itemOrder: ["x"],
+    };
+    const back = resetOrder(own, "summary");
+    expect(hasOwnOrder(own, "summary")).toBe(true);
+    expect(hasOwnOrder(back, "summary")).toBe(false);
+    expect(back.itemOrder).toEqual(["x"]);
+    expect(back.summaryHidden).toEqual(["notas"]);
+  });
+
+  it("sacar algo del Resumen y volver a mostrarlo", () => {
+    const hidden = hideInSummary(hideInSummary(EMPTY_ARRANGEMENT, "gear", true), "gear", true);
+    expect(hidden.summaryHidden).toEqual(["gear"]);
+    expect(hideInSummary(hidden, "gear", false).summaryHidden).toEqual([]);
+  });
+
+  it("lo guardado roto se descarta", () => {
+    const read = readArrangement({ abilityOrder: ["a", 3, null], itemOrder: "x" });
+    expect(read.abilityOrder).toEqual(["a"]);
+    expect(read.itemOrder).toEqual([]);
   });
 
   it("en stats las Primarias van primero", () => {

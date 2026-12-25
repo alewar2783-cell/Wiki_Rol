@@ -33,7 +33,24 @@ export type Arrangement = {
   imageSizes: Record<string, ImageSize>;
   /** Lo que el dueño ancló en sus notas: direcciones del mundo. Se muestra solo lo que quien mira puede ver. */
   pins: string[];
+  /**
+   * El Resumen: el orden de sus tarjetas (la clave de la pestaña) y de sus partes (summaryParts), y lo que se sacó de
+   * la vista.
+   */
+  summaryOrder: string[];
+  summaryHidden: string[];
+  /** Los grupos de habilidades (su camino, o NO_CATEGORY) y las habilidades de cada uno. */
+  categoryOrder: string[];
+  abilityOrder: string[];
+  /** Los objetos, a mano; vacío, por nombre. */
+  itemOrder: string[];
 };
+
+/** Las partes del Resumen, en su orden de siempre. */
+export const summaryParts = ["sections", "gear", "quick"] as const;
+export type SummaryPart = (typeof summaryParts)[number];
+/** Cómo se guarda el grupo «sin categoría» en el orden de las categorías. */
+export const NO_CATEGORY = "-";
 
 export const EMPTY_ARRANGEMENT: Arrangement = {
   modules: {},
@@ -44,6 +61,11 @@ export const EMPTY_ARRANGEMENT: Arrangement = {
   imageOrder: [],
   imageSizes: {},
   pins: [],
+  summaryOrder: [],
+  summaryHidden: [],
+  categoryOrder: [],
+  abilityOrder: [],
+  itemOrder: [],
 };
 
 const MAX_ENTRIES = 500;
@@ -103,6 +125,11 @@ export function readArrangement(raw: unknown): Arrangement {
       0,
       MAX_PINS,
     ),
+    summaryOrder: ids(data.summaryOrder),
+    summaryHidden: ids(data.summaryHidden),
+    categoryOrder: ids(data.categoryOrder),
+    abilityOrder: ids(data.abilityOrder),
+    itemOrder: ids(data.itemOrder),
   };
 }
 
@@ -260,7 +287,62 @@ export function moveInOrder(
   const to = from + step;
   if (from < 0 || to < 0 || to >= list.length) return [...order];
   [list[from], list[to]] = [list[to]!, list[from]!];
-  return [...order.filter((one) => !list.includes(one)), ...list];
+  return withOrder(order, list);
+}
+
+/**
+ * El orden guardado con `list` en su orden nuevo. Los lugares que esos ya ocupaban se reparten entre ellos y los que
+ * faltaban van al final: ordenar una parte (un grupo, una lista filtrada) no mueve lo demás.
+ */
+export function withOrder(order: readonly string[], list: readonly string[]): string[] {
+  const moved = new Set(list);
+  let next = 0;
+  const kept = order.map((id) => (moved.has(id) ? list[next++]! : id));
+  return [...kept, ...list.slice(next)];
+}
+
+/** `list` con `id` soltado antes o después de `target`. */
+export function placeInOrder(
+  list: readonly string[],
+  id: string,
+  target: string,
+  side: "before" | "after",
+): string[] {
+  if (id === target || !list.includes(id) || !list.includes(target)) return [...list];
+  const rest = list.filter((one) => one !== id);
+  rest.splice(rest.indexOf(target) + (side === "after" ? 1 : 0), 0, id);
+  return rest;
+}
+
+/** `list` con `id` un lugar antes o después. */
+export function stepInOrder(list: readonly string[], id: string, step: 1 | -1): string[] {
+  const target = list[list.indexOf(id) + step];
+  return target === undefined || !list.includes(id)
+    ? [...list]
+    : placeInOrder(list, id, target, step === 1 ? "after" : "before");
+}
+
+/** Lo que se ordena a mano, por parte de la ficha: cada una vuelve sola a su orden original. */
+export const orderKeys = {
+  sheet: ["moduleOrder", "fieldOrder"],
+  summary: ["summaryOrder"],
+  abilities: ["categoryOrder", "abilityOrder"],
+  items: ["itemOrder"],
+} as const satisfies Record<string, readonly (keyof Arrangement)[]>;
+export type OrderArea = keyof typeof orderKeys;
+
+export function hasOwnOrder(arrangement: Arrangement, area: OrderArea): boolean {
+  return orderKeys[area].some((key) => arrangement[key].length > 0);
+}
+
+/** Borra el orden propio de esa parte; las formas, los nombres y lo oculto quedan. */
+export function resetOrder(arrangement: Arrangement, area: OrderArea): Arrangement {
+  return { ...arrangement, ...Object.fromEntries(orderKeys[area].map((key) => [key, []])) };
+}
+
+export function hideInSummary(arrangement: Arrangement, id: string, hidden: boolean): Arrangement {
+  const rest = arrangement.summaryHidden.filter((one) => one !== id);
+  return { ...arrangement, summaryHidden: hidden ? [...rest, id] : rest };
 }
 
 /** Los tipos entre los que un campo se puede convertir sin perder su valor (lo confirma la base). */

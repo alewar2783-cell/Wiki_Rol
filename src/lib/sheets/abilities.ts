@@ -1,4 +1,5 @@
 import { es } from "@/i18n/es";
+import { NO_CATEGORY, orderBy } from "./arrangement";
 import type { EffectTarget } from "./effects";
 import type { SheetField } from "./variables";
 
@@ -258,6 +259,21 @@ export function abilityTree<T extends AbilitySummary>(
     tree.push({ path: null, label: null, abilities: loose, children: [], count: loose.length });
   }
   return tree;
+}
+
+/** El árbol en el orden que eligió el jugador: los grupos entre sí, en cada nivel, y las habilidades de cada uno. */
+export function orderAbilityTree<T extends { id: string }>(
+  tree: readonly AbilityNode<T>[],
+  order: { categoryOrder: readonly string[]; abilityOrder: readonly string[] },
+): AbilityNode<T>[] {
+  return orderBy(
+    tree.map((node) => ({ id: node.path ?? NO_CATEGORY, node })),
+    order.categoryOrder,
+  ).map(({ node }) => ({
+    ...node,
+    abilities: orderBy(node.abilities, order.abilityOrder),
+    children: orderAbilityTree(node.children, order),
+  }));
 }
 
 /** El grupo de un camino («Invocaciones» o «Invocaciones / Permanentes»), si tiene algo. */

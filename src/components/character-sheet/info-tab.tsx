@@ -26,11 +26,15 @@ import { sheetCard } from "./look";
 import { FoldSection } from "./fold-section";
 import {
   fieldRenderer,
+  fieldSorter,
   isArranging,
   isShortFact,
+  moduleSorter,
   type ModuleContext,
   SheetModuleView,
+  sortableFields,
 } from "./sheet-module";
+import { SortItem, SortList } from "./sortable";
 
 // La pestaña Información, como en el diseño aprobado: los datos cortos en tarjetas, la galería
 // «Aspecto» (las imágenes de las notas) con la descripción al lado, y lo largo en secciones.
@@ -88,8 +92,14 @@ export function InfoTab({
     const rest = short.filter((field) => !isBodyFact(field));
     const label = module.key === "trasfondo" ? t.character : module.label;
     const parts = [
-      { key: `${module.id}:body`, module, label: t.body, rows: rowsOf(body) },
-      { key: module.id, module, label, rows: rowsOf(rest) },
+      {
+        key: `${module.id}:body`,
+        module,
+        label: t.body,
+        rows: rowsOf(body),
+        ids: sortableFields(body),
+      },
+      { key: module.id, module, label, rows: rowsOf(rest), ids: sortableFields(rest) },
     ];
     // Sin nada corto queda una sola, que es donde se agrega el primer dato
     return short.length === 0 ? parts.slice(1) : parts.filter((part) => part.rows.length > 0);
@@ -130,14 +140,21 @@ export function InfoTab({
           icon={<IdentificationCardIcon size={20} aria-hidden />}
         >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2.5">
-            {facts.map(({ key, module, label, rows }, index) => (
+            {facts.map(({ key, module, label, rows, ids }, index) => (
               <div key={key} className={`${sheetCard} px-3 py-2`}>
                 <h3 className="t-label mb-1">{label}</h3>
-                <div className={factRows}>
+                <SortList
+                  kind="field"
+                  ids={ids}
+                  onOrder={fieldSorter(module, context)}
+                  className={factRows}
+                >
                   {rows.map(({ id, view }) => (
-                    <div key={id}>{view}</div>
+                    <SortItem key={id} id={id}>
+                      {view}
+                    </SortItem>
                   ))}
-                </div>
+                </SortList>
                 {/* Una vez por módulo, en su última tarjeta */}
                 {context.canEdit && facts[index + 1]?.module !== module && (
                   <div className="mt-1.5">
@@ -214,37 +231,46 @@ export function InfoTab({
           )}
         </FoldSection>
       )}
-      {modules.map((module) => {
-        if (reshaped(module)) {
-          return (
-            <SheetModuleView
-              key={module.id}
-              module={module}
-              fields={fieldsOf(module.id)}
-              context={context}
-              foldIn={sheetId}
-              variant="cards"
-            />
+      <SortList
+        kind="module"
+        ids={modules.map((module) => module.id)}
+        onOrder={moduleSorter(context)}
+        className="flex flex-col gap-[22px] empty:hidden"
+      >
+        {modules.map((module) => {
+          if (reshaped(module)) {
+            return (
+              <SortItem key={module.id} id={module.id}>
+                <SheetModuleView
+                  module={module}
+                  fields={fieldsOf(module.id)}
+                  context={context}
+                  foldIn={sheetId}
+                  variant="cards"
+                />
+              </SortItem>
+            );
+          }
+          const long = fieldsOf(module.id).filter(
+            (field) => !isShortFact(field) && field !== looks && !isBlank(field),
           );
-        }
-        const long = fieldsOf(module.id).filter(
-          (field) => !isShortFact(field) && field !== looks && !isBlank(field),
-        );
-        // «Agregar dato» va una sola vez por módulo: en su tarjeta de datos cortos, si la tiene
-        const inFacts = facts.some((group) => group.module.id === module.id);
-        if (long.length === 0 && (inFacts || !arranging)) return null;
-        return (
-          <SheetModuleView
-            key={module.id}
-            module={module}
-            fields={long}
-            context={context}
-            foldIn={sheetId}
-            allowAdd={!inFacts}
-            variant="cards"
-          />
-        );
-      })}
+          // «Agregar dato» va una sola vez por módulo: en su tarjeta de datos cortos, si la tiene
+          const inFacts = facts.some((group) => group.module.id === module.id);
+          if (long.length === 0 && (inFacts || !arranging)) return null;
+          return (
+            <SortItem key={module.id} id={module.id}>
+              <SheetModuleView
+                module={module}
+                fields={long}
+                context={context}
+                foldIn={sheetId}
+                allowAdd={!inFacts}
+                variant="cards"
+              />
+            </SortItem>
+          );
+        })}
+      </SortList>
       {blank.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-wiki-muted text-[13.5px]">{t.missing}</span>

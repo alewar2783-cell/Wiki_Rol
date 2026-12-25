@@ -98,3 +98,37 @@ describe("AbilityGroups", () => {
     expect(render({ root: "Trucos", query: "zzz" })).toContain(es.abilities.noResults);
   });
 });
+
+describe("el orden que eligió el jugador", () => {
+  const places = (html: string, names: string[]) => names.map((name) => html.indexOf(`>${name}<`));
+  const sorted = (list: number[]) => list.every((one, i) => i === 0 || one > list[i - 1]!);
+
+  test("ordena los grupos y las habilidades de cada uno", () => {
+    const html = render({
+      abilities: [...list, ability("Brisa", "Trucos")],
+      order: { categoryOrder: ["Ayudantes", "Trucos"], abilityOrder: ["Brisa", "Chispa"] },
+    });
+    expect(sorted(places(html, ["Ayudantes", "Guardián", "Trucos", "Brisa", "Chispa"]))).toBe(true);
+  });
+
+  test("sin acomodar no hay asas", () => {
+    expect(render()).not.toContain("Mover ");
+  });
+
+  test("lo que el GM oculta no se puede mover: el orden guardado lo delataría", () => {
+    const html = render({
+      abilities: [
+        ...list,
+        ability("Brisa", "Trucos"),
+        { ...ability("Secreta", "Trucos"), isHidden: true },
+        { ...ability("Traición", "Pactos"), isHidden: true },
+      ],
+      onOrder: () => {},
+    });
+    expect(html).toContain("Mover Chispa, 1 de 2");
+    expect(html).toContain("Mover Trucos");
+    expect(html).not.toContain("Mover Secreta");
+    expect(html).not.toContain("Mover Pactos");
+    expect(html).not.toContain('data-sort-row="Pactos"');
+  });
+});

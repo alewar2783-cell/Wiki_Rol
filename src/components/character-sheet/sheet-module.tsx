@@ -32,6 +32,7 @@ import {
   conversionsFor,
   type ConvertibleKind,
   variantFor,
+  withOrder,
 } from "@/lib/sheets/arrangement";
 import { canGoToNotes, isOwnField, moveTargets } from "@/lib/sheets/field-changes";
 import { fieldChangesText } from "@/i18n/field-changes";
@@ -50,6 +51,7 @@ import {
 } from "@/lib/sheets/stat-groups";
 import { useSheetLayout } from "./use-sheet-layout";
 import { type FieldActions, SheetFieldView } from "./sheet-field";
+import { SortItem, SortList } from "./sortable";
 
 export type ModuleContext = {
   variables: ReturnType<typeof sheetVariables>;
@@ -181,6 +183,45 @@ export function ModuleHeader({ module, context }: { module: SheetModule; context
   );
 }
 
+/** Guarda el orden nuevo de unos campos de un módulo; nulo si ahora no se puede acomodar. */
+export function fieldSorter(
+  module: SheetModule,
+  context: ModuleContext,
+): ((ids: string[]) => void) | null {
+  const { arrangement } = context;
+  if (!arrangement || !isArranging(context) || !canArrange(module)) return null;
+  return (ids) =>
+    arrangement.change((current) => ({
+      ...current,
+      fieldOrder: withOrder(current.fieldOrder, ids),
+    }));
+}
+
+/** Guarda el orden nuevo de los módulos que se ven juntos; nulo si ahora no se puede acomodar. */
+export function moduleSorter(context: ModuleContext): ((ids: string[]) => void) | null {
+  const { arrangement } = context;
+  if (!arrangement || !isArranging(context)) return null;
+  return (ids) =>
+    arrangement.change((current) => ({
+      ...current,
+      moduleOrder: withOrder(current.moduleOrder, ids),
+    }));
+}
+
+/** Guarda el orden nuevo de los grupos de habilidades o de las de un grupo; nulo si ahora no se puede acomodar. */
+export function abilitySorter(
+  context: ModuleContext,
+): ((key: "categoryOrder" | "abilityOrder", ids: string[]) => void) | null {
+  const { arrangement } = context;
+  if (!arrangement || !isArranging(context)) return null;
+  return (key, ids) =>
+    arrangement.change((current) => ({ ...current, [key]: withOrder(current[key], ids) }));
+}
+
+/** Los campos que se ordenan: uno que el GM oculta no, porque el orden guardado (que el jugador recibe) lo delataría. */
+export const sortableFields = (fields: readonly SheetField[]): string[] =>
+  fields.filter((field) => !field.isHidden).map((field) => field.id);
+
 /** Cómo se dibuja cada campo de un módulo (en una fila, o apilado en una tarjeta). */
 export function fieldRenderer(
   module: SheetModule,
@@ -200,12 +241,12 @@ export function fieldRenderer(
     const arrange: FieldArrange | null =
       arrangement && home
         ? {
-            siblings: (
+            siblings: sortableFields(
               among ??
-              arrangement
-                .fieldsOf(module.id)
-                .filter((other) => (other.kind === "status") === (field.kind === "status"))
-            ).map((other) => other.id),
+                arrangement
+                  .fieldsOf(module.id)
+                  .filter((other) => (other.kind === "status") === (field.kind === "status")),
+            ),
             targets: isOwnField(field)
               ? moveTargets(field, module.id, arrangement.modules).map((other) => ({
                   id: other.id,
@@ -318,6 +359,26 @@ export function SheetModuleView({
   const others = fields.filter((field) => field.kind !== "status");
   const coins = coinColors(fields);
   const row = fieldRenderer(module, fields, context, foldIn ?? null);
+  const onOrder = fieldSorter(module, context);
+  /** Un campo en una lista que se ordena; sin acomodar va suelto, como siempre. */
+  const sorted = (field: SheetField) =>
+    onOrder ? (
+      <SortItem key={field.id} id={field.id}>
+        {row(field)}
+      </SortItem>
+    ) : (
+      row(field)
+    );
+  const statusChips = statuses.length > 0 && (
+    <SortList kind="field" ids={sortableFields(statuses)} onOrder={onOrder}>
+      <StatusChips
+        statuses={statuses}
+        renderStatus={sorted}
+        canEdit={context.canEdit}
+        showAll={arrange}
+      />
+    </SortList>
+  );
   const publicToggle = <PublicToggle module={module} context={context} />;
   const moduleTools =
     arrange && canArrange(module) && context.arrangement ? (
@@ -367,18 +428,17 @@ export function SheetModuleView({
         actions={headerTools}
       >
         <div className="flex flex-col gap-2.5">
-          {statuses.length > 0 && (
-            <StatusChips
-              statuses={statuses}
-              renderStatus={(field) => row(field)}
-              canEdit={context.canEdit}
-              showAll={arrange}
-            />
-          )}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2">
+          {statusChips}
+          <SortList
+            kind="field"
+            ids={sortableFields(others)}
+            onOrder={onOrder}
+            className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2"
+          >
             {others.map((field) => (
-              <div
+              <SortItem
                 key={field.id}
+                id={field.id}
                 className={
                   wide(field)
                     ? `${sheetCard} col-span-full px-3.5 py-2.5`
@@ -387,9 +447,9 @@ export function SheetModuleView({
                 }
               >
                 {wide(field) ? row(field) : row(field, true)}
-              </div>
+              </SortItem>
             ))}
-          </div>
+          </SortList>
           {addResource}
           {canAdd && (
             <AddFieldForm
@@ -435,7 +495,10 @@ export function SheetModuleView({
             <Icon size={16} aria-hidden className="text-wiki-muted" />
             {groupLabels[group.key]}
           </h3>
-          <div
+          <SortList
+            kind="field"
+            ids={sortableFields(group.fields)}
+            onOrder={onOrder}
             className={
               compact
                 ? "divide-wiki-line flex flex-col divide-y [&>*]:py-1"
@@ -469,8 +532,9 @@ export function SheetModuleView({
                 </div>
               ))}
             {group.fields.map((field) => (
-              <div
+              <SortItem
                 key={field.id}
+                id={field.id}
                 className={
                   compact
                     ? ""
@@ -478,9 +542,9 @@ export function SheetModuleView({
                 }
               >
                 {row(field, !compact, group.fields)}
-              </div>
+              </SortItem>
             ))}
-          </div>
+          </SortList>
         </section>
       );
     };
@@ -565,13 +629,16 @@ export function SheetModuleView({
               {titled && (
                 <h3 className="mb-2 text-[13.5px] font-bold">{es.sheets.statGroups[part.key]}</h3>
               )}
-              <div
+              <SortList
+                kind="field"
+                ids={sortableFields(part.fields)}
+                onOrder={onOrder}
                 className={`grid gap-x-6 gap-y-2 ${parts.length === 1 ? "pane-md:grid-cols-2" : ""}`}
               >
                 {part.fields.map((field) => {
                   const bar = meter(field);
                   return (
-                    <div key={field.id} className="flex min-w-0 flex-col gap-1">
+                    <SortItem key={field.id} id={field.id} className="flex min-w-0 flex-col gap-1">
                       {row(field)}
                       {bar && (
                         <div className="bg-wiki-bg/45 border-wiki-glass-line h-1.5 overflow-hidden rounded-full border">
@@ -581,10 +648,10 @@ export function SheetModuleView({
                           />
                         </div>
                       )}
-                    </div>
+                    </SortItem>
                   );
                 })}
-              </div>
+              </SortList>
             </section>
           ))}
         </div>
@@ -625,22 +692,20 @@ export function SheetModuleView({
   const content = (
     <>
       {foldIn && moduleTools}
-      {statuses.length > 0 && (
-        <StatusChips
-          statuses={statuses}
-          renderStatus={(field) => row(field)}
-          canEdit={context.canEdit}
-          showAll={arrange}
-        />
-      )}
+      {statusChips}
       {module.group === "trasfondo" && others.some(isShortFact) && (
-        <div className="grid grid-cols-2 gap-2 pane-md:grid-cols-3">
+        <SortList
+          kind="field"
+          ids={sortableFields(others.filter(isShortFact))}
+          onOrder={onOrder}
+          className="grid grid-cols-2 gap-2 pane-md:grid-cols-3"
+        >
           {others.filter(isShortFact).map((field) => (
-            <div key={field.id} className={`${sheetTile} px-3 py-1.5`}>
+            <SortItem key={field.id} id={field.id} className={`${sheetTile} px-3 py-1.5`}>
               {row(field, true)}
-            </div>
+            </SortItem>
           ))}
-        </div>
+        </SortList>
       )}
       {variant === "tiles" ? (
         // Columnas iguales: un nombre largo se corta, no empuja a los demás
@@ -671,7 +736,10 @@ export function SheetModuleView({
         </div>
       ) : (
         others.length > 0 && (
-          <div
+          <SortList
+            kind="field"
+            ids={sortableFields(others)}
+            onOrder={onOrder}
             className={
               others.some((field) => field.kind === "resource")
                 ? "divide-wiki-line flex flex-col divide-y [&>*]:py-2.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0.5"
@@ -680,8 +748,8 @@ export function SheetModuleView({
           >
             {others
               .filter((field) => module.group !== "trasfondo" || !isShortFact(field))
-              .map((field) => row(field))}
-          </div>
+              .map(sorted)}
+          </SortList>
         )
       )}
       {/* Sumar un recurso es de jugar: no pide «Editar» */}

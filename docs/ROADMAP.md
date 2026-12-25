@@ -86,6 +86,7 @@ Lo primero es lo que moleste en la primera sesión real. Las cuatro tareas que l
 | A9 | **Cerrar una lectura:** la plantilla habitual de una colección (`collections.default_template_id`) la lee solo el GM. **Hecho:** migración `20261231235000`. **Publicada el 2026-12-23 (PR 194)** | Tamara |
 
 **Sin dueño todavía, según lo que pida la mesa:**
+- **La ficha por bloques, etapas 2 y 3:** tamaños, columnas e imágenes de las tarjetas, y después las pestañas de fábrica hechas de bloques. [Plan](PLAN-FICHA-MODULAR.md); la 3 empieza por un dibujo y va después de la primera sesión real. No se programan sin el OK del dueño.
 - **Mazmorras, etapa 3:** botín a la ficha, llaves, relojes de peligro, música por sala y notas de la partida.
 - **Portadas:** una para las páginas comunes (PG-01: `pages.cover_asset_id`, `can_read_asset` y `get_page_view`), y que los compañeros vean la que sube un jugador.
 - **Combate:** simulador más rápido ([propuesta](superpowers/plans/2026-12-21-propuesta-combate.md)), calculadora rápida, la parte 2b (Lazo curativo y Maná del invocado) y abrir el armador del Bestiario desde la partida.
@@ -158,6 +159,7 @@ Lo primero es lo que moleste en la primera sesión real. Las cuatro tareas que l
 | **Mapas:** borrar una partida o un mundo nombrado en una audiencia; migración `20261231120000` | 146 | 2026-12-22 |
 | **Crear mundos solo por invitación** del administrador; migración `20261229130000` ([guía](guias/crear-mundos.md)) | 141 | 2026-12-22 |
 | **Base de fábrica de plantillas de página** (TPL-05): 8 plantillas, una por tipo del menú «Tarjeta», con «Empezar con la base»; sin migración. Falta: que Alejo apruebe los [textos](plantillas-base-textos.md) | sin PR | 2026-12-22 |
+| **Ordenar la ficha a mano** (pedido 2026-12-25), etapa 1 del [plan](PLAN-FICHA-MODULAR.md): arrastrar tarjetas y partes del Resumen, habilidades y sus grupos, objetos, módulos, campos y bloques; sacar tarjetas del Resumen y «Volver al orden original». Sin migración | en su PR | 2026-12-25 |
 
 ---
 

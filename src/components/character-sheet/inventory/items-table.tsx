@@ -20,7 +20,9 @@ import {
 import type { SheetModule } from "@/lib/sheets/variables";
 import { createSheetItem, type InventoryOutcome } from "@/server/actions/inventory";
 import { NumberBox, Stepper } from "../sheet-field";
-import { type ModuleContext, PublicToggle } from "../sheet-module";
+import { isArranging, type ModuleContext, PublicToggle } from "../sheet-module";
+import { ResetOrder, SortHandle, SortItem, SortList } from "../sortable";
+import { orderBy, withOrder } from "@/lib/sheets/arrangement";
 import { itemHasEffects } from "../effects/effect-lines-model";
 import { useSheetLayout } from "../use-sheet-layout";
 import { SectionHeading, Segmented } from "../fold-section";
@@ -151,8 +153,11 @@ export function ItemsTable({
   const grip = (column: string, label: string) => (
     <ColumnGrip column={column} label={label} resize={resize} />
   );
-  const { shown, bar, sortable } = useItemFilters(
-    items,
+  const { arrangement } = context;
+  const ownOrder = arrangement?.data.itemOrder ?? [];
+  const { shown, all, sort, clearSort, bar, sortable } = useItemFilters(
+    // Los objetos llegan por posición (cuándo se sumaron): lo que no está en el orden propio queda al final
+    ownOrder.length > 0 ? orderBy(items, ownOrder) : items,
     options,
     true,
     <Segmented
@@ -168,7 +173,27 @@ export function ItemsTable({
       }}
     />,
     grip,
+    ownOrder.length > 0,
   );
+  // El primer arrastre parte de lo que se ve. Con un orden propio, mirando por otra columna no se arrastra
+  const onOrder =
+    arrangement &&
+    isArranging(context) &&
+    (sort.column === "manual" || ownOrder.length === 0) &&
+    ((ids: string[]) => {
+      const every = all.map((item) => item.id);
+      arrangement.change((current) => ({
+        ...current,
+        itemOrder: withOrder(withOrder(current.itemOrder, every), ids),
+      }));
+      clearSort();
+    });
+  const sorting = {
+    kind: "item" as const,
+    ids: shown.map((item) => item.id),
+    onOrder: onOrder || null,
+  };
+  const handle = (item: SheetItem) => <SortHandle kind="item" id={item.id} label={item.name} />;
 
   const tableWidth = COLUMNS.reduce(
     (sum, [column, width]) => sum + (widths[column] ?? width ?? 120),
@@ -238,6 +263,9 @@ export function ItemsTable({
         count={items.length > 0 ? items.length : undefined}
         actions={
           <>
+            {arrangement && isArranging(context) && (
+              <ResetOrder area="items" arrangement={arrangement.data} change={arrangement.change} />
+            )}
             <PublicToggle module={module} context={context} />
             {canEdit && allowAdd && (
               <>
@@ -285,17 +313,26 @@ export function ItemsTable({
                   {sortable("rarity", t.columns.rarity)}
                 </tr>
               </thead>
-              <tbody>
+              <SortList as="tbody" {...sorting}>
                 {shown.map((item) => (
-                  <tr
+                  <SortItem
+                    as="tr"
                     key={item.id}
+                    id={item.id}
                     data-sheet-item={item.id}
                     className={`border-wiki-line hover:bg-wiki-hover border-b last:border-b-0 ${item.quantity === 0 ? "opacity-50" : ""}`}
                   >
                     <td className={cell}>{equip(item)}</td>
                     {/* El nombre se lee entero: si no entra, baja de renglón */}
                     <td className={`min-w-0 px-2.5 break-words ${compact ? "py-[3px]" : "py-2"}`}>
-                      {name(item)}
+                      {onOrder ? (
+                        <span className="flex items-center gap-1">
+                          {handle(item)}
+                          {name(item)}
+                        </span>
+                      ) : (
+                        name(item)
+                      )}
                     </td>
                     <td
                       title={withoutLinkMarks(item.description).trim() || undefined}
@@ -324,19 +361,26 @@ export function ItemsTable({
                     </td>
                     <td className={cell}>{typeLabels(item, options.graded).join(", ")}</td>
                     <td className={cell}>{item.rarity}</td>
-                  </tr>
+                  </SortItem>
                 ))}
-              </tbody>
+              </SortList>
             </table>
           </div>
-          <ul className={`${sheetCard} flex flex-col px-3 pane-md:hidden`}>
+          <SortList
+            as="ul"
+            {...sorting}
+            className={`${sheetCard} flex flex-col px-3 pane-md:hidden`}
+          >
             {shown.map((item) => (
-              <li
+              <SortItem
+                as="li"
                 key={item.id}
+                id={item.id}
                 className={`border-wiki-line flex items-center gap-2 border-b last:border-b-0 ${compact ? "py-0.5" : "py-1"} text-sm ${
                   item.quantity === 0 ? "opacity-50" : ""
                 }`}
               >
+                {onOrder && handle(item)}
                 {equip(item)}
                 <span className="min-w-0 flex-1">
                   {name(item)}
@@ -356,9 +400,9 @@ export function ItemsTable({
                 ) : (
                   <span className="tabular-nums">{item.quantity}</span>
                 )}
-              </li>
+              </SortItem>
             ))}
-          </ul>
+          </SortList>
         </>
       )}
     </section>
