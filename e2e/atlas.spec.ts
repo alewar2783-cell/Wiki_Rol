@@ -131,7 +131,8 @@ test("el GM importa un atlas y descubre un reino; Ana lo ve aparecer sin recarga
   await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
   const pinch = async (from: number, to: number) => {
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-    const at = (gap: number) => [-1, 1].map((side, id) => ({ x: x + side * gap, y, id }));
+    // Uno arriba del otro: a los costados están los botones de acercar
+    const at = (gap: number) => [-1, 1].map((side, id) => ({ x, y: y + side * gap, id }));
     await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(from) });
     for (let i = 1; i <= 20; i++) {
       const touchPoints = at(from + ((to - from) * i) / 20);
@@ -141,7 +142,7 @@ test("el GM importa un atlas y descubre un reino; Ana lo ve aparecer sin recarga
   };
   await pinch(150, 15);
   await expect(trail(ana)).toHaveCount(0);
-  await pinch(15, 150);
+  await pinch(10, 150);
   await expect(trail(ana).getByRole("button")).toHaveText([ROOT, INNER]);
   await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false });
   await ana.getByRole("button", { name: "Ver todo" }).click();
