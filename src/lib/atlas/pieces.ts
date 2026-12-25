@@ -1,5 +1,6 @@
 import { drawingOf, type EditItem, markOf } from "./edit";
 import pieces from "./pieces.json";
+import { MAX_PIECES } from "./shapes";
 import type { Atlas } from "./types";
 
 // Las piezas que se pueden poner, cuánto miden y las mezclas del pincel. Las medidas son las de la herramienta de escritorio
@@ -106,6 +107,15 @@ export const loosePiece = (piece: PieceName, x: number, y: number, width: number
   ancho: Math.max(1, round(width)),
   v: variant(),
 });
+
+/** Desde cuántos dibujos sueltos se avisa que queda poco lugar. */
+export const NEARLY_FULL = MAX_PIECES * 0.9;
+/** Los mapas que están por llegar al tope de dibujos sueltos, o que ya llegaron. */
+export const crowdedMaps = (atlas: Atlas): { id: string; name: string; count: number }[] =>
+  atlas.maps.flatMap((map) => {
+    const count = drawingOf(map)?.relieve.length ?? 0;
+    return count >= NEARLY_FULL ? [{ id: map.id, name: map.name, count }] : [];
+  });
 
 /** Suma dibujos sueltos a sus mapas. */
 export function addPieces(atlas: Atlas, added: ReadonlyMap<string, LoosePiece[]>): Atlas {

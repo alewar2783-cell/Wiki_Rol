@@ -82,6 +82,10 @@ export class Motor {
   constructor(datos: EngineData, ruta?: string);
   /** Cuántos suelos grandes se guardan en memoria. */
   tope?: number;
+  /** Nada se edita: caminos y calles se calculan una sola vez, no en cada cuadro. */
+  fijo: boolean;
+  /** Los suelos ya pedidos, por mapa y tamaño («mapa:1» o «mapa:2»). `b`: la imagen, cuando llegó. */
+  suelos: Record<string, { b?: ImageBitmap }>;
   raiz: string;
   R: Record<string, EngineRecipe>;
   A: Record<string, { x: number; y: number; s: number }>;
@@ -125,6 +129,12 @@ export class Motor {
     ancho: number,
     alto: number,
     cam: Camera,
-    opciones?: { jugador?: boolean; dpr?: number; sel?: { o: EngineHit["o"] }[] | null },
+    opciones?: {
+      jugador?: boolean;
+      dpr?: number;
+      sel?: { o: EngineHit["o"] }[] | null;
+      /** En pleno gesto: no pide los suelos grandes que faltan. */
+      apuro?: boolean;
+    },
   ): boolean;
 }

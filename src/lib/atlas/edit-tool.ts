@@ -34,6 +34,7 @@ import {
   type PieceName,
   widthOf,
 } from "./pieces";
+import { MAX_PIECES } from "./shapes";
 import type { Atlas } from "./types";
 import type { AtlasTool, Gesture, Stage } from "./view";
 
@@ -69,9 +70,6 @@ type Hooks = {
   newName: string;
   newZone: string;
 };
-
-/** Las que acepta la base por mapa. */
-const MAX_PIECES = 5000;
 
 /** Le cambia los puntos a una línea del motor. */
 function bend<T extends { puntos: Point[] }>(lines: T[], index: number, puntos: Point[] | null) {

@@ -160,6 +160,7 @@ Va en tres partes, cada una en su PR:
 - **Pincel** con las doce mezclas de la herramienta, o con un solo dibujo, y **goma**. Esquiva lugares, calles y caminos.
 - **Diferencia con la herramienta:** acá el pincel también pinta sobre el agua, porque la costa no se sube a la wiki. Lo que caiga en el mar se saca con la goma.
 - El tamaño de cada pieza sale de lo que ese mapa ya tiene dibujado.
+- **Tope:** 5 000 dibujos sueltos por mapa. El editor avisa desde los 4 500, y otra vez al llegar.
 
 *Tercera parte (2026-12-24):* sin migración.
 
