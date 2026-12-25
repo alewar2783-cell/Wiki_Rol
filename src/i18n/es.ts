@@ -3184,6 +3184,10 @@ EJEMPLO (de un personaje inventado, no de esta ficha)
         brushHint:
           "Arrastra para llenar de a muchos. Esquiva lugares, calles y caminos, pero no el agua. Con la barra espaciadora apretada mueves el mapa.",
         eraserHint: "Arrastra para borrar dibujos sueltos. No toca lugares, caminos ni zonas.",
+        nearlyFull: (map: string, count: number, max: number) =>
+          `«${map}» ya tiene ${count.toLocaleString("es")} dibujos sueltos de ${max.toLocaleString("es")}. Cuando llegue al tope no podrás agregar más.`,
+        full: (map: string, max: number) =>
+          `«${map}» llegó al tope de ${max.toLocaleString("es")} dibujos sueltos. Para agregar más, primero borra algunos con la goma.`,
         lineKind: "Qué trazas",
         lineHints: {
           caminos:

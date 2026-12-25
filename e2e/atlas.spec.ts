@@ -125,6 +125,25 @@ test("el GM importa un atlas y descubre un reino; Ana lo ve aparecer sin recarga
   expect(await ana.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await ana.screenshot({ path: testInfo.outputPath("atlas-375-cerca.png") });
   await ana.getByRole("button", { name: "Cerrar", exact: true }).click();
+
+  // Con dos dedos: juntarlos aleja hasta salir del mapa de adentro, y separarlos vuelve a entrar
+  const touch = await ana.context().newCDPSession(ana);
+  await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
+  const pinch = async (from: number, to: number) => {
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const at = (gap: number) => [-1, 1].map((side, id) => ({ x: x + side * gap, y, id }));
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(from) });
+    for (let i = 1; i <= 20; i++) {
+      const touchPoints = at(from + ((to - from) * i) / 20);
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints });
+    }
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  await pinch(150, 15);
+  await expect(trail(ana)).toHaveCount(0);
+  await pinch(15, 150);
+  await expect(trail(ana).getByRole("button")).toHaveText([ROOT, INNER]);
+  await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false });
   await ana.getByRole("button", { name: "Ver todo" }).click();
   await expect(trail(ana)).toHaveCount(0);
   await ana.screenshot({ path: testInfo.outputPath("atlas-375-lejos.png") });

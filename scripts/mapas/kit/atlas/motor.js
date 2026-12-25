@@ -96,6 +96,7 @@ export class Motor {
     this.llego = {};
     this.vers = 1;
     this.memo = new WeakMap();
+    this.fijo = false; // nada se edita: caminos y calles se calculan una sola vez
     this.vistos = [];
     this.alCargar = () => {};
     this.ver = { relieve: true, zonas: true, caminos: true, lugares: true, nombres: true };
@@ -195,6 +196,16 @@ export class Motor {
       p = this.dueno(e, x, y) === m;
     g.set(o, { v: this.vers, x: o.x, y: o.y, p });
     return p;
+  }
+  recuerda(o, firma, calcula) {
+    // con `fijo`, lo que ya se calculo para este objeto; `firma` dice de que mas depende
+    if (!this.fijo) return calcula();
+    const g = (this.memo4 ||= new WeakMap()),
+      c = g.get(o);
+    if (c && c.v === this.vers && c.firma === firma) return c.r;
+    const r = calcula();
+    g.set(o, { v: this.vers, firma, r });
+    return r;
   }
   niveles(k, jugador = false) {
     // cuanto se ve cada mapa con este zoom (0 a 1). Un jugador no entra a un lugar que no descubrio
@@ -422,6 +433,27 @@ export class Motor {
     return 0;
   }
 
+  corridas(m, c, a) {
+    // un camino, partido donde entra o sale de una ciudad que ya se ve por dentro: ese pedazo se desvanece
+    const linea = this.camino(m, c, a);
+    if (!linea) return null;
+    if (!this.hijos[m].some((q) => this.arbol[q].lugar && a[q] > 0))
+      return { linea, partes: [{ en: null, p: linea }] };
+    const partes = [];
+    let parte = null;
+    for (const q of linea) {
+      const d = this.dueno(m, ...this.aMapa(m, q)),
+        en = d && this.arbol[d].lugar ? d : null;
+      if (parte && en !== parte.en) {
+        parte.p.push(q);
+        parte = null;
+      }
+      if (!parte) partes.push((parte = { en, p: [] }));
+      parte.p.push(q);
+    }
+    return { linea, partes };
+  }
+
   // --- dibujo. cam = {x, y, k}: centro en el mundo y px por unidad. Devuelve si falta cargar algo
   pinta(
     x,
@@ -435,6 +467,7 @@ export class Motor {
       nombres = this.ver.nombres,
       guarda = true,
       detalle = 0,
+      apuro = false, // en pleno gesto: usa los suelos grandes que ya estan, sin pedir otros
     } = {},
   ) {
     const a = this.niveles(detalle || cam.k, jugador),
@@ -468,11 +501,18 @@ export class Motor {
         }
     };
     pide(this.raiz);
-    // 1. pisos
+    // 1. pisos. En detalle, solo los que entran en memoria: primero el mapa mas de adentro, despues el mas al medio
+    const lejos = (m) => {
+        const q = this.marco(m);
+        return Math.hypot(q.x + q.w / 2 - cam.x, q.y + q.h / 2 - cam.y);
+      },
+      finos = mapas
+        .filter((m) => this.A[m].s * k * dpr > 1.05)
+        .sort((p, q) => this.A[p].s - this.A[q].s || lejos(p) - lejos(q))
+        .slice(0, (this.tope || 3) + 1);
     for (const m of mapas) {
-      const s = this.A[m].s * k,
-        fino = s * dpr > 1.05;
-      let q = fino ? this.suelo(m, true) : null;
+      const fino = finos.includes(m);
+      let q = fino && !(apuro && !this.suelos[`${m}:2`]?.c) ? this.suelo(m, true) : null;
       if (!q) {
         if (fino) falta = true;
         q = this.suelo(m, false);
@@ -533,7 +573,12 @@ export class Motor {
         x.lineJoin = "round";
         x.lineCap = "butt";
         x.globalAlpha = a[m];
-        const T = R.calles.map((c) => trazo(curva(c.puntos)));
+        const L = R.calles.map((c) =>
+          this.recuerda(c, "", () => {
+            const l = curva(c.puntos);
+            return { t: trazo(l), linea: l.map((p) => this.aMundo(m, p)) };
+          }),
+        );
         for (const [dw, f, col] of [
           [3.4, 1, "#4a3a28"],
           [0, 1, "#cdb68a"],
@@ -543,16 +588,16 @@ export class Motor {
           R.calles.forEach((c, i) => {
             x.strokeStyle = col;
             x.lineWidth = c.ancho * f + dw;
-            x.stroke(T[i]);
+            x.stroke(L[i].t);
           });
         if (guarda)
-          R.calles.forEach((c) =>
+          R.calles.forEach((c, i) =>
             vistos.push({
               t: "calles",
               m,
               k: "calles",
               o: c,
-              linea: curva(c.puntos).map((p) => this.aMundo(m, p)),
+              linea: L[i].linea,
               ancho: c.ancho * s,
             }),
           );
@@ -661,6 +706,7 @@ export class Motor {
     if (ver.caminos) {
       x.lineCap = "round";
       x.strokeStyle = "#7a1f16";
+      const firma = Object.values(a).join();
       for (const m of mapas)
         for (const c of this.R[m].caminos) {
           const u = this.lugar(m, c.de),
@@ -684,43 +730,22 @@ export class Motor {
               v *= 1 - (a[du] || 0);
           }
           if (v < 0.01) continue;
-          const l = this.camino(m, c, a);
+          const l = this.recuerda(c, firma, () => this.corridas(m, c, a));
           if (!l) continue;
           const el = sel?.some((q) => q.o === c),
             g = Math.max(0.9, Math.min(2.6, 1 + k * 0.35)) * Math.max(1, w / 1800);
           x.lineWidth = g * (el ? 1.6 : 1);
           x.strokeStyle = el ? "#ffd75e" : "#7a1f16";
           x.setLineDash([g * 3.2, g * 2.6]);
-          const tapa = this.hijos[m].filter((q) => this.arbol[q].lugar && a[q] > 0);
-          let corre = null;
-          const suelta = (f) => {
-            if (corre?.length > 1) {
-              x.globalAlpha = f;
-              x.beginPath();
-              corre.forEach((q, i) => x[i ? "lineTo" : "moveTo"](X(q[0]), Y(q[1])));
-              x.stroke();
-            }
-          };
-          if (!tapa.length) {
-            corre = l;
-            suelta(v);
-          } else {
-            let e0 = null;
-            for (const q of l) {
-              const [mx, my] = this.aMapa(m, q),
-                d = this.dueno(m, mx, my),
-                e = d && this.arbol[d].lugar ? d : null;
-              if (e !== e0 && corre) {
-                corre.push(q);
-                suelta(e0 ? v * (1 - a[e0]) : v);
-                corre = null;
-              }
-              e0 = e;
-              (corre ||= []).push(q);
-            }
-            suelta(e0 ? v * (1 - a[e0]) : v);
+          for (const { en, p } of l.partes) {
+            if (p.length < 2) continue;
+            x.globalAlpha = en ? v * (1 - a[en]) : v;
+            x.beginPath();
+            p.forEach((q, i) => x[i ? "lineTo" : "moveTo"](X(q[0]), Y(q[1])));
+            x.stroke();
           }
-          if (guarda) vistos.push({ t: "caminos", m, k: "caminos", o: c, linea: l, ancho: 10 });
+          if (guarda)
+            vistos.push({ t: "caminos", m, k: "caminos", o: c, linea: l.linea, ancho: 10 });
         }
       x.setLineDash([]);
     }

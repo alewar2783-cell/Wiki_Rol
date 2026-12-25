@@ -7,11 +7,14 @@ const n = z.number().finite();
 export const pointShape = z.tuple([n, n]);
 const line = z.array(pointShape).min(2).max(2000);
 
+/** Cuántos dibujos sueltos entran en un mapa. */
+export const MAX_PIECES = 5000;
+
 export const drawingShape = z.object({
   relleno: n.optional(),
   relieve: z
     .array(z.object({ pieza: z.string().max(60), x: n, y: n, ancho: n, v: n.optional() }))
-    .max(5000)
+    .max(MAX_PIECES)
     .default([]),
   calles: z
     .array(z.object({ ancho: n, puntos: line }))

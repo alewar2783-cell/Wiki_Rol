@@ -1,18 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { es } from "@/i18n/es";
-import { changesBetween, drawingOf } from "./edit";
+import { changesBetween, drawingOf, duplicateItems } from "./edit";
 import {
   addPieces,
   addPlace,
+  crowdedMaps,
   detailOf,
   loosePiece,
   MIX_NAMES,
   MIXES,
+  NEARLY_FULL,
   PIECE_NAMES,
   pickPiece,
   widthOf,
 } from "./pieces";
-import { atlasEditSchema } from "./shapes";
+import { atlasEditSchema, MAX_PIECES } from "./shapes";
 import { type Atlas, atlasSchema } from "./types";
 
 const MAP = "e1d00000-0000-4000-8000-000000000001";
@@ -39,6 +41,21 @@ const sign = (before: Atlas, after: Atlas) => {
 };
 
 describe("piezas", () => {
+  it("avisa cuando a un mapa le queda poco lugar, y al duplicar no se pasa del tope", () => {
+    const filled = (count: number) =>
+      sample(Array.from({ length: count }, () => ({ pieza: "roble", x: 1, y: 1, ancho: 9 })));
+    expect(crowdedMaps(filled(NEARLY_FULL - 1))).toEqual([]);
+    expect(crowdedMaps(filled(NEARLY_FULL))).toEqual([
+      { id: MAP, name: "Mundo", count: NEARLY_FULL },
+    ]);
+
+    const trees = [0, 1].map((index) => ({ mapId: MAP, kind: "relieve" as const, index }));
+    const copy = duplicateItems(filled(MAX_PIECES - 1), trees, [5, 5], () => 1);
+    expect(copy.items).toHaveLength(1);
+    expect(crowdedMaps(copy.atlas)[0]!.count).toBe(MAX_PIECES);
+    expect(duplicateItems(copy.atlas, trees, [5, 5], () => 1).items).toEqual([]);
+  });
+
   it("todas tienen su nombre en español, y las mezclas solo usan piezas que existen", () => {
     expect(Object.keys(es.maps.atlas.edit.pieces).sort()).toEqual([...PIECE_NAMES].sort());
     for (const mix of MIX_NAMES) {

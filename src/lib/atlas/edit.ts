@@ -1,4 +1,4 @@
-import { type AtlasEdit, drawingShape, viaShape } from "./shapes";
+import { type AtlasEdit, drawingShape, MAX_PIECES, viaShape } from "./shapes";
 import type { Atlas, AtlasMark } from "./types";
 
 // Lo que hace el editor de mapas, sin pantalla: cada función recibe un atlas y devuelve otro. Lo que no cambia sigue siendo
@@ -177,7 +177,8 @@ export function duplicateItems(
     const drawing = pieces.size > 0 ? drawingOf(map) : null;
     if (marks.length === 0 && !drawing) return map;
     for (const { id } of marks) copies.push({ mapId: map.id, kind: "mark", id });
-    const added = drawing?.relieve.filter((_, i) => pieces.has(i)) ?? [];
+    const room = Math.max(0, MAX_PIECES - (drawing?.relieve.length ?? 0));
+    const added = drawing?.relieve.filter((_, i) => pieces.has(i)).slice(0, room) ?? [];
     added.forEach((_, i) =>
       copies.push({ mapId: map.id, kind: "relieve", index: drawing!.relieve.length + i }),
     );

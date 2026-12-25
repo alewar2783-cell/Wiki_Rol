@@ -33,6 +33,8 @@ import { duplicateItems, type EditItem, markOf, removeItems, resizeItems } from 
 import type { EditSession, OpenAtlas, SessionState } from "@/lib/atlas/edit-session";
 import type { EditMode, EditTool } from "@/lib/atlas/edit-tool";
 import { showFurther } from "@/lib/atlas/lines";
+import { crowdedMaps } from "@/lib/atlas/pieces";
+import { MAX_PIECES } from "@/lib/atlas/shapes";
 import type { AtlasView } from "@/lib/atlas/view";
 import { restoreAtlasVersion } from "@/server/actions/atlas";
 
@@ -71,6 +73,7 @@ export function AtlasEditor({
     () => chosen.filter((item) => item.kind !== "mark" || markOf(atlas, item)),
     [atlas, chosen],
   );
+  const crowded = useMemo(() => crowdedMaps(atlas), [atlas]);
   const [trail, setTrail] = useState<string[]>([]);
   const [failed, setFailed] = useState(false);
   const [tool, setTool] = useState<Tool>("select");
@@ -315,6 +318,19 @@ export function AtlasEditor({
                 onClose={() => setShowVersions(false)}
               />
             )}
+            {/* Siempre está, aunque vacío: así un lector de pantalla lee el aviso cuando aparece */}
+            <div role="status" className="flex flex-col gap-2 empty:hidden">
+              {crowded.map(({ id, name, count }) => (
+                <p
+                  key={id}
+                  className="wiki-float bg-wiki-bg! rounded-wiki text-wiki-warning p-3 text-sm"
+                >
+                  {count >= MAX_PIECES
+                    ? text.full(name, MAX_PIECES)
+                    : text.nearlyFull(name, count, MAX_PIECES)}
+                </p>
+              ))}
+            </div>
             <div className="wiki-float bg-wiki-bg! rounded-wiki flex flex-col gap-2 overflow-y-auto p-3 text-sm">
               {mode.kind !== "select" ? (
                 <ModePanel mode={mode} onChange={setMode} />

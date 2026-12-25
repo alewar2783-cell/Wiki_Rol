@@ -8,6 +8,7 @@ import {
 } from "../../../scripts/mapas/kit/atlas/motor.js";
 import { engineId, toEngineData } from "./engine-data";
 import type { Frames } from "./lines";
+import { stretch } from "./stretch";
 import type { Atlas, AtlasMark } from "./types";
 
 // El atlas en un <canvas>: cámara, gestos y teclado. Dibuja el motor de scripts/mapas, el mismo de la herramienta de
@@ -73,8 +74,12 @@ export type AtlasView = {
 
 const FLY_MS = 800;
 const TAP_PX = 5;
+/** Cuánto después del último movimiento se da por terminado un acercamiento. */
+const REST_MS = 150;
 /** Zoom del mapa de arriba con el que ya se ve entero el de adentro (un poco más que el `DESDE` del motor). */
 const INSIDE = 1.5;
+/** El color del mar, el mismo del motor. */
+const SEA = "#3a5058";
 
 class WikiMotor extends Motor {
   constructor(
@@ -133,6 +138,10 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
   let trail = "";
   let started = false;
   let gone = false;
+  // Mientras se pellizca se estira el último dibujo completo: en un celular lento, dibujar todo en cada cuadro se traba
+  let painted: Camera | null = null; // la cámara con la que se dibujó lo que se ve
+  let photo: { of: Camera; image: HTMLCanvasElement } | null = null;
+  let resting: ReturnType<typeof setTimeout> | undefined;
 
   let maxZoom = 1;
   const minZoom = () => Math.min(width / W, height / H) * 0.8;
@@ -147,6 +156,41 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
   ];
   const redraw = () => {
     if (!frame && !gone) frame = requestAnimationFrame(draw);
+  };
+  /** Se está acercando o alejando: los detalles esperan a que se quede quieto. */
+  const zooming = () => {
+    clearTimeout(resting);
+    resting = setTimeout(settle, REST_MS);
+  };
+  const settle = () => {
+    clearTimeout(resting);
+    resting = undefined;
+    photo = null;
+    redraw();
+  };
+  /** Estira el último dibujo hasta la cámara de ahora. Falso si ya no alcanza. */
+  const drawPhoto = (): boolean => {
+    if (!photo) {
+      if (!painted) return false;
+      const image = document.createElement("canvas");
+      image.width = canvas.width;
+      image.height = canvas.height;
+      image.getContext("2d")!.drawImage(canvas, 0, 0);
+      photo = { of: painted, image };
+    }
+    const to = stretch(photo.of, camera, width, height);
+    if (!to) return false;
+    painted = null; // lo que se ve ya no es un dibujo completo
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.globalAlpha = 1;
+    // En lo que la foto no tapa, el suelo de afuera
+    context.fillStyle = SEA;
+    context.fillRect(0, 0, width, height);
+    const ground = motor.suelos[`${motor.raiz}:1`]?.b;
+    const [x, y] = toScreen([0, 0]);
+    if (ground) context.drawImage(ground, x, y, W * camera.k, H * camera.k);
+    context.drawImage(photo.image, to.x, to.y, to.width, to.height);
+    return true;
   };
   const tool = options.tool?.({
     get motor() {
@@ -178,10 +222,14 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     // Que el mapa no se pierda de vista
     camera.x = Math.max(0, Math.min(W, camera.x));
     camera.y = Math.max(0, Math.min(H, camera.y));
+    if (pinch && resting && drawPhoto()) return;
+    photo = null;
+    painted = { ...camera };
     motor.pinta(context, width, height, camera, {
       jugador: !atlas.gm,
       dpr: ratio,
       sel: tool?.selected() ?? null,
+      apuro: resting !== undefined || flight !== null,
     });
     if (tool) {
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -231,6 +279,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     const after = toWorld(px, py);
     camera.x += before[0] - after[0];
     camera.y += before[1] - after[1];
+    zooming();
     redraw();
   };
 
@@ -299,6 +348,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
       const moved = toWorld(now.x, now.y);
       camera.x += anchor[0] - moved[0];
       camera.y += anchor[1] - moved[1];
+      zooming();
       redraw();
       return;
     }
@@ -321,6 +371,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     held = false;
     const tapped = event.type === "pointerup" && drag !== null && !drag.moved && !pinch;
     drag = null;
+    if (pinch) settle(); // se levantó un dedo: el dibujo completo, ya
     const [left] = fingers.values();
     if (fingers.size === 1 && left) {
       pinch = null;
@@ -400,6 +451,9 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
         ]),
       ),
     );
+    motor.fijo = !tool;
+    painted = null; // lo que se ve es de antes: no sirve para estirar
+    photo = null;
     maxZoom = 3 / Math.min(...Object.values(motor.A).map((place) => place.s));
     // Un celular no aguanta varios suelos de 4 000 px a la vez
     if (window.matchMedia("(pointer: coarse)").matches) motor.tope = 1;
@@ -416,6 +470,8 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     ratio = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = width * ratio;
     canvas.height = height * ratio;
+    painted = null;
+    photo = null;
     if (!started && width && height) {
       fly(viewOf(atlas.focus)); // la primera vez, sin viaje
       started = true;
@@ -482,6 +538,7 @@ export function createAtlasView(canvas: HTMLCanvasElement, options: Options): At
     destroy: () => {
       gone = true;
       cancelAnimationFrame(frame);
+      clearTimeout(resting);
       observer.disconnect();
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
