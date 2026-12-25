@@ -18,7 +18,7 @@ const START_DISTANCE = 6;
 /** Zona (px) cerca del borde de la pantalla donde la página se desplaza sola. */
 const SCROLL_EDGE = 72;
 
-const box = (id: string, element: Element): RowBox => {
+export const box = (id: string, element: Element): RowBox => {
   const rect = element.getBoundingClientRect();
   return { id, top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
 };
@@ -52,25 +52,19 @@ type Session = {
   armedBottom: boolean;
 };
 
-export function useBlockDrag(onDrop: (dragId: string, target: DropTarget) => void) {
-  const [dragId, setDragId] = useState<string | null>(null);
-  const [drop, setDrop] = useState<DropTarget | null>(null);
-  const session = useRef<Session | null>(null);
-  const dropRef = useRef<DropTarget | null>(null);
-  const onDropRef = useRef(onDrop);
-  useEffect(() => {
-    onDropRef.current = onDrop;
-  });
-  const cleanup = useRef<(() => void) | null>(null);
+type Target = { id: string; side: string };
 
-  const setTarget = (next: DropTarget | null) => {
-    const current = dropRef.current;
-    if (current?.id === next?.id && current?.side === next?.side) return;
-    dropRef.current = next;
-    setDrop(next);
-  };
+/** Qué se arrastra, dentro de qué, y dónde cae. */
+export type DragKind<T extends Target> = {
+  row: string;
+  root: string;
+  locate: (drag: Pick<Session, "id" | "root" | "row" | "x" | "y">) => T | null;
+};
 
-  const locate = (current: Session) => {
+const BLOCKS: DragKind<DropTarget> = {
+  row: "[data-block-row]",
+  root: "[data-block-canvas]",
+  locate(current) {
     // Las filas de adentro del bloque arrastrado no valen: no se puede meter un bloque en sí mismo
     const rows: RowBox[] = [];
     for (const element of current.root.querySelectorAll("[data-block-row]")) {
@@ -84,8 +78,37 @@ export function useBlockDrag(onDrop: (dragId: string, target: DropTarget) => voi
       const id = element.getAttribute("data-empty-slot");
       if (id && id !== current.id && !current.row.contains(element)) empties.push(box(id, element));
     }
-    setTarget(pickDropTarget(rows, empties, current.x, current.y));
+    return pickDropTarget(rows, empties, current.x, current.y);
+  },
+};
+
+export function useBlockDrag(onDrop: (dragId: string, target: DropTarget) => void) {
+  return usePointerDrag(onDrop, BLOCKS);
+}
+
+/** El arrastre en sí; `kind` tiene que ser siempre el mismo objeto. */
+export function usePointerDrag<T extends Target>(
+  onDrop: (dragId: string, target: T) => void,
+  kind: DragKind<T>,
+) {
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [drop, setDrop] = useState<T | null>(null);
+  const session = useRef<Session | null>(null);
+  const dropRef = useRef<T | null>(null);
+  const onDropRef = useRef(onDrop);
+  useEffect(() => {
+    onDropRef.current = onDrop;
+  });
+  const cleanup = useRef<(() => void) | null>(null);
+
+  const setTarget = (next: T | null) => {
+    const current = dropRef.current;
+    if (current?.id === next?.id && current?.side === next?.side) return;
+    dropRef.current = next;
+    setDrop(next);
   };
+
+  const locate = (current: Session) => setTarget(kind.locate(current));
 
   const finish = useCallback((commit: boolean) => {
     const current = session.current;
@@ -114,8 +137,8 @@ export function useBlockDrag(onDrop: (dragId: string, target: DropTarget) => voi
   const start = (event: ReactPointerEvent<HTMLElement>, id: string) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if (session.current) return;
-    const row = event.currentTarget.closest("[data-block-row]");
-    const root = event.currentTarget.closest("[data-block-canvas]");
+    const row = event.currentTarget.closest(kind.row);
+    const root = event.currentTarget.closest(kind.root);
     if (!row || !root) return;
     const current: Session = {
       id,

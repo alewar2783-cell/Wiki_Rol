@@ -26,7 +26,8 @@ import {
 import { matchesNoteAbility, type NoteAbility } from "@/lib/sheets/note-abilities";
 import type { SheetModule } from "@/lib/sheets/variables";
 import { createAbility, takeCatalogAbility } from "@/server/actions/abilities";
-import { type ModuleContext, PublicToggle } from "../sheet-module";
+import { abilitySorter, isArranging, type ModuleContext, PublicToggle } from "../sheet-module";
+import { ResetOrder } from "../sortable";
 import { filterChip, searchBox, sheetTile } from "../look";
 import { FoldSection, Segmented } from "../fold-section";
 import { NatureTag } from "../panel-parts";
@@ -331,6 +332,8 @@ export function AbilitiesTab({
   // Guardada quiere decir lo contrario del defecto: comprimida en tarjetas, abierta en lista
   const anyOpen = keys.some((key) => layout.folded(key) === list);
   const toggleAll = () => layout.setFolds(keys, anyOpen !== list);
+  // Con la búsqueda o un filtro puesto se ve una parte: ahí no se ordena
+  const onOrder = query === "" && kind === "all" ? abilitySorter(context) : null;
   const grid = list ? "flex flex-col" : "grid items-start gap-3 pane-lg:grid-cols-2";
   return (
     <section aria-label={es.abilities.title} className="flex flex-col gap-4">
@@ -382,6 +385,13 @@ export function AbilitiesTab({
             {es.abilities.undo}
           </button>
         )}
+        {context.arrangement && isArranging(context) && (
+          <ResetOrder
+            area="abilities"
+            arrangement={context.arrangement.data}
+            change={context.arrangement.change}
+          />
+        )}
         <PublicToggle module={module} context={context} />
         <div className="ml-auto">
           <Segmented
@@ -423,6 +433,8 @@ export function AbilitiesTab({
         use={use}
         onStar={onStar}
         images={images}
+        order={context.arrangement?.data}
+        onOrder={onOrder}
       />
       {notes.length > 0 && (
         <FoldSection

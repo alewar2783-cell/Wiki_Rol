@@ -15,13 +15,16 @@ import {
   type CostContext,
   costSummary,
   findAbilityNode,
+  orderAbilityTree,
   type SheetAbility,
 } from "@/lib/sheets/abilities";
+import { type Arrangement, NO_CATEGORY } from "@/lib/sheets/arrangement";
 import { natureOf } from "@/lib/sheets/ability-nature";
 import type { ImageInfo } from "@/server/queries/assets";
 import { FoldSection } from "../fold-section";
 import { sheetTile } from "../look";
 import { NatureTag } from "../panel-parts";
+import { SortHandle, SortItem, SortList } from "../sortable";
 import { useSheetLayout } from "../use-sheet-layout";
 import { StarToggle } from "./favorite-abilities";
 import type { AbilityUse } from "./use-ability";
@@ -44,13 +47,50 @@ export type AbilityGroupsProps = {
   use: AbilityUse | null;
   onStar: ((id: string, starred: boolean) => void) | null;
   images: Record<string, ImageInfo>;
+  /** El orden que eligió el jugador; sin él, el de siempre. */
+  order?: Pick<Arrangement, "categoryOrder" | "abilityOrder">;
+  /** Guarda el orden nuevo de un nivel de grupos o de las habilidades de uno; nulo si ahora no se acomoda. */
+  onOrder?: ((key: "categoryOrder" | "abilityOrder", ids: string[]) => void) | null;
 };
 
 type Node = AbilityNode<AbilitySummary | SheetAbility>;
 
+const NO_ORDER = { categoryOrder: [], abilityOrder: [] };
+const nodeId = (node: Node) => node.path ?? NO_CATEGORY;
+
+// El orden guardado llega también al jugador: lo que el GM le oculta no se anota ahí, ni por su nombre ni por su id
+const isShown = (ability: AbilitySummary | SheetAbility) =>
+  !("isHidden" in ability && ability.isHidden);
+const hasShown = (node: Node): boolean =>
+  node.abilities.some(isShown) || node.children.some(hasShown);
+
+/** Los grupos de un mismo nivel, que se ordenan entre sí. */
+function Groups({
+  nodes,
+  sub,
+  className,
+  ...props
+}: AbilityGroupsProps & { nodes: Node[]; sub: boolean; className: string }) {
+  const { onOrder } = props;
+  return (
+    <SortList
+      kind="category"
+      ids={nodes.filter(hasShown).map(nodeId)}
+      onOrder={onOrder && ((ids) => onOrder("categoryOrder", ids))}
+      className={className}
+    >
+      {nodes.map((node) => (
+        <SortItem key={nodeId(node)} id={nodeId(node)}>
+          <Group {...props} node={node} sub={sub} />
+        </SortItem>
+      ))}
+    </SortList>
+  );
+}
+
 export function AbilityGroups(props: AbilityGroupsProps): React.ReactNode {
-  const { abilities, categories, root = null, query = "" } = props;
-  const tree = abilityTree(abilities, categories, query);
+  const { abilities, categories, root = null, query = "", order = NO_ORDER } = props;
+  const tree = orderAbilityTree(abilityTree(abilities, categories, query), order);
   if (root) {
     const node = findAbilityNode(tree, root);
     if (!node) {
@@ -63,20 +103,14 @@ export function AbilityGroups(props: AbilityGroupsProps): React.ReactNode {
     return (
       <div className="flex flex-col gap-4">
         <Cards {...props} abilities={node.abilities} />
-        {node.children.map((child) => (
-          <Group key={child.path} {...props} node={child} sub={false} />
-        ))}
+        {node.children.length > 0 && (
+          <Groups {...props} nodes={node.children} sub={false} className="flex flex-col gap-4" />
+        )}
       </div>
     );
   }
   if (tree.length === 0) return null;
-  return (
-    <div className="flex flex-col gap-4">
-      {tree.map((node) => (
-        <Group key={node.path ?? "-"} {...props} node={node} sub={false} />
-      ))}
-    </div>
-  );
+  return <Groups {...props} nodes={tree} sub={false} className="flex flex-col gap-4" />;
 }
 
 function Group({ node, sub, ...props }: AbilityGroupsProps & { node: Node; sub: boolean }) {
@@ -85,19 +119,27 @@ function Group({ node, sub, ...props }: AbilityGroupsProps & { node: Node; sub: 
       small
       sub={sub}
       sheetId={props.sheetId}
-      foldKey={`abilities:${node.path ?? "-"}`}
+      foldKey={`abilities:${nodeId(node)}`}
       title={node.label ?? es.abilities.noCategory}
       icon={sub ? undefined : <SparkleIcon size={20} aria-hidden />}
       count={node.count}
+      actions={
+        <SortHandle
+          kind="category"
+          id={nodeId(node)}
+          label={node.label ?? es.abilities.noCategory}
+        />
+      }
     >
       <div className="flex flex-col gap-3">
         <Cards {...props} abilities={node.abilities} />
         {node.children.length > 0 && (
-          <div className="border-wiki-line ml-1.5 flex flex-col gap-3 border-l-2 pl-3">
-            {node.children.map((child) => (
-              <Group key={child.path} {...props} node={child} sub />
-            ))}
-          </div>
+          <Groups
+            {...props}
+            nodes={node.children}
+            sub
+            className="border-wiki-line ml-1.5 flex flex-col gap-3 border-l-2 pl-3"
+          />
         )}
       </div>
     </FoldSection>
@@ -113,11 +155,18 @@ function Cards({
   use,
   onStar,
   images,
+  onOrder,
 }: AbilityGroupsProps) {
   const layout = useSheetLayout(sheetId);
   if (abilities.length === 0) return null;
   return (
-    <ul className={list ? "flex flex-col" : "grid items-start gap-3 pane-lg:grid-cols-2"}>
+    <SortList
+      as="ul"
+      kind="ability"
+      ids={abilities.filter(isShown).map((ability) => ability.id)}
+      onOrder={onOrder && ((ids) => onOrder("abilityOrder", ids))}
+      className={list ? "flex flex-col" : "grid items-start gap-3 pane-lg:grid-cols-2"}
+    >
       {abilities.map((ability) => {
         const key = abilityFoldKey(ability.id, list);
         return (
@@ -136,7 +185,7 @@ function Cards({
           />
         );
       })}
-    </ul>
+    </SortList>
   );
 }
 
@@ -237,8 +286,13 @@ function AbilityCard({
     ) : null;
   const small = list || shut;
   return (
-    <li className={list ? listItem : `${cardItem} ${shut ? "px-3 py-1.5" : "p-4"}`}>
+    <SortItem
+      as="li"
+      id={ability.id}
+      className={list ? listItem : `${cardItem} ${shut ? "px-3 py-1.5" : "p-4"}`}
+    >
       <div className="flex items-center gap-2.5">
+        <SortHandle kind="ability" id={ability.id} label={ability.name} className="-mx-1.5" />
         {image ? (
           // URL firmada que caduca en 1 h: next/image no la puede optimizar ni guardar en caché
           // eslint-disable-next-line @next/next/no-img-element
@@ -297,6 +351,6 @@ function AbilityCard({
           {ability.description && <Description text={ability.description} />}
         </div>
       )}
-    </li>
+    </SortItem>
   );
 }

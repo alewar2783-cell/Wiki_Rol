@@ -15,6 +15,7 @@ import type { EffectRecipe } from "@/lib/sheets/effects-recipe";
 import type { EffectOutcome } from "@/server/actions/effects";
 import type { ResourceDisplay } from "@/lib/sheets/definition";
 import { type FieldArrange, FieldArrangeTools } from "./arrange-tools";
+import { SortHandle } from "./sortable";
 import { ResourceIcon } from "./resource-icon";
 import { MAX_PIPS, ResourcePips } from "./resource-pips";
 import { type Breakdown, type EffectTarget, effectNumberText } from "@/lib/sheets/effects";
@@ -798,6 +799,16 @@ export function SheetFieldView({
         arrange={showTools ? arrange : null}
       />
     ) : null;
+  const grip =
+    tools && showTools && arrange ? (
+      <SortHandle kind="field" id={field.id} label={field.label} />
+    ) : null;
+  const rowTools = tools && (
+    <>
+      {grip}
+      {tools}
+    </>
+  );
 
   let control;
   // En una tarjeta, el valor grande (lo que no lo tiene usa el control de siempre)
@@ -914,7 +925,7 @@ export function SheetFieldView({
             actions={actions}
             maxBreakdown={maxBreakdown}
             onOpenBreakdown={onOpenBreakdown}
-            tools={tools}
+            tools={rowTools}
             layoutId={layoutId}
             canManage={canManage}
           />
@@ -988,7 +999,8 @@ export function SheetFieldView({
         return (
           <div className="flex flex-col gap-1 py-1">
             <span className="flex items-center justify-between text-sm">
-              {field.label} {tools}
+              {field.label}
+              <span className="flex items-center gap-1">{rowTools}</span>
             </span>
             {canEdit ? (
               <TextBox
@@ -1068,7 +1080,7 @@ export function SheetFieldView({
           >
             {field.label}
           </button>
-          {tools}
+          {rowTools}
           {error && <FieldError message={error} />}
         </div>
       );
@@ -1088,6 +1100,7 @@ export function SheetFieldView({
             {field.label}
           </span>
           {field.isHidden && <EyeSlashIcon size={12} aria-label={es.sheets.hidden} />}
+          {grip && <span className="-my-1 ml-auto">{grip}</span>}
         </span>
         <div className="flex items-center gap-1">
           <div
@@ -1115,7 +1128,7 @@ export function SheetFieldView({
         </span>
         <span className="flex items-center gap-1">
           {control}
-          {tools}
+          {rowTools}
         </span>
       </div>
       {display.kind === "error" && <FieldError message={display.message} />}

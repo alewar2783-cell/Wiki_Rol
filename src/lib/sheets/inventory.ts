@@ -67,7 +67,8 @@ export type ItemFilter = {
   equippedOnly?: boolean;
 };
 export type ItemSort = {
-  column: "name" | "quantity" | "uses" | "rarity" | "equipped";
+  /** «manual»: en el orden en que llegan. */
+  column: "name" | "quantity" | "uses" | "rarity" | "equipped" | "manual";
   direction: "asc" | "desc";
 };
 
@@ -160,21 +161,21 @@ export function visibleItems<T extends SheetItem | CatalogItem>(
       // Una que ya no está en la lista va después de las que sí
       return place < 0 ? rarities.length : place;
     }
-    return item[sort.column];
+    return sort.column === "manual" ? null : item[sort.column];
   };
-  return items
-    .filter(
-      (item) =>
-        folded(item.name).includes(search) &&
-        (filter.type === null || item.types.includes(filter.type)) &&
-        (filter.rarity === null || item.rarity === filter.rarity) &&
-        (!filter.equippedOnly || ("equipped" in item && item.equipped)),
-    )
-    .sort((a, b) => {
-      const compared = compareValues(read(a), read(b));
-      if (compared === null) return read(a) === null ? 1 : -1;
-      return compared * sign || a.position.localeCompare(b.position);
-    });
+  const shown = items.filter(
+    (item) =>
+      folded(item.name).includes(search) &&
+      (filter.type === null || item.types.includes(filter.type)) &&
+      (filter.rarity === null || item.rarity === filter.rarity) &&
+      (!filter.equippedOnly || ("equipped" in item && item.equipped)),
+  );
+  if (sort.column === "manual") return shown;
+  return shown.sort((a, b) => {
+    const compared = compareValues(read(a), read(b));
+    if (compared === null) return read(a) === null ? 1 : -1;
+    return compared * sign || a.position.localeCompare(b.position);
+  });
 }
 
 /**

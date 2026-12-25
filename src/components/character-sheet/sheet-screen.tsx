@@ -69,7 +69,8 @@ import { useItemChanges, useItemSaver } from "./inventory/item-changes";
 import type { FieldActions, FieldPatch } from "./sheet-field";
 import { SectionHeading } from "./fold-section";
 import { SheetHud } from "./sheet-hud";
-import { type ModuleContext, SheetModuleView } from "./sheet-module";
+import { abilitySorter, type ModuleContext, moduleSorter, SheetModuleView } from "./sheet-module";
+import { ResetOrder, SortItem, SortList } from "./sortable";
 import { CustomTabView } from "./custom-tabs/custom-tab";
 import { useCustomTabs } from "./custom-tabs/use-custom-tabs";
 import { useSheetLayout } from "./use-sheet-layout";
@@ -538,6 +539,8 @@ export function SheetScreen({
           use={canEdit ? abilityUse : null}
           onStar={canEdit ? (id, starred) => abilityChanges.change(id, { starred }) : null}
           images={entityImages}
+          order={arrangement.data}
+          onOrder={abilitySorter(context)}
         />
       ) : null;
     }
@@ -686,20 +689,26 @@ export function SheetScreen({
     ...(trasfondo ? { trasfondo } : {}),
     stats:
       statsModules.length > 0 ? (
-        <div className="flex flex-col gap-[26px]">
+        <SortList
+          kind="module"
+          ids={statsModules.map((module) => module.id)}
+          onOrder={moduleSorter(context)}
+          className="flex flex-col gap-[26px]"
+        >
           {statsModules.map((module) => (
-            <SheetModuleView
-              key={module.id}
-              module={module}
-              fields={fieldsOf(module.id)}
-              context={context}
-              foldIn={sheet.id}
-              // Las Primarias son una sola; otro módulo de la cabecera (Atributos) va con su nombre
-              variant={!module.hud ? "meters" : module.id === primaryId ? "primary" : "cards"}
-              basics={module.id === primaryId ? basics : undefined}
-            />
+            <SortItem key={module.id} id={module.id}>
+              <SheetModuleView
+                module={module}
+                fields={fieldsOf(module.id)}
+                context={context}
+                foldIn={sheet.id}
+                // Las Primarias son una sola; otro módulo de la cabecera (Atributos) va con su nombre
+                variant={!module.hud ? "meters" : module.id === primaryId ? "primary" : "cards"}
+                basics={module.id === primaryId ? basics : undefined}
+              />
+            </SortItem>
           ))}
-        </div>
+        </SortList>
       ) : (
         <p className="text-wiki-muted text-sm">{es.sheets.tabs.noStats}</p>
       ),
@@ -847,6 +856,9 @@ export function SheetScreen({
         {canEdit && fieldChanges.element}
         {arranging && canEdit && (
           <FieldChangesButton sheetId={sheet.id} onUndo={fieldChanges.undo} />
+        )}
+        {arranging && canEdit && arranged && (
+          <ResetOrder area="sheet" arrangement={arrangement.data} change={arrangement.change} />
         )}
         {arranging && canEdit && (
           <HiddenList

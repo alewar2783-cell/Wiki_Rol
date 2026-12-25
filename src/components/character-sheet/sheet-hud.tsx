@@ -29,7 +29,8 @@ import { Reminders } from "./reminders";
 import { ResourceHistoryButton } from "./resource-history";
 import { Portrait } from "./portrait";
 import { useSheetLayout } from "./use-sheet-layout";
-import { type ModuleContext, SheetModuleView } from "./sheet-module";
+import { type ModuleContext, moduleSorter, SheetModuleView } from "./sheet-module";
+import { SortItem, SortList } from "./sortable";
 import { showSheetTab } from "./sheet-tabs";
 
 // Lo que siempre está a la vista: identidad, recursos, estados y stats principales. En el celular,
@@ -405,9 +406,18 @@ export function SheetHud({
                 {sideToggle}
               </div>
               <div className={`${nowOpen ? "flex" : "hidden"} flex-col gap-2.5 pane-lg:flex`}>
-                {vitals.map((module) =>
-                  module === statusModule ? effectsZone : moduleView(module),
-                )}
+                <SortList
+                  kind="module"
+                  ids={vitals.map((module) => module.id)}
+                  onOrder={moduleSorter(context)}
+                  className="flex flex-col gap-2.5 empty:hidden"
+                >
+                  {vitals.map((module) => (
+                    <SortItem key={module.id} id={module.id} className="empty:hidden">
+                      {module === statusModule ? effectsZone : moduleView(module)}
+                    </SortItem>
+                  ))}
+                </SortList>
                 {!statusModule && effectsZone}
                 {/* Quién sumó o restó cuánto: del dueño de la ficha y del GM, nunca de un compañero */}
                 {resources.length > 0 && sheet.viewer !== "mate" && (

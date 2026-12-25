@@ -12,6 +12,7 @@ import {
 import { fieldDisplay, type SheetField, type SheetModule } from "@/lib/sheets/variables";
 import { AddFieldForm } from "../add-field-form";
 import { fieldRenderer, isArranging, type ModuleContext, PublicToggle } from "../sheet-module";
+import { SortHandle } from "../sortable";
 import { useSheetLayout } from "../use-sheet-layout";
 import { ActiveEffects, effectChip, LevelChip, type TempPatch } from "./active-effects";
 import { EffectLinesEditor } from "./effect-lines-editor";
@@ -94,7 +95,14 @@ export function ActiveEffectsZone({
       title={module && module.label !== t.factoryLabel ? module.label : t.title}
       folded={layout.folded(foldKey)}
       onToggle={() => layout.toggleFold(foldKey)}
-      headerActions={module && <PublicToggle module={module} context={context} />}
+      headerActions={
+        module && (
+          <>
+            <SortHandle kind="module" id={module.id} label={module.label} />
+            <PublicToggle module={module} context={context} />
+          </>
+        )
+      }
       // Al acomodar la ficha se ven todos, porque cada uno tiene sus ajustes
       statusesOn={[
         ...statuses.filter((field) => arrange || field.value.on === true).map(show),
