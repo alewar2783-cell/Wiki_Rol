@@ -149,7 +149,7 @@ export function inventoryItems(tables: TableDraft[]): {
 function textWithoutImages(text: string): string {
   return joinChipValues(
     text
-      .replace(/^[ \t]*!\[[^\]\n]*\]\(.*\)[ \t]*$/gm, "")
+      .replace(/^[ \t]*!\[[^\]\n]*\]\((?:(?:[^()\n]|\([^()\n]*\))*|[^)\n]*)\)[ \t]*$/gm, "")
       .replace(/<img\b[^>]*>/gi, "")
       // La portada subraya las etiquetas («<u>**RAZA:</u>** Elfa») y pone el título entre comillas
       .replace(/<\/?u>/gi, "")

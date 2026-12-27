@@ -19,9 +19,9 @@ export type LinkResolver = {
 const EXTERNAL = /^(?:https?:|mailto:)/i;
 
 // El destino puede traer paréntesis («foto_(3).jpeg»): Notion no los codifica
-const HREF = String.raw`(?:[^()\s]|\([^()\s]*\))`;
-const LINK = new RegExp(String.raw`^\[([^\]]*)\]\((${HREF}*)\)`);
-const LINK_LINE = new RegExp(String.raw`^\s*\[[^\]]*\]\((${HREF}+)\)\s*$`);
+const HREF = String.raw`((?:[^()\s]|\([^()\s]*\))+|[^)\s]*)`;
+const LINK = new RegExp(String.raw`^\[([^\]]*)\]\(${HREF}\)`);
+const LINK_LINE = new RegExp(String.raw`^\s*\[[^\]]*\]\(${HREF}\)\s*$`);
 
 /** Los destinos de los enlaces que ocupan todo su renglón: así escribe Notion una subpágina o una base. */
 export function linksOnOwnLine(source: string): string[] {
@@ -128,7 +128,7 @@ function docFromLines(lines: string[], links: LinkResolver) {
 
 const FENCE = /^\s*```(\w*)\s*$/;
 const LIST = /^(\s*)(?:([-*+])|(\d+)[.)])\s+(.*)$/;
-const IMAGE_MD = new RegExp(String.raw`^\s*!\[([^\]]*)\]\((${HREF}+)\)\s*$`);
+const IMAGE_MD = new RegExp(String.raw`^\s*!\[([^\]]*)\]\(${HREF}\)\s*$`);
 const IMAGE_HTML = /^\s*<img\b[^>]*\bsrc="([^"]+)"[^>]*>\s*$/i;
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
 const TABLE_MAX_ROWS = 50;

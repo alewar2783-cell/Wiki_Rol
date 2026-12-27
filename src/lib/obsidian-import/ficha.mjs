@@ -104,7 +104,10 @@ export function extraerPares(cuerpo) {
       const [cab, ...cuerpoTabla] = filas;
       if (!cab) continue;
       const columnaActual = cab.findIndex(
-        (c, k) => k > 0 && /^(valor )?(actual|total|final)$/.test(normalizar(c)),
+        (c, k) =>
+          k > 0 &&
+          !/^\W*\d/.test(cuerpoTabla[0]?.[0] ?? "") &&
+          /^(valor )?(actual|total|final)$/.test(normalizar(c)),
       );
       const horizontal =
         columnaActual < 0 &&
@@ -194,18 +197,18 @@ export function textoDe(cuerpo, etiqueta) {
   for (let i = 0; i < lineas.length; i++) {
     const m = /^\s*(?:#{1,6}\s+)?\**([^:*\n]{1,40}?)\**\s*:?\**\s*$/.exec(lineas[i]);
     if (!m || normalizar(m[1]) !== objetivo) continue;
+    // «**Historia:**» termina en la etiqueta que sigue («**Personalidad:**»)
+    const enNegrita = /:\*\*\s*$/.test(lineas[i]);
     const salida = [];
     for (let j = i + 1; j < lineas.length; j++) {
       const l = lineas[j];
       if (/^(```|===|#{1,6}\s)/.test(l.trim())) break;
+      if (enNegrita && /^\s*\*\*[^*]{1,40}:\*\*/.test(l)) break;
       salida.push(l.replace(/^\s*>\s?/, ""));
     }
     // La raya que separa de lo que sigue no es parte del texto
-    const texto = salida
-      .join("\n")
-      .trim()
-      .replace(/(?:(?:^|\n)\s*(?:-{3,}|\*{3,}|_{3,})\s*)+$/, "")
-      .trim();
+    while (salida.length > 0 && /^\s*(?:-{3,}|\*{3,}|_{3,})?\s*$/.test(salida.at(-1))) salida.pop();
+    const texto = salida.join("\n").trim();
     if (texto !== "") return texto;
   }
   return null;

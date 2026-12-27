@@ -34,21 +34,36 @@ function isView(list: FlatList, lists: FlatList[]): boolean {
   });
 }
 
+type NamedRow = { list: string; filled: string[] };
+
+/** Cada nombre, con las filas que lo llevan y las columnas que esa fila tiene llenas. */
+function rowsByName(lists: FlatList[]): Map<string, NamedRow[]> {
+  const out = new Map<string, NamedRow[]>();
+  for (const list of lists) {
+    const columns = list.columns.map(same);
+    for (const row of list.rows) {
+      const name = same(row[0] ?? "");
+      const filled = columns.filter((_, i) => i > 0 && (row[i] ?? "").trim() !== "");
+      const found = out.get(name);
+      if (found) found.push({ list: list.key, filled });
+      else out.set(name, [{ list: list.key, filled }]);
+    }
+  }
+  return out;
+}
+
 /** La lista a la que pertenece una página: la que la nombra y mejor coincide con sus propiedades. */
-function ownerList(page: FlatPage, lists: FlatList[]): string | null {
+function ownerList(
+  page: FlatPage,
+  lists: FlatList[],
+  rows: Map<string, NamedRow[]>,
+): string | null {
   const own = new Set(page.properties.map(same));
   let best: { key: string; score: number } | null = null;
-  for (const list of lists) {
-    for (const row of list.rows) {
-      if (same(row[0] ?? "") !== same(page.title)) continue;
-      const filled = list.columns
-        .slice(1)
-        .filter((_, i) => (row[i + 1] ?? "").trim() !== "")
-        .map(same);
-      const shared = filled.filter((c) => own.has(c)).length;
-      const score = shared - (filled.length - shared) - (own.size - shared);
-      if (!best || score > best.score) best = { key: list.key, score };
-    }
+  for (const { list, filled } of rows.get(same(page.title)) ?? []) {
+    const shared = filled.filter((c) => own.has(c)).length;
+    const score = shared - (filled.length - shared) - (own.size - shared);
+    if (!best || score > best.score) best = { key: list, score };
   }
   if (best) return best.key;
   // La plantilla de una base no figura en su lista, pero tiene sus mismas propiedades
@@ -66,6 +81,7 @@ export function flatParents(pages: FlatPage[], lists: FlatList[]): Map<string, s
   const sortedPages = [...pages].sort(byKey);
   const sortedLists = [...lists].sort(byKey);
   const owners = sortedLists.filter((list) => !isView(list, sortedLists));
+  const rows = rowsByName(owners);
   const linkedBy = new Map<string, string[]>();
   for (const page of sortedPages) {
     for (const target of new Set(page.links)) {
@@ -77,12 +93,16 @@ export function flatParents(pages: FlatPage[], lists: FlatList[]): Map<string, s
   const options = new Map<string, string[]>();
   for (const list of sortedLists) options.set(list.key, linkedBy.get(list.key) ?? []);
   for (const page of sortedPages) {
-    const owner = ownerList(page, owners);
+    const owner = ownerList(page, owners, rows);
     options.set(page.key, owner ? [owner] : (linkedBy.get(page.key) ?? []));
   }
   const children = new Map<string, string[]>();
   for (const [key, parents] of options)
-    for (const parent of parents) children.set(parent, [...(children.get(parent) ?? []), key]);
+    for (const parent of parents) {
+      const inside = children.get(parent);
+      if (inside) inside.push(key);
+      else children.set(parent, [key]);
+    }
 
   // De arriba hacia abajo: cada una cuelga del padre posible más cercano a la raíz
   const parents = new Map<string, string | null>();

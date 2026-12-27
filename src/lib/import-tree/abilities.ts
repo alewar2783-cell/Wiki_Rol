@@ -40,7 +40,7 @@ function bodyText(lines: string[]): string {
     .split("\n")
     .filter(
       (line) =>
-        !/^\s*!\[[^\]]*\]\(.*\)\s*$/.test(line) &&
+        !/^\s*!\[[^\]]*\]\((?:(?:[^()\n]|\([^()\n]*\))*|[^)\n]*)\)\s*$/.test(line) &&
         !/^\s*<\/?[a-z][^>]*>\s*$/i.test(line) &&
         !/^\s*([-*_])\1{2,}\s*$/.test(line),
     )
