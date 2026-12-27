@@ -59,11 +59,25 @@ const NUEVOS = {
 /** Etiquetas que no son un dato de la ficha: el nombre y el jugador salen de la partida. */
 const IGNORAR = new Set(["nombre", "jugador", "manejos", "estadisticas principales"]);
 
+/** Un valor solo («25», «D20»), sin signo: «+1» es un agregado, no el valor. */
+const VALOR_SOLO = /^(?:\d+(?:[.,]\d+)?|\d*d\d+(?:[+-]\d+)?)$/i;
+
+/**
+ * Qué columna de una tabla trae el valor que vale hoy. Manda la que se llama «Actual»; sin encabezado, la
+ * última, pero solo si la nota distingue el valor base («90 (Base)») del actual.
+ */
+function valorDeFila(fila, columnaActual, distingueBase) {
+  if (columnaActual > 0) return fila[columnaActual] || fila[1];
+  const ultimo = limpiarEtiqueta(fila.at(-1));
+  return distingueBase && fila.length > 2 && VALOR_SOLO.test(ultimo) ? ultimo : fila[1];
+}
+
 const vacio = (v) => /^[\s\-–—]*$/.test(v ?? "");
 
 /** Todo par «etiqueta → valor» que aparece en tablas o en líneas «Etiqueta: valor». */
 export function extraerPares(cuerpo) {
   const pares = [];
+  const distingueBase = /\|[^|\n]*\(\s*base\s*\)[^|\n]*\|/i.test(cuerpo);
   let seccion = "";
   const lineas = cuerpo.replace(/\r\n/g, "\n").split("\n");
   const celdas = (l) =>
@@ -89,16 +103,26 @@ export function extraerPares(cuerpo) {
         .map(celdas);
       const [cab, ...cuerpoTabla] = filas;
       if (!cab) continue;
+      const columnaActual = cab.findIndex(
+        (c, k) => k > 0 && /^(valor )?(actual|total|final)$/.test(normalizar(c)),
+      );
       const horizontal =
-        cuerpoTabla.length === 1 && cab.length >= 2 && primerNumero(cab[1]) === null;
+        columnaActual < 0 &&
+        cuerpoTabla.length === 1 &&
+        cab.length >= 2 &&
+        primerNumero(cab[1]) === null;
       if (horizontal) {
         cab.forEach((c, k) =>
           pares.push({ etiqueta: limpiarEtiqueta(c), valor: cuerpoTabla[0][k] ?? "", seccion }),
         );
       } else {
-        for (const f of filas) {
+        for (const f of columnaActual > 0 ? cuerpoTabla : filas) {
           if (f.length >= 2)
-            pares.push({ etiqueta: limpiarEtiqueta(f[0]), valor: f[1] ?? "", seccion });
+            pares.push({
+              etiqueta: limpiarEtiqueta(f[0]),
+              valor: valorDeFila(f, columnaActual, distingueBase) ?? "",
+              seccion,
+            });
         }
       }
       continue;
@@ -131,7 +155,8 @@ function valorPara(tipo, crudo) {
       return texto === ""
         ? null
         : {
-            notation: texto
+            // «D20 (Base)»: la aclaración no es parte del dado
+            notation: (texto.replace(/\([^)]*\)/g, "").trim() || texto)
               .replace(/\s+/g, "")
               .toLowerCase()
               .replace(/^d(\d)/, "1d$1"),
@@ -167,7 +192,7 @@ export function textoDe(cuerpo, etiqueta) {
   const lineas = cuerpo.replace(/\r\n/g, "\n").split("\n");
   const objetivo = normalizar(etiqueta);
   for (let i = 0; i < lineas.length; i++) {
-    const m = /^\s*(?:#{1,6}\s+)?\**([^:*\n]{1,40}?)\**\s*:?\s*$/.exec(lineas[i]);
+    const m = /^\s*(?:#{1,6}\s+)?\**([^:*\n]{1,40}?)\**\s*:?\**\s*$/.exec(lineas[i]);
     if (!m || normalizar(m[1]) !== objetivo) continue;
     const salida = [];
     for (let j = i + 1; j < lineas.length; j++) {
@@ -175,7 +200,12 @@ export function textoDe(cuerpo, etiqueta) {
       if (/^(```|===|#{1,6}\s)/.test(l.trim())) break;
       salida.push(l.replace(/^\s*>\s?/, ""));
     }
-    const texto = salida.join("\n").trim();
+    // La raya que separa de lo que sigue no es parte del texto
+    const texto = salida
+      .join("\n")
+      .trim()
+      .replace(/(?:(?:^|\n)\s*(?:-{3,}|\*{3,}|_{3,})\s*)+$/, "")
+      .trim();
     if (texto !== "") return texto;
   }
   return null;
@@ -277,6 +307,12 @@ export function armarFicha(fuentes, { fichaId }) {
           detalles.push(`${etiqueta}: ${valor.trim()}`);
         if (v && !(campo[0] in valores)) valores[campo[0]] = v;
         else if (!v) sinLugar.push({ etiqueta, valor, origen, motivo: "no_es_del_tipo" });
+        continue;
+      }
+      // «Manejo de Espada»: el molde no tiene un campo por arma, se agrega
+      if (/^manejo (?!s\b)/.test(k) && primerNumero(valor) !== null) {
+        agregarNuevo(etiqueta, "number", { number: primerNumero(valor) }, "manejos");
+        if (/[\p{L}]{2,}/u.test(valor)) detalles.push(`${etiqueta}: ${valor.trim()}`);
         continue;
       }
       sinLugar.push({ etiqueta, valor, origen, motivo: "sin_campo" });

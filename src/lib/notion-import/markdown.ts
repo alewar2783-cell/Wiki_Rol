@@ -18,6 +18,16 @@ export type LinkResolver = {
 
 const EXTERNAL = /^(?:https?:|mailto:)/i;
 
+// El destino puede traer paréntesis («foto_(3).jpeg»): Notion no los codifica
+const HREF = String.raw`(?:[^()\s]|\([^()\s]*\))`;
+const LINK = new RegExp(String.raw`^\[([^\]]*)\]\((${HREF}*)\)`);
+const LINK_LINE = new RegExp(String.raw`^\s*\[[^\]]*\]\((${HREF}+)\)\s*$`);
+
+/** Los destinos de los enlaces que ocupan todo su renglón: así escribe Notion una subpágina o una base. */
+export function linksOnOwnLine(source: string): string[] {
+  return source.split("\n").flatMap((line) => LINK_LINE.exec(line)?.[1] ?? []);
+}
+
 type Mark = NonNullable<InlineNode["marks"]>[number];
 
 function pushText(out: InlineNode[], text: string, marks: Mark[]) {
@@ -52,7 +62,7 @@ export function parseInline(source: string, links: LinkResolver, marks: Mark[] =
       i += code[0].length;
       continue;
     }
-    const link = /^\[([^\]]*)\]\(([^)\s]*)\)/.exec(rest);
+    const link = LINK.exec(rest);
     if (link) {
       flush();
       const [whole, label = "", href = ""] = link;
@@ -118,7 +128,7 @@ function docFromLines(lines: string[], links: LinkResolver) {
 
 const FENCE = /^\s*```(\w*)\s*$/;
 const LIST = /^(\s*)(?:([-*+])|(\d+)[.)])\s+(.*)$/;
-const IMAGE_MD = /^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/;
+const IMAGE_MD = new RegExp(String.raw`^\s*!\[([^\]]*)\]\((${HREF}+)\)\s*$`);
 const IMAGE_HTML = /^\s*<img\b[^>]*\bsrc="([^"]+)"[^>]*>\s*$/i;
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
 const TABLE_MAX_ROWS = 50;
@@ -130,7 +140,7 @@ const TABLE_SEPARATOR = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 function plainCell(cell: string): string {
   return cell
     .replace(/<br\s*\/?>/gi, " ")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/!?\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, "$1")
     .replace(/(\*\*|__|~~|`)/g, "")
     .replace(/(^|\s)\*([^*]+)\*(?=\s|$)/g, "$1$2")
     .replace(/\\([|*_`\[\]])/g, "$1")

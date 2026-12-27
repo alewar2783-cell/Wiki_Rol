@@ -49,19 +49,49 @@ function joinChipValues(text: string): string {
   );
 }
 
+/** «> Vida actual» y los recuadros que le siguen, cada uno con su último renglón de texto. */
+function labelledBoxes(source: string): { label: string; values: string[] }[] {
+  const re = />\s*([^\n>]{1,40})\n(?:>\s*\n)?((?:\s*<aside>[\s\S]*?<\/aside>)+)/g;
+  return [...source.matchAll(re)].map((match) => ({
+    label: match[1]!.replace(/\*/g, "").trim(),
+    values: [...match[2]!.matchAll(/<aside>([\s\S]*?)<\/aside>/g)].flatMap(
+      (box) =>
+        box[1]!
+          .split("\n")
+          .map((l) =>
+            l
+              .replace(/\*\*/g, "")
+              .replace(/^\s*-(?!\d)/, "")
+              .trim(),
+          )
+          .filter((l) => l !== "" && !l.startsWith("<"))
+          .pop() ?? [],
+    ),
+  }));
+}
+
 /** «> Platino» + un recuadro con el número (así exporta Notion el dinero) → «Platino: 0». */
 function economyLines(source: string): string {
+  return labelledBoxes(source)
+    .filter((box) => box.values.length > 0)
+    .map((box) => `${box.label}: ${box.values[0]}`)
+    .join("\n");
+}
+
+/** Los recuadros de la portada: vida y maná del momento, y los efectos de estado (que se recuerdan). */
+function coverBoxes(source: string): { lines: string; states: string[] } {
   const lines: string[] = [];
-  const re = />\s*([^\n>]{1,40})\n(?:>\s*\n)?\s*<aside>([\s\S]*?)<\/aside>/g;
-  for (const match of source.matchAll(re)) {
-    const value = match[2]!
-      .split("\n")
-      .map((l) => l.trim())
-      .filter((l) => l !== "" && !l.startsWith("<"))
-      .pop();
-    if (value) lines.push(`${match[1]!.trim()}: ${value}`);
+  const states: string[] = [];
+  for (const { label, values } of labelledBoxes(source)) {
+    const name = normalizar(label);
+    if (/^(vida|mana) actual$/.test(name) && values[0]) lines.push(`${label}: ${values[0]}`);
+    if (!/^(efectos de )?estados?( actual(es)?)?$/.test(name)) continue;
+    for (const value of values) {
+      if (/^cansancio\s*:/i.test(value)) lines.push(value);
+      else states.push(value.slice(0, 200));
+    }
   }
-  return lines.join("\n");
+  return { lines: lines.join("\n"), states };
 }
 
 const YES = /^(si|sí|yes|true|x|✓|✔|1)$/i;
@@ -95,7 +125,8 @@ export function inventoryItems(tables: TableDraft[]): {
         continue;
       }
       const qty = Number(cell(quantity).replace(",", "."));
-      const uses = Number(cell(usesCol));
+      // «30/50»: quedan 30
+      const uses = /^(\d+)(?:\s*\/\s*\d+)?$/.exec(cell(usesCol));
       items.push({
         name: title.slice(0, 120),
         quantity: Number.isInteger(qty) && qty >= 0 && qty <= 1_000_000 ? qty : 1,
@@ -106,7 +137,7 @@ export function inventoryItems(tables: TableDraft[]): {
           .slice(0, 40),
         rarity: cell(rarityCol).slice(0, 60) || null,
         equipped: YES.test(cell(equippedCol)),
-        uses: cell(usesCol) !== "" && Number.isInteger(uses) && uses >= 0 ? uses : null,
+        uses: uses ? Number(uses[1]) : null,
         description: cell(descCol).slice(0, 2000),
       });
     }
@@ -114,14 +145,19 @@ export function inventoryItems(tables: TableDraft[]): {
   return { items, templateRows };
 }
 
-/** Las habilidades: la página de habilidades y todas las que cuelgan de ella, cada título con texto es una. */
 /** Un texto sin las líneas de fotos (la foto viaja con la página) y con los datos sueltos de las etiquetas unidos. */
 function textWithoutImages(text: string): string {
   return joinChipValues(
-    text.replace(/^\s*!\[[^\]]*\]\([^)]*\)\s*$/gm, "").replace(/<img\b[^>]*>/gi, ""),
+    text
+      .replace(/^[ \t]*!\[[^\]\n]*\]\(.*\)[ \t]*$/gm, "")
+      .replace(/<img\b[^>]*>/gi, "")
+      // La portada subraya las etiquetas («<u>**RAZA:</u>** Elfa») y pone el título entre comillas
+      .replace(/<\/?u>/gi, "")
+      .replace(/^(\*\*[^*\n:]{1,30}:\*\*)[ \t]*[“”"«]([^“”"«»\n]+)[“”"»][ \t|]*$/gm, "$1 $2"),
   );
 }
 
+/** Las habilidades: la página de habilidades y todas las que cuelgan de ella, cada título con texto es una. */
 function skillAbilities(plan: ImportPlan, root: PageDraft): AbilityDraft[] {
   const out: AbilityDraft[] = [];
   const visit = (page: PageDraft, fallback: string | null) => {
@@ -135,14 +171,30 @@ function skillAbilities(plan: ImportPlan, root: PageDraft): AbilityDraft[] {
   return out;
 }
 
+/** «Magia» puede ser una lista de hechizos o pura historia: solo entra lo que está escrito como habilidad. */
+const isSpell = (ability: AbilityDraft) =>
+  /habilidad|hechizo|conjuro/.test(normalizar(ability.category ?? "")) ||
+  /^\s*(descripci[oó]n de habilidad|efecto|costo)\s*:/im.test(ability.description);
+
 export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
   const roots = plan.pages.filter((p) => p.parentKey === null && p.kind === "page" && p.source);
   const find = (...names: string[]) => plan.pages.find((p) => titleIs(p, ...names));
-  const principal = roots.length === 1 ? roots[0]! : null;
   const stats = find("estadisticas");
-  const basic = find("informacion basica");
+  const basic = find("informacion basica", "informacion personal");
   const inventory = find("inventario");
   const skills = find("habilidades y rasgos", "habilidades");
+  const magic = find("magia");
+  const above = (page: PageDraft | undefined): PageDraft[] => {
+    const parent = page && plan.pages.find((p) => p.key === page.parentKey);
+    return parent ? [parent, ...above(parent)] : [];
+  };
+  // La portada: la única raíz o, si quedaron páginas sueltas, la página de la que cuelgan las secciones
+  const principal =
+    roots.length === 1
+      ? roots[0]!
+      : (above(stats ?? basic ?? skills ?? inventory)
+          .filter((p) => p.kind === "page" && p.source)
+          .at(-1) ?? null);
   const found = inventoryItems(plan.tables);
   const items = found.items;
   // Un inventario que solo tenía la plantilla ya se descartó como tabla: cuenta igual
@@ -154,13 +206,16 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
   // Una foto no es un valor de campo: se quita la línea de la imagen (la foto viaja con la página)
   const noImages = (text: string | undefined) =>
     text === undefined ? null : textWithoutImages(text);
+  const cover = coverBoxes(principal?.source ?? "");
   const sources = {
-    principal: noImages(principal?.source),
+    principal: principal && `${noImages(principal.source)}\n\n${cover.lines}`,
     estadisticas: noImages(stats?.source),
     basica: noImages(basic?.source),
     inventario: inventory?.source ? economyLines(inventory.source) : null,
   };
   const abilities = skills ? skillAbilities(plan, skills) : [];
+  if (magic && !(skills && above(magic).includes(skills)))
+    abilities.push(...skillAbilities(plan, magic).filter(isSpell));
   const empty: SheetPlan = {
     file: null,
     summary: null,
@@ -170,7 +225,7 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
     templateRows,
     sourceTitles: [],
   };
-  if (!stats && !basic && !inventory && !skills) return empty;
+  if (!stats && !basic && !inventory && !skills && abilities.length === 0) return empty;
 
   const built = armarFicha(sources, { fichaId: sheetId }) as unknown as {
     archivo: {
@@ -183,9 +238,10 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
     recordatorios: string[];
     resumen: { valores: number; nuevos: number; notas: number };
   };
+  const reminders = [...new Set([...cover.states, ...built.recordatorios])].slice(0, 30);
   const notes = [...built.archivo.notas];
   if (built.resumen.valores === 0 && built.archivo.nuevos.length === 0 && notes.length === 0) {
-    return { ...empty, reminders: built.recordatorios };
+    return { ...empty, reminders };
   }
   const file = {
     formato: built.archivo.formato,
@@ -208,9 +264,9 @@ export function buildSheetPlan(plan: ImportPlan, sheetId: string): SheetPlan {
     },
     items,
     abilities,
-    reminders: built.recordatorios,
+    reminders,
     templateRows,
-    sourceTitles: [stats, basic, inventory, skills]
+    sourceTitles: [stats, basic, inventory, skills, magic]
       .filter((p): p is PageDraft => Boolean(p))
       .map((p) => p.title),
   };
