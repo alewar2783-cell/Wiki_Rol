@@ -639,8 +639,9 @@ export const es = {
   // «Trabajar con mi IA»: el archivo de la ficha y sus instrucciones (PR 1 de la ficha con tu IA)
   sheetAi: {
     title: "Trabajar con mi IA",
+    ask: "Preguntarle a mi IA",
     intro:
-      "Descarga un archivo con tu ficha y dáselo a tu IA junto con tus notas (de Notion, Google Docs u Obsidian): ella completa los datos y tú los revisas. Si usas un chat, adjunta el archivo y tu ficha vieja, o toca «Copiar todo» y pega el texto en el chat junto con tus notas. La app no usa ninguna IA ni guarda claves.",
+      "Para preguntarle algo o pedirle un cambio, usa el chat. Para pasar una ficha entera, descarga un archivo con tu ficha y dáselo a tu IA junto con tus notas (de Notion, Google Docs u Obsidian): ella completa los datos y tú los revisas. Si usas un chat, adjunta el archivo y tu ficha vieja, o toca «Copiar todo» y pega el texto en el chat junto con tus notas.",
     download: "Descargar",
     copy: "Copiar todo",
     copied: "Copiado",

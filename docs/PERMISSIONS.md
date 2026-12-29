@@ -431,7 +431,7 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 - Un agente actúa **con la identidad de quien lo conectó** y con los permisos (scopes) de su conexión, que solo pueden **reducir** lo que ese usuario puede hacer.
 - El agente **nunca** escribe directamente: crea `proposals`, también en la wiki. Nada existe ni cambia hasta que la persona lo aprueba. Las RPC del MCP rechazan cambios de visibilidad, borrados definitivos y aprobaciones.
 - Freno: máximo de operaciones por conversación; si una propuesta borra mucho (300 letras o 3 párrafos), la revisión lo advierte.
-- Llaves: las emite Supabase Auth y la app no las guarda. La conexión vence (30 días, 90 como máximo), es para un solo mundo y se corta desde «Conectar mi IA», al salir del mundo o al vencer. El corte vale desde el pedido siguiente.
+- Llaves: las emite Supabase Auth y la app no las guarda. La conexión vence (30 días, 90 como máximo), es para un solo mundo y se corta desde «Mi IA», al salir del mundo o al vencer. El corte vale desde el pedido siguiente.
 
 **Cómo lo impone la base (T10a).** La llave de una IA es una sesión de la persona con una marca, `client_id`. Sin frenos tendría todos sus permisos:
 
@@ -448,6 +448,16 @@ El simulador **no guarda nada**: corre en el navegador sobre copias de las ficha
 - El permiso solo se puede mandar a Claude o a un programa de la propia computadora (Claude Code). Cualquier otra dirección se rechaza.
 - Conexiones: cada persona ve y corta solo las suyas.
 - Qué se intentó y qué pasó: [PRUEBA-IA](PRUEBA-IA.md).
+
+**El chat «Mi IA» (AI-09).** Es una IA más: usa su propia llave con `client_id`, nunca la sesión de la persona, y lee solo por `/api/mcp`. Valen todos los límites de esta sección.
+
+| Regla | Cómo |
+|---|---|
+| Dar el permiso | «Permitir» hace en el servidor (`connectAssistant`) el mismo recorrido OAuth que Claude, con `connect_agent` y para un solo mundo. Dura 90 días |
+| La clave de la IA | Solo en el navegador, y va directo a esa empresa en una cabecera. Nunca a nuestro servidor. La llave de la wiki tampoco le llega a la empresa |
+| Cortar | «Borrar mi clave y la charla» y cerrar sesión cortan el permiso en la base y borran lo guardado |
+| Órdenes escondidas en un texto | La respuesta se dibuja sin imágenes ni enlaces a otros sitios: no hay forma de que saque datos por una dirección |
+| «Ver como…» | El chat no se ofrece: leería con la vista del GM |
 
 **Qué lee (T10b).** Las funciones `ai_…` corren con la RLS de la persona y, además, recortan:
 

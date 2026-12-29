@@ -28,7 +28,7 @@ Consultado el 2026-12-23. Cambia seguido: volver a mirar antes de programar.
 
 ## Cómo se ve
 
-1. En el menú de la cuenta, **«Conectar mi IA»** muestra la dirección para copiar y los pasos, con capturas.
+1. En el menú de la cuenta, **«Mi IA»** muestra la dirección para copiar y los pasos, con capturas.
 2. Claude abre la wiki, que pregunta: qué mundo, si puede solo leer o también proponer, y por cuánto tiempo (30 días por defecto, 90 como máximo).
 3. La lista de conexiones muestra el nombre, cuándo se usó por última vez y **«Desconectar»**, que corta en el momento.
 4. Lo que la IA propone aparece como **«Pendiente de revisión»** en la ficha o el diario, con el antes y el después. Se aprueba todo, una parte o nada.

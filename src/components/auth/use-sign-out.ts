@@ -1,11 +1,13 @@
 "use client";
 
 import { useTransition } from "react";
+import { clearAssistant, savedConnections } from "@/lib/assistant/clear";
 import { clearAudioData } from "@/lib/audio/clear-audio-data";
 import { clearBestiaryDrafts } from "@/lib/bestiary/draft-storage";
 import { clearSavedFights } from "@/lib/combat/saved-fights";
 import { clearOfflineCopies } from "@/lib/offline/clear-offline-copies";
 import { loadSignOut } from "@/lib/offline/load";
+import { disconnectAssistant } from "@/server/actions/assistant";
 import { signOut } from "@/server/actions/auth";
 
 // Cerrar sesión. Después se RECARGA la página entera en vez de navegar dentro de la app:
@@ -22,7 +24,11 @@ export function useSignOut(account: string) {
       await clearOfflineCopies(); // ni las copias para leer sin internet
       clearSavedFights(); // y las peleas que guardó el GM tampoco
       clearBestiaryDrafts(); // ni lo que dejó a medio armar en el bestiario
+      // Su IA tampoco sigue pudiendo leer: se corta el permiso, y después se borra
+      await disconnectAssistant(savedConnections()).catch(() => {});
+      clearAssistant(); // ni la clave de su IA ni lo que charló con ella
       await signOut();
+      clearAssistant(); // por si justo llegó una respuesta y la guardó
       window.location.replace("/");
     });
   return { pending, run };

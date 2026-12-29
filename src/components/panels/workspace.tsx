@@ -57,6 +57,8 @@ type WorkspaceApi = {
   /** Abrir en el panel activo, en uno dado, o al lado. */
   open: (href: string, at?: number | "beside") => void;
   /** Abrir al lado del panel `from`. */
+  /** El GM está mirando con «Ver como…». */
+  viewingAs: boolean;
   openBeside: (href: string, from: number) => void;
   close: (index: number) => void;
   goHome: () => void;
@@ -422,6 +424,7 @@ export function WorkspaceProvider({
       open,
       openBeside,
       close,
+      viewingAs,
       goHome,
       pin,
       openTab,

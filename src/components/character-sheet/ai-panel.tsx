@@ -1,5 +1,7 @@
 "use client";
 
+import { useOpenAssistant } from "@/components/assistant/use-open-assistant";
+import { BrainIcon } from "@/components/icons/brain";
 import { CheckIcon } from "@/components/icons/check";
 import { CopyIcon } from "@/components/icons/copy";
 import { DownloadSimpleIcon } from "@/components/icons/download-simple";
@@ -12,6 +14,8 @@ import { esSheetImport } from "@/i18n/sheet-import";
 // dueño). Botones grandes: se usa mucho desde el celular.
 export function AiPanel({ file, importHref }: { file: string; importHref: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+
+  const openAssistant = useOpenAssistant();
 
   function download() {
     const blob = new Blob([file], { type: "application/json" });
@@ -48,6 +52,13 @@ export function AiPanel({ file, importHref }: { file: string; importHref: string
       <h2 id="sheet-ai-title" className="text-sm font-semibold">
         {es.sheetAi.title}
       </h2>
+      <button
+        type="button"
+        onClick={openAssistant}
+        className="btn btn-primary self-start max-md:h-11"
+      >
+        <BrainIcon size={16} /> {es.sheetAi.ask}
+      </button>
       <p className="text-wiki-muted text-sm">{es.sheetAi.intro}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={download} className={button}>

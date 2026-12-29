@@ -34,7 +34,7 @@ const schema = z.object({
   /** En una ficha la lista y los dados arrancan achicados y se acuerdan aparte: ahí el lugar es de la ficha. */
   sheetList: z.boolean().catch(false),
   sheetDock: z.boolean().catch(false),
-  dockTab: z.enum(["dice", "shortcuts"]).catch("dice"),
+  dockTab: z.enum(["dice", "shortcuts", "ai"]).catch("dice"),
   tabs: z.array(tab).max(MAX_TABS).catch([]),
   currentTab: z.string().nullable().catch(null),
   shortcuts: z.array(z.string()).max(MAX_SHORTCUTS).catch([]),

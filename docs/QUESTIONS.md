@@ -182,7 +182,8 @@
 | B-04 | **Todos** pueden deshacer sus **últimos 5 guardados propios**; el **GM** puede restaurar **cualquier** cambio a cualquier versión anterior. No es pesado si se compactan los autoguardados (AUDIT-08). | 2026-10-23 | SPECS, PERMISSIONS, ROADMAP |
 | K-01 | Pedir información desde una página, **seleccionando una parte**, o con **clic derecho / mantener pulsado** sobre un enlace `???`. El GM ve el **enlace real** en vez de `???`. | 2026-10-22 | SPECS, DATA_MODEL |
 | P-01 | Cambios de IA en la ficha de un jugador: **los aprueba el jugador** y el GM recibe una **notificación** para verificarlos. | 2026-10-22 | SPECS, PERMISSIONS, DATA_MODEL |
-| I-05 | Sin chat integrado: **cada uno usa su propia IA** vía MCP. | 2026-10-22 | SPECS |
+| I-05 | Sin chat integrado: **cada uno usa su propia IA** vía MCP. Cambió con I-06. | 2026-10-22 | SPECS |
+| I-06 | Hay chat integrado, «Mi IA», pero **con la clave de cada uno**: los jugadores no encontraban cómo conectar la suya. La web sigue sin pagar nada. | 2026-12-28 | SPECS |
 | B-02 | Respaldos cifrados con **candado y llave** (`age`): GitHub solo tiene la llave pública; la privada, el GM (gestor de contraseñas + papel). | 2026-10-23 | SPECS, STRUCTURE |
 | B-05 | También se hace respaldo cuando **se cierra sola una sesión automática**. | 2026-10-23 | SPECS, STRUCTURE |
 | N-01 | Basta la **campana** dentro de la web; las notificaciones push en el móvil quedan abiertas para el futuro. | 2026-10-23 | SPECS |

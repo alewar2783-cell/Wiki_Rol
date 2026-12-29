@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { BrainIcon } from "@/components/icons/brain";
 import { CaretRightIcon } from "@/components/icons/caret-right";
 import { DiceFiveIcon } from "@/components/icons/dice-five";
 import { FilmSlateIcon } from "@/components/icons/film-slate";
@@ -22,6 +24,7 @@ import { Shortcuts, ShortcutStrip } from "@/components/panels/shortcuts";
 import { useWorkspace } from "@/components/panels/workspace";
 import { Die, SHAPED_DICE, type ShapedDie } from "@/components/shell/die";
 import { IconButton } from "@/components/shell/ui";
+import { AGENTS_MENU } from "@/i18n/agents-menu";
 import { es } from "@/i18n/es";
 import { isSheet } from "@/lib/panels/sections";
 import { type Pool, poolFormula, withModifier } from "@/lib/dice/pool";
@@ -43,6 +46,7 @@ import { getRealtimeClient } from "@/lib/supabase-browser";
 import { ConfirmButton, SessionControls } from "@/components/sessions/session-controls";
 import { type RolledResult, rollDice } from "@/server/actions/dice";
 import { clearRollLog } from "@/server/actions/sessions";
+import { useOpenAssistant } from "@/components/assistant/use-open-assistant";
 import { useDiceStage } from "./dice-stage";
 import { DiceFaces, RollItem } from "./roll-item";
 
@@ -52,6 +56,15 @@ import { DiceFaces, RollItem } from "./roll-item";
 // páginas; el GM inicia y termina la sesión y puede borrar tiradas (LOG-05, SES-01).
 // Los botones de tirada del texto ([Ataque: 1d20 + @fuerza], DICE-03) se escuchan desde aquí: clic = tirar; clic derecho o
 // mantener pulsado = abrir los modificadores con esa tirada.
+
+// El chat con la IA de cada uno: se baja recién al abrir su pestaña (T8)
+const AssistantPanel = dynamic(
+  () => import("@/components/assistant/assistant-panel").then((module) => module.AssistantPanel),
+  {
+    ssr: false,
+    loading: () => <p className="text-wiki-muted p-3 text-sm">{es.sessions.loading}</p>,
+  },
+);
 
 type Pending = { formula: string; label: string; sourcePageId?: string };
 
@@ -151,6 +164,7 @@ export function Dock({
   blockedReason: string | null;
 }) {
   const { state, update, sheet, setSheet, main } = useWorkspace();
+  const openAssistant = useOpenAssistant();
   const stage = useDiceStage();
   const onSheet = isSheet(worldSlug, main);
   const docked = onSheet ? state.sheetDock : state.dock;
@@ -382,7 +396,7 @@ export function Dock({
   const strip = docked === null ? "md:flex wide:hidden" : docked ? "md:hidden" : "md:flex";
   const toggle = (dock: boolean) =>
     update((before) => (onSheet ? { ...before, sheetDock: dock } : { ...before, dock }));
-  const tab = (id: "dice" | "shortcuts", label: string) => (
+  const tab = (id: "dice" | "shortcuts" | "ai", label: string) => (
     <button
       type="button"
       aria-pressed={state.dockTab === id}
@@ -738,6 +752,7 @@ export function Dock({
           <div className={`${segments} max-md:flex-1`}>
             {tab("dice", es.dice.title)}
             {tab("shortcuts", es.panels.shortcuts)}
+            {tab("ai", AGENTS_MENU)}
           </div>
           <span className="flex-1 max-md:hidden" />
           <IconButton
@@ -755,17 +770,21 @@ export function Dock({
             onClick={() => setSheet(null)}
           />
         </header>
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain p-2.5 pb-4 text-[15px]">
-          {state.dockTab === "shortcuts" ? (
-            <Shortcuts />
-          ) : (
-            <>
-              {result}
-              {tray("dock")}
-              {log}
-            </>
-          )}
-        </div>
+        {state.dockTab === "ai" ? (
+          <AssistantPanel />
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain p-2.5 pb-4 text-[15px]">
+            {state.dockTab === "shortcuts" ? (
+              <Shortcuts />
+            ) : (
+              <>
+                {result}
+                {tray("dock")}
+                {log}
+              </>
+            )}
+          </div>
+        )}
       </aside>
       <aside
         aria-label={es.panels.dockStrip}
@@ -787,6 +806,7 @@ export function Dock({
         >
           <Die sides={20} className="size-8" />
         </button>
+        <IconButton icon={BrainIcon} label={AGENTS_MENU} onClick={openAssistant} />
         <hr className="border-wiki-border my-0.5 w-6" />
         <ShortcutStrip />
       </aside>

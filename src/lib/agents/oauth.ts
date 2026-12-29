@@ -39,6 +39,8 @@ export function agentOrigin(redirectUri: string): AgentOrigin | null {
 }
 
 export const MCP_PATH = "/api/mcp";
+/** La vuelta del chat «Mi IA». No es una pantalla: el código lo toma el servidor (server/actions/assistant.ts). */
+export const CHAT_CALLBACK_PATH = "/oauth/chat";
 export const RESOURCE_METADATA_PATH = `/.well-known/oauth-protected-resource${MCP_PATH}`;
 
 /** La dirección que la persona pega en Claude. Tiene que ser idéntica en todos lados: Claude la compara. */
