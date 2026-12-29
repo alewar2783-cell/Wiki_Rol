@@ -28,6 +28,7 @@ export function useSignOut(account: string) {
       await disconnectAssistant(savedConnections()).catch(() => {});
       clearAssistant(); // ni la clave de su IA ni lo que charló con ella
       await signOut();
+      clearAssistant(); // por si justo llegó una respuesta y la guardó
       window.location.replace("/");
     });
   return { pending, run };

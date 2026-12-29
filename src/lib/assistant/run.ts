@@ -1,5 +1,5 @@
 import { esAssistantPrompt as prompt } from "@/i18n/assistant-prompt";
-import { providers, type ToolDef, type ToolResult } from "./providers";
+import { ProviderError, providers, type ToolDef, type ToolResult } from "./providers";
 import type { ChatMessage, Setup } from "./storage";
 import type { WikiClient } from "./wiki";
 
@@ -48,15 +48,22 @@ export async function answerQuestion({
 
   let proposed = false;
   for (let round = 0; ; round++) {
-    const step = await provider.ask({
-      key: setup.key,
-      model: setup.model,
-      system,
-      turns,
-      tools: start.tools,
-      final: round >= MAX_ROUNDS,
-      signal,
-    });
+    const step = await provider
+      .ask({
+        key: setup.key,
+        model: setup.model,
+        system,
+        turns,
+        tools: start.tools,
+        final: round >= MAX_ROUNDS,
+        signal,
+      })
+      .catch((error: unknown) => {
+        // La propuesta ya está guardada: con «Probar de nuevo» quedaría dos veces
+        if (proposed && error instanceof ProviderError) return null;
+        throw error;
+      });
+    if (!step) return { text: prompt.proposedOnly, proposed };
     if (step.calls.length === 0 || round >= MAX_ROUNDS) {
       return { text: step.text.trim() || prompt.gaveUp, proposed };
     }

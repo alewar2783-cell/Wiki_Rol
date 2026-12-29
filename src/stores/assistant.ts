@@ -14,11 +14,12 @@ import {
   writeSetup,
 } from "@/lib/assistant/storage";
 import { disconnectAssistant } from "@/server/actions/assistant";
-import { LinkLost, WikiDown, wikiClient } from "@/lib/assistant/wiki";
+import { LinkLost, WikiDown, WikiLimit, wikiClient } from "@/lib/assistant/wiki";
 
 // La charla con «Mi IA». Vive acá y no en el panel: cambiar a «Dados» mientras piensa no corta la respuesta.
 
-export type AssistantProblem = ProviderProblem | "link_lost" | "wiki_down" | "still_linked";
+export type AssistantProblem =
+  ProviderProblem | "link_lost" | "wiki_down" | "wiki_limit" | "still_linked";
 type Place = { title: string; id: string | null } | null;
 
 type State = {
@@ -50,6 +51,7 @@ const empty = { messages: [], busy: false, tool: null, problem: null };
 function problemOf(error: unknown): AssistantProblem {
   if (error instanceof ProviderError) return error.reason;
   if (error instanceof LinkLost) return "link_lost";
+  if (error instanceof WikiLimit) return "wiki_limit";
   return error instanceof WikiDown || error instanceof TypeError ? "wiki_down" : "failed";
 }
 

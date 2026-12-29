@@ -11,5 +11,6 @@ export const esAssistantPrompt = {
     `La persona tiene abierto «${title}»${id ? ` (id ${id})` : ""}. Si dice «esto» o «esta página», habla de eso.`,
   tooMany: "Son demasiados pedidos juntos. Pedí este de nuevo si hace falta.",
   cut: "[Sigue, pero no entra. Pedí la parte que falta con «desde».]",
+  proposedOnly: "Te dejé un cambio propuesto, pero no pude terminar de contestar. Podés revisarlo.",
   gaveUp: "No llegué a una respuesta. Probá con una pregunta más concreta.",
 };

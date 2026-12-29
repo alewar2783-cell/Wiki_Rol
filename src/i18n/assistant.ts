@@ -116,6 +116,7 @@ export const esAssistant = {
     link_lost: "El permiso para leer la wiki venció o se cortó. Volvé a darlo.",
     still_linked:
       "Se borró de este navegador, pero no se pudo cortar el permiso. Desconectala en la página «Mi IA».",
+    wiki_limit: "Leyó mucho de la wiki y llegó al tope. Esperá media hora y seguí.",
     wiki_down: "La wiki no pudo contestar. Probá de nuevo en un momento.",
   } satisfies Record<AssistantProblem, string>,
 };

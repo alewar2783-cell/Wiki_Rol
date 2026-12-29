@@ -9,6 +9,8 @@ import type { WikiLink } from "./storage";
 /** La llave no sirve más (vencida o desconectada): hay que volver a permitir. */
 export class LinkLost extends Error {}
 export class WikiDown extends Error {}
+/** Llegó al tope de pedidos (docs/PERMISSIONS.md §5.1). */
+export class WikiLimit extends Error {}
 
 type LinkStore = { read: () => WikiLink | null; write: (link: WikiLink) => void };
 
@@ -65,6 +67,7 @@ export function wikiClient(store: LinkStore, signal?: AbortSignal) {
       response = await send(fresh, method, params);
       if (response.status === 401) throw new LinkLost();
     }
+    if (response.status === 429) throw new WikiLimit();
     if (!response.ok) throw new WikiDown();
     const answer = (await response.json()) as {
       result?: Record<string, unknown>;

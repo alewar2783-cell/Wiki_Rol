@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { providers, type Step } from "./providers";
+import { ProviderError, providers, type Step } from "./providers";
 import { answerQuestion, MAX_ROUNDS } from "./run";
 import type { ChatMessage } from "./storage";
 
@@ -48,6 +48,16 @@ describe("una pregunta", () => {
       });
       expect(answer.proposed).toBe(!isError);
     }
+  });
+
+  it("si la IA falla después de proponer, la propuesta no se pierde ni se repite", async () => {
+    const ask = vi.spyOn(providers.gemini, "ask");
+    ask
+      .mockResolvedValueOnce(call("proponer_en_mi_ficha"))
+      .mockRejectedValueOnce(new ProviderError("busy"));
+    const answer = await answerQuestion({ setup, wiki: wiki(), start, messages, place: null });
+    expect(answer.proposed).toBe(true);
+    expect(answer.text).toContain("propuesto");
   });
 
   it("no da vueltas para siempre: la última tiene que contestar", async () => {
