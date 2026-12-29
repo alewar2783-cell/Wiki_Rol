@@ -42,10 +42,11 @@ export function AssistantPanel() {
       )}
       {setup ? (
         <AllowStep
+          key={worldSlug}
           worldSlug={worldSlug}
           worldName={worldName}
           isGm={isGm}
-          onReady={store.saveLink}
+          onReady={(link) => store.saveLink(userId, worldSlug, link)}
           onChangeKey={() => store.saveSetup(null)}
         />
       ) : (

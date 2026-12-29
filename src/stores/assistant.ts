@@ -35,7 +35,8 @@ type State = {
   problem: AssistantProblem | null;
   load: (user: string, world: string) => void;
   saveSetup: (setup: Setup | null) => void;
-  saveLink: (link: WikiLink | null) => void;
+  /** Con de quién y de qué mundo es: pudo cambiar de mundo mientras se conectaba. */
+  saveLink: (user: string, world: string, link: WikiLink) => void;
   send: (text: string, place: Place) => Promise<void>;
   retry: (place: Place) => Promise<void>;
   stop: () => void;
@@ -138,9 +139,9 @@ export const useAssistantStore = create<State>((set, get) => {
       writeSetup(get().user, setup);
       set({ setup, problem: null });
     },
-    saveLink(link) {
-      writeLink(get().user, get().world, link);
-      set({ link, problem: null });
+    saveLink(user, world, link) {
+      writeLink(user, world, link);
+      if (get().user === user && get().world === world) set({ link, problem: null });
     },
     async send(text, place) {
       const { user, world, messages, busy } = get();
