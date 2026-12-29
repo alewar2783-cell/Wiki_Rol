@@ -88,9 +88,19 @@ test("pregunta, lee la wiki con sus límites, propone y se borra todo", async ({
   expect(read[0]).toContain("Lyra");
   expect(read[0]).not.toContain('"error"');
 
+  // La llave de la wiki vence a la hora: con una vencida, la renueva solo y sigue
+  await ana.evaluate(() => {
+    const key = Object.keys(localStorage).find((one) => one.startsWith("wiki:ia:llave:"))!;
+    const link = JSON.parse(localStorage.getItem(key)!) as { accessToken: string };
+    localStorage.setItem(key, JSON.stringify({ ...link, accessToken: "vencida" }));
+  });
+  await dock.getByLabel("Tu pregunta").fill("¿Y ahora?");
+  await dock.getByLabel("Tu pregunta").press("Enter");
+  await expect(chat.locator("strong")).toHaveCount(2);
+
   // Sigue ahí al recargar, y sin volver a pedir permiso
   await ana.reload();
-  await expect(chat.getByText("Una idea")).toBeVisible();
+  await expect(chat.getByText("Una idea").first()).toBeVisible();
 
   await ana.unroute("https://generativelanguage.googleapis.com/**");
   const wrote = await fakeGemini(ana, {
