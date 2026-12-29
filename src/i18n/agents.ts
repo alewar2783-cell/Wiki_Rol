@@ -1,25 +1,97 @@
-// Textos de «Conectar mi IA» y del permiso (T10a). Aparte de es.ts para que leer una página no los baje.
+// Textos de «Mi IA» y del permiso (T10a). Aparte de es.ts para que leer una página no los baje.
 export const esAgents = {
-  title: "Conectar mi IA",
+  title: "Mi IA",
   back: "Volver a mis mundos",
   loading: "Cargando…",
-  intro: "Conectá tu Claude a un mundo. Usa tu propia cuenta de Claude, también la gratis.",
-  soon: "Lee lo mismo que vos en un mundo: la wiki, tu ficha y tu diario. También puede proponer cambios en tu ficha y tu diario: nada cambia hasta que los aprobás. Si dirigís el mundo, propone páginas y cambios en la wiki.",
-  unavailable: "Conectar una IA todavía no está disponible.",
-  address: "Dirección para Claude",
+  intro: "Preguntale a una IA por tu ficha o el mundo, pedile ideas o que te prepare un cambio.",
+  soon: "Lee lo mismo que ves vos. Nunca cambia nada sola: propone, y vos lo aprobás o lo descartás.",
+  unavailable: "Conectar una IA no está disponible en este momento.",
   copy: "Copiar",
-  copied: "Copiada",
-  stepsTitle: "Cómo se conecta",
-  steps: [
-    "En Claude, desde la web o la app de la computadora, abrí «Customize» y después «Connectors».",
-    "Elegí agregar un conector propio («Add custom connector») y pegá la dirección de arriba.",
-    "Tocá «Connect». Se abre la wiki y te pregunta qué mundo y qué puede hacer.",
-    "Después también funciona en la app de Claude del celular.",
-  ],
-  freeNote: "Con la cuenta gratis de Claude podés tener un solo conector propio.",
+  copied: "Copiado",
+  pdf: "Abrir la guía en PDF",
+  which: {
+    title: "¿Cuál uso?",
+    rows: [
+      ["Quiero algo gratis y rápido", "El chat de la wiki", "#chat"],
+      ["Ya uso Claude", "Claude", "#claude"],
+      ["Uso Claude Code en la computadora", "Claude Code", "#claude-code"],
+    ],
+  },
+  chat: {
+    title: "El chat de la wiki",
+    body: "Anda en la computadora y en el celular. No hay que instalar nada.",
+    steps: [
+      "Entrá a tu mundo y tocá «Mi IA» en el panel de la derecha, al lado de «Dados». En el celular, tocá primero el dado flotante.",
+      "Dejá elegido Gemini y tocá «Sacar mi clave gratis en Google». Entrá con tu cuenta de Google, tocá «Create API key» y copiá la clave.",
+      "Volvé a la wiki, pegá la clave y tocá «Seguir».",
+      "Tocá «Permitir». Listo: ya podés preguntar.",
+    ],
+  },
+  claude: {
+    title: "Claude",
+    body: "Funciona con cualquier cuenta. Con la gratis podés tener un solo conector propio.",
+    address: "La dirección de la wiki",
+    steps: [
+      "Copiá la dirección de acá abajo.",
+      "En la computadora, abrí Claude en «Customize» y después «Connectors».",
+      "Tocá «Add» y «Add custom connector». Pegá la dirección y confirmá con «Add».",
+      "Tocá «Connect». Se abre la wiki: elegí tu mundo y «Leer y proponer cambios», y tocá «Permitir».",
+      "En un chat de Claude, tocá «+», después «Connectors», y dejá prendida la wiki. Después también anda en el celular.",
+    ],
+    open: "Abrir los conectores de Claude",
+  },
+  code: {
+    title: "Claude Code",
+    body: "Para quien ya lo tiene instalado. Se hace una sola vez.",
+    steps: [
+      "Copiá este comando, pegalo en la terminal y apretá Enter.",
+      "Abrí Claude Code, escribí /mcp, elegí «wiki-rol» y seguí los pasos para entrar.",
+      "Se abre la wiki: elegí tu mundo y tocá «Permitir».",
+    ],
+    command: (address: string) =>
+      `claude mcp add --transport http wiki-rol --scope user ${address}`,
+  },
+  ask: {
+    title: "Qué le podés pedir",
+    rows: [
+      ["Tu ficha", "¿Qué habilidad me conviene mejorar?"],
+      ["El mundo", "¿Qué sabemos de este lugar?"],
+      ["Un cambio", "Subí mi fuerza a 14 y agregá una soga al inventario"],
+      ["Tu diario", "Escribí un resumen de la última sesión en mi diario"],
+      ["Ideas", "Dame tres ideas para el trasfondo de mi personaje"],
+    ],
+  },
+  approve: {
+    title: "Cómo se aprueba un cambio",
+    body: "Lo que propone queda en «Propuestas de mi IA». Ahí ves el antes y el después, y aprobás todo, una parte o nada. Hasta que no lo aprobás, no cambia nada.",
+  },
+  privacy: {
+    title: "Tus datos",
+    items: [
+      "En el chat, tu clave y lo que charlás quedan solo en tu navegador. Se borran desde «Opciones» o al cerrar sesión.",
+      "Tu clave es como una contraseña: no la compartas ni la uses en una computadora ajena.",
+      "Lo que preguntás y lo que la IA lee de la wiki pasa por la empresa de esa IA. Con la clave gratis de Gemini, Google puede usarlo para mejorar sus productos.",
+      "No lee los diarios de los demás, aunque los compartan con vos. Si dirigís el mundo, sí lee los secretos.",
+    ],
+  },
+  trouble: {
+    title: "Si algo falla",
+    rows: [
+      ["«La clave no sirve»", "Copiala de nuevo, entera y sin espacios."],
+      [
+        "«Se te acabó la cuota»",
+        "La clave gratis tiene un tope. Esperá un rato o elegí otro modelo en «Opciones».",
+      ],
+      ["Contesta algo que no es", "Se puede equivocar. Pedile que diga en qué página lo leyó."],
+      [
+        "Dice que no puede proponer",
+        "Le diste permiso solo para leer. Desconectala acá abajo y volvé a conectarla. En el chat, borrá la clave en «Opciones» y empezá de nuevo.",
+      ],
+    ],
+  },
   guide: {
     title: "Instrucciones para la IA",
-    body: "Opcional. Le explican cómo usar la wiki y que no invente historia. Agregá el archivo a un proyecto de Claude o adjuntalo en el chat.",
+    body: "Opcional, para Claude. Le explican cómo usar la wiki y que no invente historia. Agregá el archivo a un proyecto o adjuntalo en el chat.",
     download: "Descargar las instrucciones",
   },
   list: {

@@ -455,7 +455,7 @@ Orden acordado (I-08): primero MCP, después Markdown.
 | AI-06 | Todo lo que hace una IA queda en la **auditoría** (AUDIT-01) marcado con el nombre de la conexión y agrupado por conversación, para **deshacerlo entero** (ROLL-01). | P2 |
 | AI-07 | **Instrucciones para IA ("skill")**: archivo descargable con cómo usar la wiki (herramientas, reglas: proponer en vez de cambiar, pedir conocimiento, no inventar lore como si fuera canon). Formatos para Claude y para las demás IAs. | P2 |
 | AI-08 | **Exportar a bóveda Markdown estilo Obsidian**, manual (.zip) (I-06): carpetas = árbol, un `.md` por página, propiedades en el *frontmatter*, menciones como `[[enlaces]]`, imágenes en `adjuntos/`. **Sin secretos** (I-07): solo lo visible para todos, o lo que ve una participación concreta si la exporta un jugador. | P2 |
-| AI-09 | Chat de IA **dentro** de la web: descartado (I-05): cada uno usa su propia IA vía MCP y la web no paga nada. | — |
+| AI-09 | Chat de IA **dentro** de la web («Mi IA», panel derecho), **con la clave de cada uno** (I-06): Gemini gratis, OpenAI, Claude u OpenRouter. La clave y la charla quedan en el navegador; la web no paga nada ni las recibe. Lee y propone con los mismos límites que una IA conectada por MCP. | Should |
 
 ### 7.3 Auditoría, historial, respaldos y recuperación
 

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Preguntale a tu IA en la wiki</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          11pt/1.5 "Segoe UI",
+          "Noto Sans",
+          sans-serif;
+        color: #24242c;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, serif;
+        color: #8b2d2d;
+        line-height: 1.2;
+        margin: 0;
+        break-after: avoid;
+      }
+      h1 {
+        font-size: 26pt;
+      }
+      h2 {
+        font-size: 18pt;
+        margin-bottom: 3mm;
+      }
+      h3 {
+        font-size: 11.5pt;
+        margin: 0;
+      }
+      p {
+        margin: 1mm 0;
+      }
+      .lead {
+        color: #555;
+        font-size: 12.5pt;
+        margin: 2mm 0 5mm;
+      }
+      .page {
+        break-before: page;
+      }
+      .part {
+        margin-top: 8mm;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5mm;
+        margin-bottom: 7mm;
+      }
+      .card {
+        border: 1px solid #ddcfcf;
+        background: #fdf9f9;
+        border-radius: 6px;
+        padding: 4mm;
+      }
+      .card h3 {
+        color: #8b2d2d;
+      }
+      .step {
+        display: grid;
+        grid-template-columns: 9mm 1fr;
+        gap: 4mm;
+        margin: 4mm 0;
+        break-inside: avoid;
+      }
+      .step > b {
+        width: 9mm;
+        height: 9mm;
+        border-radius: 50%;
+        background: #8b2d2d;
+        color: #fff;
+        text-align: center;
+        line-height: 9mm;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 62mm;
+        gap: 8mm;
+        align-items: start;
+        break-inside: avoid;
+      }
+      img {
+        display: block;
+        width: 100%;
+        border: 1px solid #333;
+        border-radius: 6px;
+        margin-top: 2mm;
+      }
+      kbd {
+        font:
+          600 10.5pt "Segoe UI",
+          sans-serif;
+        border: 1px solid #c9b1b1;
+        background: #fbf1f0;
+        border-radius: 4px;
+        padding: 0 1.5mm;
+      }
+      .note {
+        background: #fef5da;
+        border-left: 4px solid #fcc83a;
+        padding: 3mm 4mm;
+        margin: 5mm 0;
+        break-inside: avoid;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td {
+        border-bottom: 1px solid #e5dada;
+        padding: 2mm 3mm 2mm 0;
+        vertical-align: top;
+      }
+      td:first-child {
+        font-weight: 600;
+        width: 45mm;
+      }
+      ul {
+        margin: 1mm 0;
+        padding-left: 5mm;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Preguntale a tu IA en la wiki</h1>
+    <p class="lead">
+      Sobre tu ficha o el mundo. También te da ideas y te prepara cambios. Nada cambia hasta que vos
+      lo aprobás.
+    </p>
+    <div class="cards">
+      <div class="card">
+        <h3>Quiero algo gratis y rápido</h3>
+        <p>El chat de la wiki, con Gemini. Página 1.</p>
+      </div>
+      <div class="card">
+        <h3>Ya uso Claude</h3>
+        <p>Conectalo a la wiki. Página 4.</p>
+      </div>
+      <div class="card">
+        <h3>Uso Claude Code</h3>
+        <p>Un solo comando. Página 4.</p>
+      </div>
+    </div>
+
+    <h2>El chat de la wiki</h2>
+    <p>Anda en la compu y en el celular. No hay que instalar nada.</p>
+    <div class="step">
+      <b>1</b>
+      <div>
+        <h3>Entrá a tu mundo y tocá <kbd>Mi IA</kbd></h3>
+        <p>
+          Está en el panel de la derecha, al lado de «Dados». En el celular, tocá primero el dado
+          flotante.
+        </p>
+        <img src="{{where}}" alt="" />
+      </div>
+    </div>
+
+    <div class="page row">
+      <div>
+        <div class="step">
+          <b>2</b>
+          <div>
+            <h3>Sacá tu clave gratis</h3>
+            <p>
+              Dejá elegido Gemini y tocá <kbd>Sacar mi clave gratis en Google</kbd>. Entrá con tu
+              cuenta de Google, tocá <kbd>Create API key</kbd> y copiá la clave. No hace falta
+              tarjeta.
+            </p>
+          </div>
+        </div>
+        <div class="step">
+          <b>3</b>
+          <div>
+            <h3>Pegala en la wiki</h3>
+            <p>Pegá la clave en «Tu clave» y tocá <kbd>Seguir</kbd>.</p>
+          </div>
+        </div>
+        <div class="note">
+          <b>La clave es como una contraseña.</b> No se la pases a nadie ni la uses en una compu
+          ajena. Queda guardada solo en tu navegador.
+        </div>
+      </div>
+      <img src="{{key}}" alt="" />
+    </div>
+    <div class="row part">
+      <div class="step">
+        <b>4</b>
+        <div>
+          <h3>Tocá <kbd>Permitir</kbd></h3>
+          <p>
+            Tu IA lee lo mismo que ves vos, y nada más. Si dejás tildado «También puede proponer
+            cambios», te los puede preparar.
+          </p>
+          <p>Listo: esto se hace una sola vez en cada aparato.</p>
+        </div>
+      </div>
+      <img src="{{allow}}" alt="" />
+    </div>
+
+    <div class="page row">
+      <div>
+        <h2>Preguntar y pedir cambios</h2>
+        <table>
+          <tr>
+            <td>Tu ficha</td>
+            <td>¿Qué habilidad me conviene mejorar?</td>
+          </tr>
+          <tr>
+            <td>El mundo</td>
+            <td>¿Qué sabemos de este lugar?</td>
+          </tr>
+          <tr>
+            <td>Un cambio</td>
+            <td>Subí mi fuerza a 14 y agregá una soga al inventario</td>
+          </tr>
+          <tr>
+            <td>Tu diario</td>
+            <td>Escribí un resumen de la última sesión en mi diario</td>
+          </tr>
+          <tr>
+            <td>Ideas</td>
+            <td>Dame tres ideas para mi trasfondo</td>
+          </tr>
+        </table>
+        <p>Si decís «esta página», sabe cuál tenés abierta.</p>
+        <p>Para que escriba en tu diario, abrí el diario una vez en la wiki.</p>
+      </div>
+      <img src="{{chat}}" alt="" />
+    </div>
+    <div class="part">
+      <h2>Aprobar un cambio</h2>
+      <p>
+        Tocá <kbd>Revisar la propuesta</kbd>. Ves cómo quedaría y aprobás todo, una parte o nada.
+        Hasta entonces no cambia nada.
+      </p>
+      <img src="{{review}}" alt="" />
+    </div>
+
+    <div class="page">
+      <h2>Claude</h2>
+      <p>Funciona con cualquier cuenta. Con la gratis podés tener un solo conector propio.</p>
+      <div class="step">
+        <b>1</b>
+        <div>
+          <h3>Copiá la dirección de la wiki</h3>
+          <p>
+            En la wiki, tocá tu cuenta (arriba a la derecha) y <kbd>Mi IA</kbd>. En la parte
+            «Claude» está la dirección, con el botón <kbd>Copiar</kbd>.
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <b>2</b>
+        <div>
+          <h3>Agregala en Claude</h3>
+          <p>
+            En la compu, abrí Claude en <kbd>Customize</kbd> y después <kbd>Connectors</kbd>. Tocá
+            <kbd>Add</kbd> y <kbd>Add custom connector</kbd>, pegá la dirección y confirmá con
+            <kbd>Add</kbd>.
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <b>3</b>
+        <div>
+          <h3>Dale permiso</h3>
+          <p>
+            Tocá <kbd>Connect</kbd>. Se abre la wiki: elegí tu mundo y «Leer y proponer cambios», y
+            tocá <kbd>Permitir</kbd>.
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <b>4</b>
+        <div>
+          <h3>Usala en un chat</h3>
+          <p>
+            Tocá <kbd>+</kbd>, después <kbd>Connectors</kbd>, y dejá prendida la wiki. Después
+            también anda en el celular.
+          </p>
+        </div>
+      </div>
+      <h2 class="part">Claude Code</h2>
+      <p>Para quien ya lo tiene instalado.</p>
+      <div class="step">
+        <b>1</b>
+        <div>
+          <h3>Copiá el comando y pegalo en la terminal</h3>
+          <p>Está en la misma página «Mi IA» de la wiki, en la parte «Claude Code».</p>
+        </div>
+      </div>
+      <div class="step">
+        <b>2</b>
+        <div>
+          <h3>Entrá</h3>
+          <p>Abrí Claude Code, escribí <kbd>/mcp</kbd>, elegí <b>wiki-rol</b> y seguí los pasos.</p>
+        </div>
+      </div>
+      <div class="step">
+        <b>3</b>
+        <div>
+          <h3>Dale permiso</h3>
+          <p>Se abre la wiki: elegí tu mundo y tocá <kbd>Permitir</kbd>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="page">
+      <h2>Tus datos</h2>
+      <ul>
+        <li>
+          En el chat, tu clave y lo que charlás quedan solo en tu navegador. Se borran desde
+          «Opciones» o al cerrar sesión.
+        </li>
+        <li>
+          Lo que preguntás y lo que la IA lee de la wiki pasa por la empresa de esa IA. Con la clave
+          gratis de Gemini, Google puede usarlo para mejorar sus productos.
+        </li>
+        <li>No lee los diarios de los demás, aunque los compartan con vos.</li>
+      </ul>
+      <h2 class="part">Si algo falla</h2>
+      <table>
+        <tr>
+          <td>«La clave no sirve»</td>
+          <td>Copiala de nuevo, entera y sin espacios.</td>
+        </tr>
+        <tr>
+          <td>«Se te acabó la cuota»</td>
+          <td>La clave gratis tiene un tope. Esperá un rato o elegí otro modelo en «Opciones».</td>
+        </tr>
+        <tr>
+          <td>Contesta algo que no es</td>
+          <td>Se puede equivocar. Pedile que diga en qué página lo leyó.</td>
+        </tr>
+        <tr>
+          <td>No puede proponer</td>
+          <td>
+            Le diste permiso solo para leer. En el chat, borrá la clave en «Opciones» y empezá de
+            nuevo.
+          </td>
+        </tr>
+        <tr>
+          <td>Sigue sin andar</td>
+          <td>Mandale al GM una captura de lo que ves, sin que se vea la clave.</td>
+        </tr>
+      </table>
+    </div>
+  </body>
+</html>

@@ -241,7 +241,9 @@ El GM baja el ZIP en «Ajustes → Respaldo» (F12a) y lo restaura desde el pane
 | Lo que usa la IA | `src/app/api/mcp/route.ts` (servidor MCP) y `src/app/.well-known/oauth-protected-resource/` (dónde pedir permiso) |
 | Lógica sin React | `src/lib/agents/`: `mcp.ts` (qué se contesta), `tools.ts` (las herramientas y cómo se escribe cada respuesta) y `oauth.ts` (direcciones y versión mínima de Auth) |
 | Revisar propuestas | `src/app/w/[worldSlug]/propuestas/page.tsx` (la persona aprueba; el GM, además, ve lo aprobado en las fichas). Funciona sin JavaScript. Los carteles «Pendiente de revisión» y «Escrito por la IA» están en `src/components/agents/pending-proposals.tsx`; el antes y el después se arman en `src/lib/agents/proposals.ts` |
-| Instrucciones para la IA | `public/instrucciones-ia.md`, genéricas y descargables desde «Conectar mi IA». Un test falla si no nombran una herramienta |
+| Instrucciones para la IA | `public/instrucciones-ia.md`, genéricas y descargables desde «Mi IA». Un test falla si no nombran una herramienta |
+| Chat «Mi IA» | `src/lib/assistant/` (cada IA, lectura de la wiki, lo guardado), `src/stores/assistant.ts` (la charla), `src/components/assistant/` y `src/server/actions/assistant.ts` (dar y cortar el permiso) |
+| Guía «Mi IA» en PDF | `public/guia-mi-ia.pdf`. Se rehace con `scripts/guia-ia/hacer.mjs`; dice lo mismo que `/conectar-ia` |
 | Servidor | `src/server/agent-authorization.ts` (leer y validar el pedido), `agents.ts` y `proposals.ts` en `src/server/queries/` y `src/server/actions/` |
 | Textos | `src/i18n/agents.ts`, `agents-menu.ts`, `agent-tools.ts` y `proposals.ts` |
 | Base | `supabase/migrations/20261231230000_agent_connections.sql`, `20261231231000_agent_reading.sql` (lo que se puede leer y los topes), `20261231232000_agent_proposals.sql` (proponer y aprobar) y `20261231233000_agent_wiki_proposals.sql` (la IA del GM en la wiki) (DATA_MODEL §3.12, PERMISSIONS §5.1) |

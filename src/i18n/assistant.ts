@@ -1,0 +1,121 @@
+import type { ProviderId } from "@/lib/assistant/providers";
+import type { AssistantProblem } from "@/stores/assistant";
+
+// Textos del chat «Mi IA», en el panel de la derecha. Aparte de es.ts: los baja solo quien lo abre.
+export const esAssistant = {
+  hello: "Preguntale a tu IA sobre tu ficha o el mundo",
+  helloBody:
+    "Lee lo mismo que ves vos, y si le pedís un cambio te lo deja para aprobar. Usa tu propia clave: con Gemini es gratis.",
+  claude: "¿Usás Claude o Claude Code? Conectalo así",
+  setup: {
+    title: "Elegí tu IA y pegá tu clave",
+    provider: "¿Qué IA usás?",
+    names: {
+      gemini: "Gemini (gratis)",
+      openai: "ChatGPT (API de OpenAI, paga)",
+      anthropic: "Claude (API, paga)",
+      openrouter: "OpenRouter (varias)",
+    } satisfies Record<ProviderId, string>,
+    getKey: {
+      gemini: "Sacar mi clave gratis en Google",
+      openai: "Sacar mi clave en OpenAI",
+      anthropic: "Sacar mi clave en Claude",
+      openrouter: "Sacar mi clave en OpenRouter",
+    } satisfies Record<ProviderId, string>,
+    steps: {
+      gemini:
+        "Se abre Google AI Studio. Entrá con tu cuenta, tocá «Create API key» y copiá la clave. No hace falta tarjeta.",
+      openai: "Hay que cargar saldo. La suscripción de ChatGPT no incluye la clave.",
+      anthropic: "Hay que tener saldo. Si tenés cuenta de Claude, es más fácil conectarla (abajo).",
+      openrouter: "Tiene modelos gratis, que terminan en «:free».",
+    } satisfies Record<ProviderId, string>,
+    key: "Tu clave",
+    keyPlaceholder: "Pegala acá",
+    keyNote: "Queda solo en este navegador. No la uses en una computadora ajena.",
+    privacy: {
+      gemini:
+        "Con la clave gratis, Google puede usar lo que se escribe para mejorar sus productos.",
+      openai: "Lo que preguntes y lo que lea de la wiki pasa por OpenAI.",
+      anthropic: "Lo que preguntes y lo que lea de la wiki pasa por Anthropic.",
+      openrouter:
+        "Lo que preguntes y lo que lea de la wiki pasa por OpenRouter y el modelo que elijas.",
+    } satisfies Record<ProviderId, string>,
+    check: "Seguir",
+    checking: "Probando la clave…",
+    noModels: "Esa clave no tiene ningún modelo que sirva para el chat.",
+  },
+  connect: {
+    title: (world: string) => `Permitir que lea «${world}»`,
+    reads: "Lee lo que ves vos en este mundo: la wiki, tu ficha y tu diario.",
+    readsGm: "Dirigís este mundo: también lee los secretos.",
+    never: "Nunca cambia nada sola, ni muestra algo oculto.",
+    propose: "También puede proponer cambios",
+    proposeHint: "En tu ficha y tu diario. Los ves antes y decidís vos.",
+    proposeHintGm: "En la wiki. Los ves antes y decidís vos.",
+    allow: "Permitir",
+    allowing: "Conectando…",
+    changeKey: "Usar otra clave",
+    clientName: "Chat de la wiki",
+    connectionName: "Chat «Mi IA»",
+    failed: "No se pudo conectar. Probá de nuevo.",
+    unavailable: "Conectar una IA no está disponible en este momento.",
+    tooMany: "Ya tenés 10 conexiones. Desconectá una en «Más sobre Mi IA» y probá de nuevo.",
+  },
+  chat: {
+    label: "Charla con mi IA",
+    empty: "¿Qué querés saber?",
+    examples: [
+      "¿Qué puedo mejorar de mi ficha?",
+      "Resumime lo que sabe mi personaje",
+      "¿Qué misiones tenemos pendientes?",
+    ],
+    examplesGm: [
+      "¿Qué misiones están abiertas?",
+      "¿Hay algo que se contradiga en esta página?",
+      "Dame tres ideas para la próxima sesión",
+    ],
+    you: "Vos",
+    ai: "Tu IA",
+    input: "Tu pregunta",
+    placeholder: "Preguntá o pedí un cambio…",
+    send: "Enviar",
+    stop: "Parar",
+    thinking: "Pensando…",
+    tools: {
+      buscar: "Buscando en la wiki…",
+      leer_pagina: "Leyendo una página…",
+      leer_mi_ficha: "Leyendo tu ficha…",
+      leer_mi_diario: "Leyendo tu diario…",
+      proponer_en_mi_ficha: "Preparando la propuesta…",
+      proponer_en_mi_diario: "Preparando la propuesta…",
+      proponer_en_la_wiki: "Preparando la propuesta…",
+    } as Record<string, string>,
+    reading: "Leyendo la wiki…",
+    proposed: "Revisar la propuesta",
+    mistakes: "La IA se puede equivocar. Ante la duda, mirá la página.",
+    retry: "Probar de nuevo",
+    newChat: "Empezar otra charla",
+  },
+  options: {
+    title: "Opciones",
+    model: "Modelo",
+    more: "Más sobre Mi IA",
+    forget: "Borrar mi clave y la charla",
+    forgetConfirm: "¿Borrar tu clave, la charla y el permiso de este navegador?",
+  },
+  viewingAs: "Estás mirando como otra persona. Volvé a tu vista para usar tu IA.",
+  problems: {
+    bad_key: "La clave no sirve. Revisá que esté completa.",
+    quota: "Se te acabó la cuota por ahora. Esperá un rato o elegí otro modelo en Opciones.",
+    no_model: "Ese modelo ya no está. Elegí otro en Opciones.",
+    busy: "La IA está saturada. Probá de nuevo en un momento.",
+    network: "No se pudo llegar a la IA. Revisá tu conexión.",
+    blocked: "La IA no quiso contestar eso. Probá preguntarlo de otra forma.",
+    too_long: "La respuesta quedó demasiado larga. Pedí algo más corto.",
+    failed: "La IA no pudo contestar. Probá de nuevo o elegí otro modelo en Opciones.",
+    link_lost: "El permiso para leer la wiki venció o se cortó. Volvé a darlo.",
+    still_linked:
+      "Se borró de este navegador, pero no se pudo cortar el permiso. Desconectala en la página «Mi IA».",
+    wiki_down: "La wiki no pudo contestar. Probá de nuevo en un momento.",
+  } satisfies Record<AssistantProblem, string>,
+};
