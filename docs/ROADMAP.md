@@ -152,6 +152,7 @@ Lo primero es lo que moleste en la primera sesión real. Las cuatro tareas que l
 | **Bestiario por piezas** (pedido 2026-12-21): piezas propias, armador, combinaciones y grupos, «Probar en el Simulador» y «Poner en la partida» (migración `20261228120000`). Falta: abrir el armador desde la partida | 123, 135 | 2026-12-21 y 22 |
 | **Combate en vivo** (pedido 2026-12-21): el GM lleva la pelea y cada jugador juega desde su celular; migración `20261226120000` | 125 | 2026-12-22 |
 | **Música** (pedido 2026-12-22): escenas, mezcla y efectos para el GM, con su carpeta de la PC (nada se sube) y música libre de Incompetech | 127 | 2026-12-22 |
+| **Cofre** (pedido 2026-12-30): el GM abre un cofre y ve qué sale, con sus tiradas y las del jugador (todo con D20), si confirma una Poli y cuánta suerte gasta; no guarda nada ni toca las fichas. Sin migración | en su PR | 2026-12-30 |
 | **Ruleta de habilidades** (pedido 2026-12-22): catálogo del GM y tiradas por partida; migración `20261227120000` | 133 | 2026-12-22 |
 | **De la mazmorra al combate** (pedido 2026-12-22): un pin de enemigo lleva su criatura del Bestiario, la sala arma la pelea o la simulación, y al terminar los vencidos quedan resueltos; migración `20261229120000` | [139](https://github.com/alewar2783-cell/Wiki_Rol/pull/139) | 2026-12-22 |
 | **Ficha:** los cambios hechos mientras se abre se ven sin recargar | 134 | 2026-12-22 |

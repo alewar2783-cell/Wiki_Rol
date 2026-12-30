@@ -12,6 +12,7 @@ import { FileTextIcon } from "@/components/icons/file-text";
 import { FilmSlateIcon } from "@/components/icons/film-slate";
 import { FolderIcon } from "@/components/icons/folder";
 import { GearSixIcon } from "@/components/icons/gear-six";
+import { GiftIcon } from "@/components/icons/gift";
 import { GraphIcon } from "@/components/icons/graph";
 import { HammerIcon } from "@/components/icons/hammer";
 import { IdentificationCardIcon } from "@/components/icons/identification-card";
@@ -63,6 +64,7 @@ export const KIND_ICONS: Record<Card["kind"], IconComponent> = {
   simulator: SwordIcon,
   combat: ShieldChevronIcon,
   music: MusicNotesIcon,
+  chest: GiftIcon,
   roulette: SpinnerBallIcon,
   bestiary: PawPrintIcon,
   settings: GearSixIcon,

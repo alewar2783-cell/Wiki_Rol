@@ -40,6 +40,7 @@ const HOME_OF: Partial<Record<PanelKind, SectionId>> = {
   combat: "tools",
   simulator: "tools",
   music: "tools",
+  chest: "tools",
   roulette: "tools",
   dice: "tools",
   request: "tools",

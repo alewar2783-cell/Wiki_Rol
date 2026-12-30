@@ -46,6 +46,8 @@ async function ToolsHomeContent({ params }: { params: Promise<{ worldSlug: strin
       title: es.nav.music,
       note: t.musicNote,
     },
+    // El cofre también es solo del GM
+    editing && { id: "chest", href: `${root}/cofre`, title: es.nav.chest, note: t.chestNote },
     { id: "roulette", href: `${root}/ruleta`, title: es.nav.roulette, note: t.rouletteNote },
     {
       id: "requests",
