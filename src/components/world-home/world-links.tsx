@@ -8,6 +8,7 @@ import { CastleTurretIcon } from "@/components/icons/castle-turret";
 import { ChatTeardropTextIcon } from "@/components/icons/chat-teardrop-text";
 import { ClockCounterClockwiseIcon } from "@/components/icons/clock-counter-clockwise";
 import { DiceFiveIcon } from "@/components/icons/dice-five";
+import { GiftIcon } from "@/components/icons/gift";
 import type { IconComponent } from "@/components/icons/icon";
 import { MusicNotesIcon } from "@/components/icons/music-notes";
 import { PackageIcon } from "@/components/icons/package";
@@ -30,6 +31,7 @@ const ICONS = {
   dungeons: CastleTurretIcon,
   bestiary: PawPrintIcon,
   music: MusicNotesIcon,
+  chest: GiftIcon,
   roulette: SpinnerBallIcon,
   requests: ChatTeardropTextIcon,
   dice: DiceFiveIcon,

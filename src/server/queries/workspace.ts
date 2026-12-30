@@ -171,6 +171,7 @@ export async function getWorkspaceCards({
   if (editing) {
     const bestiary = tool("bestiario", "bestiary", es.nav.bestiary);
     const music = tool("musica", "music", es.nav.music);
+    const chest = tool("cofre", "chest", es.nav.chest);
     const allSheetsCard = tool("fichas", "sheets", es.nav.sheets);
     const requestCard = (request: GmRequest): Card => ({
       href: `${root}/solicitudes/${request.id}`,
@@ -207,6 +208,7 @@ export async function getWorkspaceCards({
         allDungeons,
         ...(hasCombat ? [combat] : []),
         music,
+        chest,
         roulette,
         bestiary,
         allSheetsCard,
@@ -262,7 +264,7 @@ export async function getWorkspaceCards({
           title: text.sections.tools,
           count: pending.length,
           groups: [
-            group(text.groups.table, [hasCombat && combat, dice, music, roulette]),
+            group(text.groups.table, [hasCombat && combat, dice, music, chest, roulette]),
             group(es.nav.requests, [
               ...pending.map(requestCard),
               ...answered.slice(0, ANSWERED_SHOWN).map(requestCard),

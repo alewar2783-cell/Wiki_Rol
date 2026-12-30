@@ -5,6 +5,7 @@ import BestiaryPage from "@/app/w/[worldSlug]/bestiario/page";
 import CalendarsPage from "@/app/w/[worldSlug]/ajustes/calendarios/page";
 import SettingsPage from "@/app/w/[worldSlug]/ajustes/page";
 import CalendarPage from "@/app/w/[worldSlug]/calendario/page";
+import ChestPage from "@/app/w/[worldSlug]/cofre/page";
 import CatalogPage from "@/app/w/[worldSlug]/catalogo/page";
 import WikiHomePage from "@/app/w/[worldSlug]/wiki/page";
 import JournalPage from "@/app/w/[worldSlug]/diario/page";
@@ -105,6 +106,8 @@ export function panelElement(worldSlug: string, route: PanelRoute): ReactNode {
       return <SimulatorPage {...world} />;
     case "combat":
       return <LiveCombatPage {...world} />;
+    case "chest":
+      return <ChestPage {...world} />;
     case "music":
       return <MusicPage {...world} />;
     case "roulette":
