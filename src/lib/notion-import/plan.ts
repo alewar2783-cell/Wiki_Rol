@@ -1,5 +1,6 @@
 import { csvToText, parseCsv } from "./csv";
-import { type LinkResolver, markdownToBlocks } from "./markdown";
+import { type FlatList, flatParents, isFlatExport } from "./flat";
+import { type LinkResolver, linksOnOwnLine, markdownToBlocks } from "./markdown";
 import { basename, dirname, normalizePath, parseName, resolveRelative } from "./names";
 import type {
   AssetDraft,
@@ -67,6 +68,7 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
   const csvText = new Map<string, string>();
   for (const entry of csvEntries) csvText.set(entry.path, text(entry));
   const dbDirs = new Set<string>();
+  const lists: FlatList[] = [];
   const omittedLists = new Set<string>(); // carpetas de una lista de nombres que no se trae: no suman un nivel
   for (const entry of csvEntries) {
     const name = parseName(basename(entry.path));
@@ -79,6 +81,7 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
     const content = csvText.get(entry.path)!;
     const title = name.title || basename(entry.path);
     const table = parseCsv(content);
+    lists.push({ key: entry.path, ...table });
     // Una base que solo lista los nombres de sus páginas no dice nada que las páginas no digan
     if (table.columns.length <= 1) {
       dbDirs.add(entry.path.replace(/(_all)?\.csv$/i, ""));
@@ -211,6 +214,39 @@ export function buildPlan(rawEntries: Entry[]): ImportPlan {
     const page = pages.get(table.path)!;
     page.title = page.title.slice(0, MAX_TITLE);
     page.blocks = tableBlocks(table, page.key, review);
+  }
+
+  // 4a) Una descarga sin carpetas: el orden sale de las listas y de los enlaces, no de las rutas
+  if (isFlatExport([...mdEntries, ...csvEntries].map((e) => e.path))) {
+    const listKeys = new Map(lists.map((l) => [l.key, l.key]));
+    for (const list of lists) listKeys.set(list.key.replace(/_all\.csv$/i, ".csv"), list.key);
+    const properties = new Map(
+      mdEntries.map((e) => [e.path, leadingProperties(pages.get(e.path)!.source ?? "")]),
+    );
+    const parents = flatParents(
+      mdEntries.map(({ path }) => {
+        const page = pages.get(path)!;
+        return {
+          key: path,
+          title: page.title,
+          links: linksOnOwnLine(page.source ?? "").flatMap((href) => {
+            const target = resolveRelative(dirname(path), stripAnchor(href));
+            return listKeys.get(target) ?? pageByPath.get(target) ?? [];
+          }),
+          properties: properties.get(path)!.map((p) => p.key),
+        };
+      }),
+      lists,
+    );
+    const isList = new Set(lists.map((l) => l.key));
+    for (const page of pages.values()) {
+      let parent = parents.get(page.key) ?? null;
+      if (parent && isList.has(parent)) page.properties = properties.get(page.key) ?? [];
+      // Una lista de nombres no se trae como página: lo suyo cuelga de donde estaba la lista
+      while (parent && !pages.has(parent)) parent = parents.get(parent) ?? null;
+      if (parent) page.parentKey = parent;
+    }
+    for (const table of tables) table.parentKey = pages.get(table.path)?.parentKey ?? null;
   }
 
   // 4b) Las plantillas vacías de Notion («Nuevo objeto», «Sin título») no se traen: se avisan

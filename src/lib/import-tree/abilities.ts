@@ -22,12 +22,33 @@ const clean = (value: string) =>
 const normalize = (value: string) =>
   clean(value).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** Sin las líneas de imágenes ni de código HTML suelto: la descripción es texto. */
+const LINK = /\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g;
+
+/** Un recuadro que solo manda a otra página («Más habilidades en [Inventario]»): no describe nada. */
+function dropPointers(text: string): string {
+  return text.replace(/<aside>([\s\S]*?)<\/aside>/gi, (all, inner: string) => {
+    const words = inner.replace(/<[^>]*>/g, "").trim();
+    return words.replace(LINK, "") !== words && words.replace(LINK, "").trim().length <= 40
+      ? ""
+      : all;
+  });
+}
+
+/** Sin imágenes, rayas, código HTML suelto ni marcas de Markdown: la descripción es texto. */
 function bodyText(lines: string[]): string {
-  return lines
+  return dropPointers(lines.join("\n"))
+    .split("\n")
     .filter(
       (line) =>
-        !/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test(line) && !/^\s*<\/?[a-z][^>]*>\s*$/i.test(line),
+        !/^\s*!\[[^\]]*\]\((?:(?:[^()\n]|\([^()\n]*\))*|[^)\n]*)\)\s*$/.test(line) &&
+        !/^\s*<\/?[a-z][^>]*>\s*$/i.test(line) &&
+        !/^\s*([-*_])\1{2,}\s*$/.test(line),
+    )
+    .map((line) =>
+      line
+        .replace(LINK, "$1")
+        .replace(/\*\*|__|~~|`/g, "")
+        .trimEnd(),
     )
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
